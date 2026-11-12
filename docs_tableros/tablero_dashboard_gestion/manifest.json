@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "DASHBOARD GESTION",
+  "semantic_model": "Dashboard Gestion",
+  "semantic_model_key": "dashboard_gestion",
+  "source_group": "tablero_dashboard_gestion",
+  "default_dashboard": "DASHBOARD GESTION",
+  "aliases": [
+    "DASHBOARD GESTION"
+  ],
+  "document_type": "dashboard_documentation"
+}
