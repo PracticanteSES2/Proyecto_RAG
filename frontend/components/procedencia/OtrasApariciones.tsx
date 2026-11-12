@@ -1,0 +1,21 @@
+import type { OtraAparicion } from "@/lib/api/tipos";
+
+/** Otros visuales del tablero que muestran el mismo indicador (el backend manda hasta cinco). */
+export function OtrasApariciones({ apariciones, total }: { apariciones: OtraAparicion[]; total: number }) {
+  if (!apariciones.length) return null;
+  const restantes = total - 1 - apariciones.length;
+  return (
+    <section aria-label="También aparece en">
+      <h4 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">También aparece en</h4>
+      <ul className="mt-1 space-y-0.5">
+        {apariciones.map((aparicion) => (
+          <li key={aparicion.texto}>
+            {aparicion.texto}
+            {aparicion.tipo_legible && <span className="text-fg-muted"> ({aparicion.tipo_legible})</span>}
+          </li>
+        ))}
+      </ul>
+      {restantes > 0 && <p className="mt-0.5 text-xs text-fg-muted">y {restantes} más.</p>}
+    </section>
+  );
+}
