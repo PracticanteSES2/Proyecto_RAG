@@ -1,7 +1,35 @@
 import re
 
 from src.chatbot.detail_formatter import detail_lead, detail_notes, detail_table
-from src.comun.texto import sin_tildes
+from src.chatbot.formato_numerico import (  # noqa: F401 (API histórica: se importan desde aquí)
+    _to_number,
+    format_currency_es,
+    format_number_es,
+    format_percent_es,
+    format_value_es,
+    is_blank_value,
+    is_currency_metric,
+    is_percent_metric,
+    metric_expression,
+    series_fraction,
+)
+from src.chatbot.resultado_vacio import (  # noqa: F401 (API histórica)
+    EMPTY_RESULT_MESSAGE,
+    empty_result_sentence,
+    empty_scalar_sentence,
+    format_empty_result,
+)
+from src.chatbot.tabla_respuesta import (  # noqa: F401 (API histórica)
+    MAX_TABLE_ROWS,
+    _plain,
+    _polish_table,
+    _readable_lower,
+    _rows_total,
+    group_header,
+    measure_cells,
+    table_for_false_blank_group,
+)
+
 
 class ResponseFormatter:
 
@@ -400,104 +428,8 @@ class ResponseFormatter:
 # FORMATO DE RESPUESTAS DE QUERY PLAN (estilo español)
 # ============================================================
 
-EMPTY_RESULT_MESSAGE = "No hay datos para esos filtros."
-MAX_TABLE_ROWS = 50
 # Botón «Ninguna de las anteriores» de una contrapregunta de indicadores.
 NONE_OF_THE_ABOVE_ID = "__none__"
-
-_BLANK_TEXT = {"", "blank", "none", "nan", "null"}
-_PERCENT_WORDS = ("%", "porcentaje", "participacion", "participación", "proporcion", "proporción")
-
-
-def is_blank_value(value):
-    if value is None:
-        return True
-    if isinstance(value, float) and value != value:
-        return True
-    return str(value).strip().lower() in _BLANK_TEXT
-
-
-def _to_number(value):
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return value
-    try:
-        return float(str(value).strip())
-    except (TypeError, ValueError):
-        return None
-
-
-def _group_thousands(integer_part):
-    return f"{integer_part:,}".replace(",", ".")
-
-
-def format_number_es(value, max_decimals=2):
-    """3906.4 -> '3.906,4'; 1200 -> '1.200'; 1200.0 -> '1.200'."""
-    number = _to_number(value)
-    if number is None:
-        return str(value)
-    if isinstance(number, float) and number.is_integer():
-        number = int(number)
-    if isinstance(number, int):
-        return _group_thousands(number)
-    text = f"{abs(number):.{max_decimals}f}".rstrip("0").rstrip(",.")
-    integer, _, decimals = text.partition(".")
-    sign = "-" if number < 0 and (int(integer) or decimals) else ""
-    result = sign + _group_thousands(int(integer))
-    return result + ("," + decimals if decimals else "")
-
-
-def format_percent_es(value, fraction=None):
-    """12.5 -> '12,5 %'. Con fraction=True (0.125) o por heurística (<=1) se multiplica por 100."""
-    number = _to_number(value)
-    if number is None:
-        return str(value)
-    if fraction is None:
-        fraction = abs(number) <= 1
-    if fraction:
-        number = round(number * 100, 6)
-    return format_number_es(number) + " %"
-
-
-def is_percent_metric(label=None, fmt=None, unit=None):
-    if str(fmt or "").strip().lower() == "percent":
-        return True
-    haystack = f"{label or ''} {fmt or ''} {unit or ''}".lower()
-    return any(word in haystack for word in _PERCENT_WORDS)
-
-
-def is_currency_metric(fmt=None, unit=None):
-    """Formato de dinero: «currency» (lo marca el planificador para sumas de
-    MONTO/VALOR/COSTO...) o un formato de Power BI con símbolo de moneda."""
-    text = f"{fmt or ''} {unit or ''}"
-    return "currency" in text.lower() or "$" in text or "€" in text
-
-
-def format_currency_es(value):
-    """4952786591 -> '$ 4.952.786.591' (pesos sin decimales salvo montos pequeños)."""
-    number = _to_number(value)
-    if number is None:
-        return str(value)
-    if abs(number) >= 100:
-        number = round(number)
-    return "$ " + format_number_es(number)
-
-
-def format_value_es(value, label=None, fmt=None, unit=None):
-    """Valor ya formateado para mostrar; nunca devuelve 'None'."""
-    if is_blank_value(value):
-        return None
-    if is_currency_metric(fmt, unit) and not is_percent_metric(label, None, None):
-        return format_currency_es(value)
-    if is_percent_metric(label, fmt, unit):
-        # Con formato de Power BI '0.0%' el valor crudo es una fracción.
-        raw_fraction = True if "%" in str(fmt or "") else None
-        return format_percent_es(value, fraction=raw_fraction)
-    text = format_number_es(value)
-    if unit and str(unit).strip().lower() not in ("number", "percent"):
-        text += f" {unit}"
-    return text
 
 
 def format_period_es(item):
@@ -566,16 +498,6 @@ _COUNT_LABEL_RE = re.compile(
     r"^(?:cantidad|n[uú]mero|total|nro\.?|n°|no\.)\s+(?:de\s+)?(?P<noun>[a-záéíóúñü ]+)$",
     re.IGNORECASE,
 )
-_READABLE_RE = re.compile(r"^[A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}$")
-_CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
-
-
-def _plain(text):
-    return " ".join(str(text or "").split())
-
-
-def _norm_label(text):
-    return sin_tildes(_plain(text).lower())
 
 
 def period_phrase_es(label):
@@ -670,31 +592,6 @@ def _capitalize(text):
     return text[:1].upper() + text[1:] if text else text
 
 
-def group_header(group):
-    """Cabecera de una columna de agrupación.
-
-    `label` es el primer alias de la columna (la etiqueta que le da un
-    visual). Si el alias es el nombre de la columna más un calificativo de
-    otro visual («ESPECIALIDAD CIRUGÍA» para la columna ESPECIALIDAD), se usa
-    el nombre de la columna, que es lo que realmente se agrupa; si el nombre
-    es técnico («HSUNOMBRE») se conserva el alias («SERVICIO»).
-    """
-    label = _plain(group.get("label"))
-    column = _plain(group.get("column"))
-    if label and column and _READABLE_RE.match(column):
-        if _norm_label(label).startswith(_norm_label(column) + " "):
-            return column
-    return label or column or "Grupo"
-
-
-def _readable_lower(text):
-    return text.lower() if _READABLE_RE.match(text or "") else text
-
-
-def _blank_group_label(header):
-    return f"(sin {header.lower()})" if _READABLE_RE.match(header or "") else "(sin dato)"
-
-
 def _measure_kind(result, plan):
     """additive | distinct | other: ¿tiene sentido sumar las filas?"""
     metric = plan.get("metric") or {}
@@ -710,75 +607,6 @@ def _measure_kind(result, plan):
     if _ADDITIVE_RE.search(expression):
         return "additive"
     return "other"
-
-
-def _row_metric_value(row):
-    for key, value in (row or {}).items():
-        if "__value" in str(key).lower():
-            return value
-    values = list((row or {}).values())
-    return values[-1] if values else None
-
-
-def _rows_total(rows):
-    """Suma de la medida en las filas, o None si algún valor no es numérico."""
-    total = 0
-    counted = 0
-    for row in rows or []:
-        value = _row_metric_value(row)
-        if is_blank_value(value):
-            continue
-        number = _to_number(value)
-        if number is None:
-            return None
-        total += number
-        counted += 1
-    return total if counted > 1 else None
-
-
-def _split_cells(line):
-    inner = line.strip()
-    if inner.startswith("|"):
-        inner = inner[1:]
-    if inner.endswith("|") and not inner.endswith("\\|"):
-        inner = inner[:-1]
-    return [cell.strip() for cell in _CELL_SPLIT_RE.split(inner)]
-
-
-def _join_cells(cells):
-    return "| " + " | ".join(cells) + " |"
-
-
-def _polish_table(answer, group_by, total_text=None, total_label="**Total**"):
-    """Tabla markdown con cabeceras legibles, celdas sin espacios de relleno,
-    etiquetas vacías como «(sin especialidad)» y, si se pide, fila de total."""
-    lines = str(answer or "").splitlines()
-    headers = [group_header(group) for group in group_by or []]
-    out = []
-    table_index = 0
-    last_table_line = None
-    width = 0
-    for line in lines:
-        if not line.lstrip().startswith("|"):
-            out.append(line.rstrip())
-            continue
-        cells = _split_cells(line)
-        if table_index == 0:
-            for position, group in enumerate(group_by or []):
-                if position < len(cells) and cells[position] == _plain(group.get("label") or group.get("column")):
-                    cells[position] = headers[position]
-            width = len(cells)
-        elif table_index > 1:
-            for position in range(min(len(headers), len(cells) - 1)):
-                if not cells[position] or is_blank_value(cells[position]):
-                    cells[position] = _blank_group_label(headers[position])
-        out.append(_join_cells(cells))
-        last_table_line = len(out) - 1
-        table_index += 1
-    if total_text and last_table_line is not None and table_index > 2 and width >= 2:
-        total_cells = [total_label] + [""] * (width - 2) + [f"**{total_text}**"]
-        out.insert(last_table_line + 1, _join_cells(total_cells))
-    return "\n".join(out).strip("\n")
 
 
 def _ranking_text(plan):
@@ -821,11 +649,11 @@ def metric_unit_of(result, plan=None):
     return unit
 
 
-def value_and_unit(value, unit, label=None, fmt=None):
+def value_and_unit(value, unit, label=None, fmt=None, fraction=None):
     """(cifra, unidad concordada) para mostrar: tiempos con un decimal
     («10,5», «minutos»), «1» y «día» en singular. Sin unidad: (formato de
     siempre, None). La cifra es None si el valor está vacío."""
-    text = format_value_es(value, label, fmt)
+    text = format_value_es(value, label, fmt, fraction=fraction)
     number = _to_number(value)
     if text is None or not unit or number is None:
         return text, None
@@ -899,63 +727,6 @@ def _lead_scalar(label, value_text, scope, past, unit=None):
     return f"{_capitalize(scope)}: **{value_text}**" if scope else f"**{value_text}**"
 
 
-def _date_es(value):
-    """«2026-09-30» / date → «30/09/2026» (None si no es una fecha)."""
-    from datetime import date as _date, datetime as _datetime
-
-    if isinstance(value, _datetime):
-        value = value.date()
-    if not isinstance(value, _date):
-        try:
-            value = _date.fromisoformat(str(value)[:10])
-        except (TypeError, ValueError):
-            return None
-    return value.strftime("%d/%m/%Y")
-
-
-def empty_result_sentence(result):
-    """Frase de un resultado SIN DATOS: dice qué indicador y qué periodo no
-    tienen datos y, si se conoce, hasta qué fecha trae datos la fuente («No
-    hay datos de **Total Egresos** en octubre de 2026 (mes pasado). La fuente
-    tiene datos hasta el 30/09/2026.»). Sin indicador ni periodo queda el
-    mensaje genérico. Nunca una tabla vacía sin explicación."""
-    plan = (result or {}).get("query_plan") or {}
-    filters = result.get("filters") or plan.get("filters") or []
-    label = result.get("metric") or (plan.get("metric") or {}).get("label")
-    period = _period_of(filters, plan)
-    scope = _scope_text(period, _categorical_phrases(filters))
-    if label and scope:
-        text = f"No hay datos de **{label}** {scope}."
-    elif label:
-        text = f"No hay datos de **{label}** para esos filtros."
-    elif scope:
-        text = f"No hay datos {scope}."
-    else:
-        text = EMPTY_RESULT_MESSAGE
-    until = _date_es(result.get("data_until"))
-    if until:
-        text += f" La fuente tiene datos hasta el {until}."
-    elif result.get("data_until_none"):
-        text += " La fuente no tiene datos para ningún periodo con esos filtros."
-    return text
-
-
-def format_empty_result(result):
-    """Respuesta completa de un resultado vacío (status «empty_result»): la
-    frase, la línea de filtros, lo que no se pudo aplicar y las notas."""
-    plan = (result or {}).get("query_plan") or {}
-    lines = [empty_result_sentence(result)]
-    footer = [
-        part for part in (
-            format_filters_line(result.get("filters") or plan.get("filters")),
-            format_unapplied_line(result.get("unapplied_terms") or plan.get("unapplied_terms")),
-        ) if part
-    ]
-    if footer:
-        lines.append(". ".join(footer) + ".")
-    return "\n\n".join(lines)
-
-
 def format_query_plan_answer(result, followup=None):
     """Texto de una respuesta de Query Plan (escalar, multi-medida o tabla).
 
@@ -968,6 +739,7 @@ def format_query_plan_answer(result, followup=None):
     la línea «Filtros:».
     """
     plan = result.get("query_plan") or {}
+    result = table_for_false_blank_group(result, plan)
     filters = result.get("filters") or plan.get("filters") or []
     unapplied = result.get("unapplied_terms") or plan.get("unapplied_terms") or []
     notes = business_notes([str(note) for note in (plan.get("notes") or []) if note], plan)
@@ -1010,7 +782,8 @@ def format_query_plan_answer(result, followup=None):
                     )
         total = result.get("total_rows") or len(rows)
         total_label = "**Total (todas las filas)**" if total > MAX_TABLE_ROWS else "**Total**"
-        lines.append(_polish_table(result["answer"], group_by, total_text, total_label))
+        cells = measure_cells(result, plan)
+        lines.append(_polish_table(result["answer"], group_by, total_text, total_label, cells))
         if total > MAX_TABLE_ROWS and "Mostrando" not in result["answer"]:
             lines.append(f"Mostrando {MAX_TABLE_ROWS} de {total} filas.")
         if total_note:
@@ -1038,16 +811,18 @@ def format_query_plan_answer(result, followup=None):
         elif result.get("answer") and not result.get("measures"):
             lines.append(str(result["answer"]))
         else:
+            # La escala de un porcentaje la da la medida, no el valor suelto.
+            fraction = series_fraction(
+                [result.get("value")], result.get("metric"), result.get("metric_format"),
+                expression=metric_expression(plan.get("metric")),
+            )
             text, unit = value_and_unit(
                 result.get("value"), metric_unit_of(result, plan), result.get("metric"),
-                result.get("metric_format"),
+                result.get("metric_format"), fraction,
             )
             if text is None:
-                # Sin datos: se dice de qué y para qué periodo (y hasta cuándo
-                # hay datos, si se sabe), no solo «no hay datos».
-                lines.append(
-                    empty_result_sentence(result) if (scope or result.get("data_until")) else EMPTY_RESULT_MESSAGE
-                )
+                # Sin datos: cero, incalculable o qué indicador y periodo no tienen datos.
+                lines.append(empty_scalar_sentence(result, scope))
             else:
                 # «Total + listado»: «**6 camas disponibles** en ...» y la tabla.
                 lead = detail_lead(result, text, period_phrase_es(period)) if result.get("detail") else None
