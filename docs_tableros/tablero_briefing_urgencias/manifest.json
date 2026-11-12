@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO BRIEFING URGENCIAS",
+  "semantic_model": "TABLERO BRIEFING URGENCIAS",
+  "semantic_model_key": "tablero_briefing_urgencias",
+  "source_group": "tablero_briefing_urgencias",
+  "default_dashboard": "TABLERO BRIEFING URGENCIAS",
+  "aliases": [
+    "TABLERO BRIEFING URGENCIAS",
+    "BRIEFING URGENCIAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

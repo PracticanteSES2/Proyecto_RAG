@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO DIGITURNO",
+  "semantic_model": "TABLERO DIGITURNO",
+  "semantic_model_key": "tablero_digiturno",
+  "source_group": "tablero_digiturno",
+  "default_dashboard": "TABLERO DIGITURNO",
+  "aliases": [
+    "TABLERO DIGITURNO"
+  ],
+  "document_type": "dashboard_documentation"
+}

@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO UNIDAD COORDINADA DE FRACTURAS",
+  "semantic_model": "TABLERO UNIDAD COORDINADA DE FRACTURAS",
+  "semantic_model_key": "tablero_unidad_coordinada_de_fracturas",
+  "source_group": "tablero_unidad_coordinada_de_fracturas",
+  "default_dashboard": "TABLERO UNIDAD COORDINADA DE FRACTURAS",
+  "aliases": [
+    "TABLERO UNIDAD COORDINADA DE FRACTURAS",
+    "UNIDAD COORDINADA DE FRACTURAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

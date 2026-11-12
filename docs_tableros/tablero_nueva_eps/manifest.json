@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO NUEVA EPS",
+  "semantic_model": "TABLERO NUEVA EPS",
+  "semantic_model_key": "tablero_nueva_eps",
+  "source_group": "tablero_nueva_eps",
+  "default_dashboard": "TABLERO NUEVA EPS",
+  "aliases": [
+    "TABLERO NUEVA EPS",
+    "NUEVA EPS"
+  ],
+  "document_type": "dashboard_documentation"
+}

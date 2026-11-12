@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO CONSULTA EXTERNA",
+  "semantic_model": "TABLERO CONSULTA EXTERNA",
+  "semantic_model_key": "tablero_consulta_externa",
+  "source_group": "tablero_consulta_externa",
+  "default_dashboard": "TABLERO CONSULTA EXTERNA",
+  "aliases": [
+    "TABLERO CONSULTA EXTERNA",
+    "CONSULTA EXTERNA"
+  ],
+  "document_type": "dashboard_documentation"
+}

@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO GESTION CAMAS",
+  "semantic_model": "TABLERO_GESTION_CAMAS",
+  "semantic_model_key": "tablero_gestion_camas",
+  "source_group": "tablero_gestion_camas",
+  "default_dashboard": "TABLERO GESTION CAMAS",
+  "aliases": [
+    "TABLERO GESTION CAMAS",
+    "GESTION CAMAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

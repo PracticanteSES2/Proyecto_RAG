@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO TIEMPOS EGRESO",
+  "semantic_model": "TABLERO_TIEMPOS_EGRESO",
+  "semantic_model_key": "tablero_tiempos_egreso",
+  "source_group": "tablero_tiempos_egreso",
+  "default_dashboard": "TABLERO TIEMPOS EGRESO",
+  "aliases": [
+    "TABLERO TIEMPOS EGRESO",
+    "TIEMPOS EGRESO"
+  ],
+  "document_type": "dashboard_documentation"
+}
