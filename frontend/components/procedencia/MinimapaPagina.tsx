@@ -1,4 +1,4 @@
-import type { Minimapa, PapelVisual, VisualMinimapa } from "@/lib/api/tipos";
+import type { Minimapa, PapelVisual, VisualMinimapa } from "@/lib/api/tiposProcedencia";
 
 const CLASES: Record<PapelVisual, string> = {
   origen: "fill-success-bg stroke-success",

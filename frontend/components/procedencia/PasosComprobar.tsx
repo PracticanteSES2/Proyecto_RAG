@@ -1,4 +1,4 @@
-import type { PasoComprobar } from "@/lib/api/tipos";
+import type { PasoComprobar } from "@/lib/api/tiposProcedencia";
 
 /** Pasos numerados para llegar a la misma cifra en Power BI (el backend los redacta). */
 export function PasosComprobar({ pasos }: { pasos: PasoComprobar[] }) {

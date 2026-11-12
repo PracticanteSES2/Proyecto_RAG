@@ -10,22 +10,17 @@ ocultos no se dibujan. Tope de MAX_VISUALES (primero el origen y los segmentador
 from __future__ import annotations
 
 from src.catalogo.visuales import caja_de, tamano_pagina
-from src.chatbot.procedencia_pasos import DECORACION, NOTA_MINIMAPA, tipo_legible
+from src.chatbot.procedencia_pasos import DECORACION, NOTA_MINIMAPA, primero, rotulo_campo, tipo_legible
 
 MAX_VISUALES = 80
 _PRIORIDAD = {"origen": 0, "segmentador_a_usar": 1, "segmentador": 2, "dato": 3, "decoracion": 4}
 
 
-def rotulo_de(visual: dict) -> str | None:
+def rotulo_de(visual: dict | None) -> str | None:
     """Lo que el usuario lee en el visual: su título o, si no tiene, el rótulo de su primer campo."""
+    visual = visual or {}
     titulo = str(visual.get("visual_title") or "").strip()
-    if titulo:
-        return titulo
-    for campo in visual.get("fields") or []:
-        rotulo = str(campo.get("display_name") or campo.get("native_query_ref") or "").strip()
-        if rotulo:
-            return rotulo
-    return None
+    return primero(titulo, *map(rotulo_campo, visual.get("fields") or [])) or None
 
 
 def _papel(visual: dict, tipo: str, origen_id, pasos_segmentador: dict) -> str:
@@ -58,13 +53,7 @@ def _pieza(visual: dict, origen_id, pasos_segmentador: dict, paso_origen) -> dic
     }
 
 
-def minimapa(pagina: dict | None, origen_id, pasos_segmentador: dict | None = None,
-             paso_origen: int | None = None) -> dict | None:
-    """Esquema de la página, o None si no se puede ubicar el visual de origen en ella."""
-    tamano = tamano_pagina(pagina)
-    if not tamano or not origen_id:
-        return None
-    pasos_segmentador = {str(k): v for k, v in (pasos_segmentador or {}).items()}
+def _piezas(pagina: dict, origen_id, pasos_segmentador: dict, paso_origen) -> list[dict]:
     piezas = []
     for visual in pagina.get("visuals") or []:
         es_origen = str(visual.get("visual_id")) == str(origen_id)
@@ -73,7 +62,18 @@ def minimapa(pagina: dict | None, origen_id, pasos_segmentador: dict | None = No
         pieza = _pieza(visual, origen_id, pasos_segmentador, paso_origen)
         if pieza:
             piezas.append(pieza)
-    if not any(p["papel"] == "origen" for p in piezas):
+    return piezas
+
+
+def minimapa(pagina: dict | None, origen_id, pasos_segmentador: dict | None = None,
+             paso_origen: int | None = None) -> dict | None:
+    """Esquema de la página, o None si no se puede ubicar el visual de origen en ella."""
+    tamano = tamano_pagina(pagina)
+    if not tamano or not origen_id:
+        return None
+    pasos_segmentador = {str(k): v for k, v in (pasos_segmentador or {}).items()}
+    piezas = _piezas(pagina, origen_id, pasos_segmentador, paso_origen)
+    if "origen" not in {p["papel"] for p in piezas}:
         return None
     piezas.sort(key=lambda p: _PRIORIDAD[p["papel"]])
     piezas = sorted(piezas[:MAX_VISUALES], key=lambda p: (p["z"], p["id"]))

@@ -1,5 +1,6 @@
 /** Procedencia de ejemplo para el mock (misma forma que `Respuesta.procedencia` del backend). */
-import type { EnlacePowerBI, Procedencia } from "@/lib/api/tipos";
+import type { EnlacePowerBI } from "@/lib/api/tipos";
+import type { Procedencia } from "@/lib/api/tiposProcedencia";
 
 const NOTA = "La cifra puede cambiar cuando el tablero se actualiza.";
 

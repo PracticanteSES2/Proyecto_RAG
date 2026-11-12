@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MensajeAsistente } from "@/components/chat/MensajeAsistente";
 import { MinimapaPagina } from "@/components/procedencia/MinimapaPagina";
 import { PanelProcedencia } from "@/components/procedencia/PanelProcedencia";
-import type { Minimapa, Procedencia } from "@/lib/api/tipos";
+import type { Minimapa, Procedencia } from "@/lib/api/tiposProcedencia";
 import { procedenciaEgresos, procedenciaOcupacion } from "@/lib/mock/procedenciaDemo";
 import { mensaje, props, respuesta } from "./ayudas";
 

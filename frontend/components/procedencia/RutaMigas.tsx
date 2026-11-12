@@ -1,4 +1,4 @@
-import type { TramoRuta } from "@/lib/api/tipos";
+import type { TramoRuta } from "@/lib/api/tiposProcedencia";
 
 const NOMBRES: Record<TramoRuta["tipo"], string> = {
   tablero: "Tablero",

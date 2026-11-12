@@ -1,4 +1,4 @@
-import type { Procedencia } from "@/lib/api/tipos";
+import type { Procedencia } from "@/lib/api/tiposProcedencia";
 import { FiltrosAplicados } from "./FiltrosAplicados";
 import { FuentesDocumento } from "./FuentesDocumento";
 import { InsigniaCorrespondencia } from "./InsigniaCorrespondencia";

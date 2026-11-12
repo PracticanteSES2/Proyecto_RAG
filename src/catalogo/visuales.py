@@ -52,6 +52,14 @@ def cargar_catalogo(path: Path | str | None = None) -> dict | None:
     return _cache["data"]
 
 
+def _indexar_pagina(modelo: str, informe: dict, pagina: dict, visuales: dict, paginas: dict) -> None:
+    for nombre in filter(None, (pagina.get("page_name"), pagina.get("page_display_name"))):
+        paginas.setdefault((modelo, _clave(nombre)), (informe, pagina))
+    for visual in pagina.get("visuals") or []:
+        if visual.get("visual_id"):
+            visuales.setdefault((modelo, str(visual["visual_id"])), (informe, pagina, visual))
+
+
 def _indices(catalogo: dict) -> dict:
     if _indice["catalogo"] is catalogo:
         return _indice
@@ -59,12 +67,7 @@ def _indices(catalogo: dict) -> dict:
     for informe in catalogo.get("reports") or []:
         modelo = _clave(informe.get("semantic_model"))
         for pagina in informe.get("pages") or []:
-            for nombre in (pagina.get("page_name"), pagina.get("page_display_name")):
-                if nombre:
-                    paginas.setdefault((modelo, _clave(nombre)), (informe, pagina))
-            for visual in pagina.get("visuals") or []:
-                if visual.get("visual_id"):
-                    visuales.setdefault((modelo, str(visual["visual_id"])), (informe, pagina, visual))
+            _indexar_pagina(modelo, informe, pagina, visuales, paginas)
     _indice.update(catalogo=catalogo, visuales=visuales, paginas=paginas)
     return _indice
 
@@ -104,17 +107,16 @@ def caja_de(visual: dict | None) -> dict | None:
     return {"x": caja[0], "y": caja[1], "ancho": caja[2], "alto": caja[3], "z": z}
 
 
+def _cajas_visibles(pagina: dict | None) -> list[tuple]:
+    visibles = [v for v in (pagina or {}).get("visuals") or [] if not v.get("is_hidden")]
+    return [caja for caja in map(_caja, visibles) if caja]
+
+
 def tamano_pagina(pagina: dict | None) -> dict | None:
     """Tamaño estimado del lienzo: la caja que envuelve a los visuales visibles."""
-    cajas = [
-        caja for visual in (pagina or {}).get("visuals") or []
-        if not visual.get("is_hidden")
-        for caja in [_caja(visual)] if caja
-    ]
+    cajas = _cajas_visibles(pagina)
     if not cajas:
         return None
     ancho = max(x + w for x, _, w, _ in cajas)
     alto = max(y + h for _, y, _, h in cajas)
-    if ancho <= 0 or alto <= 0:
-        return None
     return {"ancho": round(ancho, 1), "alto": round(alto, 1), "estimado": True}

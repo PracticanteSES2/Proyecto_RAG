@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { NivelProcedencia } from "@/lib/api/tipos";
+import type { NivelProcedencia } from "@/lib/api/tiposProcedencia";
 import { IconoBase } from "@/components/ui/IconoBase";
 import { IconoCheck, IconoDocumento } from "@/components/ui/Iconos";
 

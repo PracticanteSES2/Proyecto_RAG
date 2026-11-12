@@ -1,4 +1,4 @@
-import type { FiltroProcedencia } from "@/lib/api/tipos";
+import type { FiltroProcedencia } from "@/lib/api/tiposProcedencia";
 
 const COMO: Record<FiltroProcedencia["como_aplicarlo"], string> = {
   enlace: "va en el enlace",

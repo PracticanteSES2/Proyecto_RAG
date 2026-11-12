@@ -1,4 +1,4 @@
-import type { OtraAparicion } from "@/lib/api/tipos";
+import type { OtraAparicion } from "@/lib/api/tiposProcedencia";
 
 /** Otros visuales del tablero que muestran el mismo indicador (el backend manda hasta cinco). */
 export function OtrasApariciones({ apariciones, total }: { apariciones: OtraAparicion[]; total: number }) {

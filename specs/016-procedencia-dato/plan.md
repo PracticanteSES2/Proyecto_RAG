@@ -7,13 +7,15 @@ La procedencia es una función pura del `result` del motor + catálogos, calcula
 | Archivo | Responsabilidad |
 | --- | --- |
 | `src/catalogo/visuales.py` | Catálogo de visuales en caché por mtime; índices (modelo, visual_id) y (modelo, página); `tamano_pagina`. |
-| `src/chatbot/procedencia.py` | `procedencia_para_resultado(result, catalogo=None, enlaces=None)`; visual de origen, nivel, filtros, enlace. |
+| `src/chatbot/procedencia.py` | `procedencia_para_resultado(result, catalogo=None, enlaces=None)`; nivel, enlace y armado. |
+| `src/chatbot/procedencia_origen.py` | Elección del visual de origen. |
+| `src/chatbot/procedencia_filtros.py` | Filtros pedidos (cómo aplicarlos) y filtros del tablero. |
 | `src/chatbot/procedencia_pasos.py` | Textos: tipo legible, ubicación (rejilla 3×3), motivo, pasos. |
 | `src/chatbot/procedencia_minimapa.py` | Minimapa de la página (papeles, tope 80). |
 | `src/providers/powerbi_links.py` | `enlace_para_resultado(..., pagina=)`: la página es la del visual de origen. |
 | `backend/app/schemas/procedencia.py` | Modelos Pydantic del contrato. |
 | `backend/app/services/presentacion.py` | `procedencia(result)` con `_seguro`; el botón usa `procedencia.enlace`. |
-| `frontend/components/procedencia/` | Panel y piezas; tipos en `lib/api/tipos.ts`; guion en `lib/mock/guiones.ts`. |
+| `frontend/components/procedencia/` | Panel y piezas; tipos en `lib/api/tiposProcedencia.ts`; guion en `lib/mock/guiones.ts`. |
 
 ## Visual de origen
 1. `query_plan.metric.board_filters_source.visual_id`.

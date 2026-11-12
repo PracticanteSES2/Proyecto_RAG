@@ -14,6 +14,7 @@ from __future__ import annotations
 from src.catalogo.visuales import caja_de
 from src.chatbot import procedencia_pasos as textos
 from src.chatbot.procedencia_minimapa import rotulo_de
+from src.chatbot.procedencia_pasos import primero, rotulo_campo
 from src.comun.texto import normalizar
 from src.providers.powerbi_links import expresion_filtro
 
@@ -66,59 +67,74 @@ def _valor(filtro: dict) -> str:
     return f"distinto de {texto}" if filtro.get("negated") else texto
 
 
+def _como_aplicar(partes: list[dict], emparejados: list, filtrado: bool) -> str:
+    if filtrado and all(map(expresion_filtro, partes)):
+        return "enlace"
+    if _es_rango(partes):
+        return "no_disponible"
+    return "segmentador" if all(emparejados) else "no_disponible"
+
+
+def _es_rango(partes: list[dict]) -> bool:
+    return any(p.get("type") == "date_range" for p in partes)
+
+
 def _entrada(partes: list[dict], etiqueta: str | None, valor: str, contexto: dict) -> dict:
     """Un filtro pedido (una o varias columnas, p. ej. año y mes de un periodo)."""
     emparejados = [_segmentador_para(p, contexto["segmentadores"]) for p in partes]
-    primero = next((s for s in emparejados if s), None)
-    rango = any(p.get("type") == "date_range" for p in partes)
-    if contexto["filtrado"] and all(expresion_filtro(p) for p in partes):
-        como = "enlace"
-    elif not rango and all(emparejados):
-        como = "segmentador"
-    else:
-        como = "no_disponible"
-    rotulo = rotulo_de(primero) if primero else None
+    segmentador = primero(*emparejados, {})
+    como = _como_aplicar(partes, emparejados, contexto["filtrado"])
+    rotulo = rotulo_de(segmentador)
+    nombre = primero(etiqueta, rotulo, humano(primero(partes[0].get("concept"), partes[0].get("column"))))
     return {
-        "etiqueta": _mayuscula(etiqueta or rotulo or humano(partes[0].get("concept") or partes[0].get("column"))),
-        "valor": valor, "origen": "pregunta", "ambito": None, "como_aplicarlo": como,
-        "segmentador_id": str(primero.get("visual_id")) if primero and como == "segmentador" else None,
-        "_segmentador": rotulo, "_rango": rango,
-        "_ubicacion": textos.ubicacion(caja_de(primero), contexto["tamano"]) if primero else None,
+        "etiqueta": _mayuscula(nombre), "valor": valor, "origen": "pregunta", "ambito": None,
+        "como_aplicarlo": como,
+        "segmentador_id": str(segmentador.get("visual_id")) if como == "segmentador" else None,
+        "_segmentador": rotulo, "_rango": _es_rango(partes),
+        "_ubicacion": textos.ubicacion(caja_de(segmentador), contexto["tamano"]),
     }
 
 
-def filtros_pedidos(result: dict, pagina: dict | None, enlace: dict | None,
-                    tamano: dict | None) -> tuple[list[dict], str | None]:
-    """(filtros que pidió el usuario, periodo en español o None)."""
+def _periodos_y_sueltos(filtros) -> tuple[dict, list]:
+    """Los filtros de periodo se juntan por su texto («enero 2024» = año + mes); el resto va uno a uno."""
     from src.chatbot.response_formatter import format_period_es
 
-    plan = result.get("query_plan") or {}
-    contexto = {"segmentadores": _segmentadores(pagina), "tamano": tamano,
-                "filtrado": bool(enlace and enlace.get("filtrado"))}
     periodos: dict[str, list] = {}
     sueltos = []
-    for filtro in result.get("filters") or plan.get("filters") or []:
+    for filtro in filtros:
         if not isinstance(filtro, dict):
             continue
         periodo = format_period_es(filtro) if _es_periodo(filtro) else ""
         if periodo:
             periodos.setdefault(periodo, []).append(filtro)
-        elif filtro.get("value") not in (None, "") or filtro.get("values"):
+        elif _valor(filtro):
             sueltos.append(filtro)
+    return periodos, sueltos
+
+
+def filtros_pedidos(result: dict, pagina: dict | None, enlace: dict | None,
+                    tamano: dict | None) -> tuple[list[dict], str | None]:
+    """(filtros que pidió el usuario, periodo en español o None)."""
+    plan = result.get("query_plan") or {}
+    contexto = {"segmentadores": _segmentadores(pagina), "tamano": tamano,
+                "filtrado": bool((enlace or {}).get("filtrado"))}
+    periodos, sueltos = _periodos_y_sueltos(primero(result.get("filters"), plan.get("filters"), []))
     salida = [_entrada(partes, "Periodo", periodo, contexto) for periodo, partes in periodos.items()]
     salida += [_entrada([filtro], None, _valor(filtro), contexto) for filtro in sueltos]
     return salida, next(iter(periodos), None)
 
 
+def _campos_de(pagina: dict | None):
+    for visual in (pagina or {}).get("visuals") or []:
+        yield from visual.get("fields") or []
+
+
 def _rotulo_columna(pagina: dict | None, tabla, columna) -> str | None:
     """Rótulo con que la página muestra esa columna en alguno de sus visuales."""
-    for visual in (pagina or {}).get("visuals") or []:
-        for campo in visual.get("fields") or []:
-            if clave(campo.get("table")) == clave(tabla) and clave(campo.get("column")) == clave(columna):
-                rotulo = str(campo.get("display_name") or campo.get("native_query_ref") or "").strip()
-                if rotulo:
-                    return rotulo
-    return None
+    objetivo = (clave(tabla), clave(columna))
+    rotulos = (rotulo_campo(c) for c in _campos_de(pagina)
+               if (clave(c.get("table")), clave(c.get("column"))) == objetivo)
+    return next((r for r in rotulos if r), None)
 
 
 def _nombre_de_negocio(metric: dict, pagina: dict | None, filtro: dict) -> str:

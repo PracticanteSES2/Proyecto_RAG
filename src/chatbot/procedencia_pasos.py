@@ -58,6 +58,16 @@ _MOTIVOS = {
 }
 
 
+def primero(*valores):
+    """Primer valor con contenido; si ninguno lo tiene, el último (sirve de valor por defecto)."""
+    return next((v for v in valores if v), valores[-1] if valores else None)
+
+
+def rotulo_campo(campo: dict) -> str:
+    """Rótulo con que un visual muestra un campo (lo que el usuario lee), o «»."""
+    return str(primero(campo.get("display_name"), campo.get("native_query_ref"), "")).strip()
+
+
 def tipo_legible(visual_type) -> str:
     """«tarjeta», «tabla», «gráfico de barras»… o «visual» si no se reconoce."""
     clave = normalizar(visual_type)
@@ -172,6 +182,18 @@ def _paso_comparar(contexto: dict) -> str:
     return f"No esperes ver la misma cifra directamente. {razon or ''}".strip()
 
 
+def _pasos_de_filtros(filtros: list, textos: list, numero_segmentador: dict) -> None:
+    """Agrega un paso por cada filtro que se pone en un segmentador o que no se puede poner con clics."""
+    for filtro in filtros:
+        if filtro["como_aplicarlo"] == "segmentador":
+            textos.append(_paso_segmentador(filtro))
+            if filtro.get("segmentador_id"):
+                numero_segmentador.setdefault(filtro["segmentador_id"], len(textos))
+        elif filtro["como_aplicarlo"] == "no_disponible":
+            textos.append(f"{filtro['etiqueta']} ({filtro['valor']}) no se puede fijar con clics en esta "
+                          "página: esa parte la calculó el asistente.")
+
+
 def pasos_para_comprobar(contexto: dict) -> tuple[list[dict], dict, int | None]:
     """(pasos numerados, {id de segmentador: número de su paso}, número del paso del visual de origen).
 
@@ -182,14 +204,7 @@ def pasos_para_comprobar(contexto: dict) -> tuple[list[dict], dict, int | None]:
     textos, numero_segmentador = [_paso_abrir(contexto), _paso_restablecer(por_enlace)], {}
     if por_enlace:
         textos.append(_paso_enlace(por_enlace))
-    for filtro in filtros:
-        if filtro["como_aplicarlo"] == "segmentador":
-            textos.append(_paso_segmentador(filtro))
-            if filtro.get("segmentador_id"):
-                numero_segmentador.setdefault(filtro["segmentador_id"], len(textos))
-        elif filtro["como_aplicarlo"] == "no_disponible":
-            textos.append(f"{filtro['etiqueta']} ({filtro['valor']}) no se puede fijar con clics en esta "
-                          "página: esa parte la calculó el asistente.")
+    _pasos_de_filtros(filtros, textos, numero_segmentador)
     textos.append(_paso_visual(contexto))
     numero_visual = len(textos) if contexto.get("visual") else None
     textos.append(_paso_comparar(contexto))

@@ -1,4 +1,4 @@
-import type { DocumentoFuente } from "@/lib/api/tipos";
+import type { DocumentoFuente } from "@/lib/api/tiposProcedencia";
 import { IconoDocumento } from "@/components/ui/Iconos";
 
 /** Documentos de donde salió una respuesta documental: documento › página › sección. */
