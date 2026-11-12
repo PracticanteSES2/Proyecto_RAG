@@ -99,27 +99,36 @@ def _argumentos(texto: str) -> list[str]:
     return partes
 
 
+def _dividir(args: list[str], medidas: set[str]) -> str | None:
+    a, b = _frase(args[0], medidas), _frase(args[1], medidas)
+    return _OPERADORES["/"].format(a=a, b=b) if a and b else None
+
+
+def _si_error(args: list[str], medidas: set[str]) -> str | None:
+    a = _frase(args[0], medidas)
+    return f"{a} ({args[1]} si hay error)" if a and _NUMERO_RE.fullmatch(args[1]) else None
+
+
+def _con_filtros(args: list[str], medidas: set[str]) -> str | None:
+    a = _frase(args[0], medidas)
+    return f"{a}, con los filtros de la fórmula" if a else None
+
+
+# función -> (argumentos mínimos, argumentos máximos, traductor)
+_LLAMADAS = {"DIVIDE": (2, 3, _dividir), "IFERROR": (2, 2, _si_error), "CALCULATE": (2, 99, _con_filtros)}
+
+
 def _llamada(texto: str, medidas: set[str]) -> str | None:
     m = _LLAMADA_RE.fullmatch(texto)
     if not m or _cierre(texto, texto.index("(")) != len(texto) - 1:  # «F(a) / G(b)» no es una sola llamada
         return None
-    funcion, args = m.group("f").upper(), _argumentos(m.group("args"))
-    if funcion == "DIVIDE" and len(args) in (2, 3):
-        a, b = _frase(args[0], medidas), _frase(args[1], medidas)
-        return _OPERADORES["/"].format(a=a, b=b) if a and b else None
-    if funcion == "IFERROR" and len(args) == 2:
-        a = _frase(args[0], medidas)
-        return f"{a} ({args[1]} si hay error)" if a and _NUMERO_RE.fullmatch(args[1]) else None
-    if funcion == "CALCULATE" and len(args) >= 2:
-        a = _frase(args[0], medidas)
-        return f"{a}, con los filtros de la fórmula" if a else None
-    return None
+    minimo, maximo, traducir = _LLAMADAS.get(m.group("f").upper(), (0, -1, None))
+    args = _argumentos(m.group("args"))
+    return traducir(args, medidas) if minimo <= len(args) <= maximo else None
 
 
-def _frase(texto: str, medidas: set[str]) -> str | None:
-    texto = _sin_parentesis(texto)
-    if not texto:
-        return None
+def _atomo(texto: str, medidas: set[str]) -> str | None:
+    """Número, agregación de una columna, conteo de filas o medida citada."""
     if _NUMERO_RE.fullmatch(texto):
         return texto.replace(".", ",")
     m = _AGREGACION_RE.fullmatch(texto)
@@ -129,11 +138,10 @@ def _frase(texto: str, medidas: set[str]) -> str | None:
     if m:
         return f"el número de filas de {m.group('t').strip()}"
     m = _MEDIDA_RE.fullmatch(texto)
-    if m and m.group("m") in medidas:
-        return f"la medida {m.group('m')}"
-    llamada = _llamada(texto, medidas)
-    if llamada:
-        return llamada
+    return f"la medida {m.group('m')}" if m and m.group("m") in medidas else None
+
+
+def _operacion(texto: str, medidas: set[str]) -> str | None:
     for operadores in ("+-", "*/"):
         partes = _partir(texto, operadores)
         if partes:
@@ -142,8 +150,19 @@ def _frase(texto: str, medidas: set[str]) -> str | None:
     return None
 
 
+def _frase(texto: str, medidas: set[str]) -> str | None:
+    texto = _sin_parentesis(texto)
+    if not texto:
+        return None
+    return _atomo(texto, medidas) or _llamada(texto, medidas) or _operacion(texto, medidas)
+
+
 def _lista(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " y " + items[-1]
+
+
+def _parte(prefijo: str, singular: str, plural: str, items: list[str], maximo: int) -> list[str]:
+    return [f"{prefijo} {singular if len(items) == 1 else plural} {_lista(items[:maximo])}"] if items else []
 
 
 def _resumen(dax: str, medidas: set[str], tablas: list[str]) -> str:
@@ -151,15 +170,9 @@ def _resumen(dax: str, medidas: set[str], tablas: list[str]) -> str:
     funciones = list(dict.fromkeys(f.upper() for f in _FUNCION_RE.findall(sin_cadenas) if f.upper() not in _NO_FUNCIONES))
     usadas = [t for t in tablas if re.search(r"(?<![\w'])'?" + re.escape(t) + r"'?\s*[\[,)]", sin_cadenas)]
     citadas = [m for m in dict.fromkeys(re.findall(r"\[([^\[\]]+)\]", sin_cadenas)) if m in medidas]
-    partes = []
-    if funciones:
-        partes.append(f"con {'la función' if len(funciones) == 1 else 'las funciones'} {_lista(funciones[:8])}")
-    if usadas:
-        partes.append(f"sobre {'la tabla' if len(usadas) == 1 else 'las tablas'} {_lista(usadas[:6])}")
-    if citadas:
-        partes.append(f"a partir de {'la medida' if len(citadas) == 1 else 'las medidas'} {_lista(citadas[:6])}")
+    partes = (_parte("con", "la función", "las funciones", funciones, 8) + _parte("sobre", "la tabla", "las tablas", usadas, 6)
+              + _parte("a partir de", "la medida", "las medidas", citadas, 6))
     return ("Cálculo compuesto " + " ".join(partes)).strip() + "."
-
 
 def describir(dax: str | None, medidas=(), tablas=()) -> str:
     """Frase (terminada en punto, sin corchetes) de lo que calcula `dax`; cadena vacía si no hay fórmula.

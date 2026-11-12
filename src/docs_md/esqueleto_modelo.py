@@ -56,17 +56,19 @@ def modelos_del_catalogo(project_root=None) -> list[dict]:
     enlaces = leer_json(raiz / "data" / "catalog" / "report_links.json", {}) or {}
     registro = leer_json(raiz / "data" / "catalog" / "model_registry.json", {}) or {}
     claves = {m.get("semantic_model"): m.get("semantic_model_key") for m in registro.get("models") or []}
-    salida = []
-    for nombre, modelo in (enlaces.get("models") or {}).items():
-        informes = modelo.get("reports") or [{}]
-        paginas = sorted(informes[0].get("pages") or [], key=lambda p: p.get("order") or 0)
-        salida.append({
-            "semantic_model": nombre, "semantic_model_key": claves.get(nombre) or R.slug(nombre),
-            "report": informes[0].get("name") or nombre, "workspace": (enlaces.get("workspace") or {}).get("name") or "",
-            "paginas": [{"id": p.get("name") or "", "nombre": str(p.get("display_name") or p.get("name") or "").strip()}
-                        for p in paginas],
-        })
-    return salida
+    area = (enlaces.get("workspace") or {}).get("name") or ""
+    return [_info_modelo(nombre, modelo, claves.get(nombre), area) for nombre, modelo in (enlaces.get("models") or {}).items()]
+
+
+def _paginas_informe(informe: dict) -> list[dict]:
+    paginas = sorted(informe.get("pages") or [], key=lambda p: p.get("order") or 0)
+    return [{"id": p.get("name") or "", "nombre": str(p.get("display_name") or p.get("name") or "").strip()} for p in paginas]
+
+
+def _info_modelo(nombre: str, modelo: dict, clave: str | None, area: str) -> dict:
+    informe = (modelo.get("reports") or [{}])[0]
+    return {"semantic_model": nombre, "semantic_model_key": clave or R.slug(nombre), "report": informe.get("name") or nombre,
+            "workspace": area, "paginas": _paginas_informe(informe)}
 
 
 def grupos_documentados(raiz_docs=None) -> dict[str, str]:
@@ -141,24 +143,31 @@ def _columnas_por_tabla(modelo: dict) -> dict[str, list[tuple[str, dict]]]:
     return salida
 
 
+def _modo(tabla: dict) -> str:
+    return tabla.get("modo") or "modo por confirmar"
+
+
+def _texto_tabla(t: dict, columnas: list[tuple[str, dict]], medidas: list[str]) -> str:
+    cols = [c for c, d in columnas if not d.get("oculta")]
+    calculadas = [c for c, d in columnas if d.get("calculada")]
+    visibles = f", con {len(cols)} columnas visibles: {_lista(cols, MAX_COLUMNAS)}." if cols else ", sin columnas visibles."
+    partes = [f"Tabla {'calculada con DAX' if t.get('dax') else 'del modelo'} en modo {_modo(t)}"
+              + (", oculta" if t.get("oculta") else "") + visibles]
+    if calculadas:
+        partes.append(f"Columnas calculadas: {_lista(calculadas, MAX_NOMBRES)}.")
+    if medidas:
+        partes.append(f"Guarda las medidas {_lista(medidas, MAX_NOMBRES)}.")
+    partes.append("Qué representa cada fila: por confirmar.")
+    return " ".join(partes)
+
+
 def _fuentes(modelo: dict, sincronizado: str) -> list[F.Entrada]:
     columnas = _columnas_por_tabla(modelo)
     entradas, modos = [], {}
     for tabla, t in modelo["tablas"].items():
-        cols = [c for c, d in columnas.get(tabla, []) if not d.get("oculta")]
-        calculadas = [c for c, d in columnas.get(tabla, []) if d.get("calculada")]
         medidas = [n for n, m in modelo["medidas"].items() if m["tabla"] == tabla]
-        modo = t.get("modo") or "modo por confirmar"
-        modos[modo] = modos.get(modo, 0) + 1
-        partes = [f"Tabla {'calculada con DAX' if t.get('dax') else 'del modelo'} en modo {modo}"
-                  + (", oculta" if t.get("oculta") else "")
-                  + (f", con {len(cols)} columnas visibles: {_lista(cols, MAX_COLUMNAS)}." if cols else ", sin columnas visibles.")]
-        if calculadas:
-            partes.append(f"Columnas calculadas: {_lista(calculadas, MAX_NOMBRES)}.")
-        if medidas:
-            partes.append(f"Guarda las medidas {_lista(medidas, MAX_NOMBRES)}.")
-        partes.append("Qué representa cada fila: por confirmar.")
-        entradas.append(F.Entrada(tabla, " ".join(partes)))
+        modos[_modo(t)] = modos.get(_modo(t), 0) + 1
+        entradas.append(F.Entrada(tabla, _texto_tabla(t, columnas.get(tabla, []), medidas)))
     reparto = ", ".join(f"{n} en modo {m}" for m, n in sorted(modos.items()))
     entradas.append(F.Entrada(
         "Origen de los datos",
@@ -287,27 +296,33 @@ def _pagina(indice: int, nombre: str, info: dict, modelo: dict, manifest: dict, 
         "Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que "
         "su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página "
         "GENERAL y en el diccionario del tablero."))
-    obs = [F.Entrada("Contenido por confirmar",
-                     "No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el "
-                     "propietario del tablero o con el PBIP del informe.")]
-    tablas = coincidencias(original["nombre"], list(modelo["tablas"]))
-    medidas = coincidencias(original["nombre"], list(modelo["medidas"]))
-    if tablas or medidas:
-        partes = ([f"{'la tabla' if len(tablas) == 1 else 'las tablas'} {_lista(tablas, 6)}"] if tablas else []) + \
-                 ([f"{'la medida' if len(medidas) == 1 else 'las medidas'} {_lista(medidas, 6)}"] if medidas else [])
-        obs.append(F.Entrada("Coincidencia por nombre",
-                             f"El nombre de la página coincide con {' y con '.join(partes)} del modelo. No consta que la "
-                             "página use esos elementos: por confirmar."))
-    if plegar(original["nombre"]).startswith("duplicado de"):
-        obs.append(F.Entrada("Copia de otra página", "Por su nombre es una copia de otra página del informe. Por confirmar si se usa."))
-    if "pagina_pbip" in meta:
-        obs.append(F.Entrada("Nombre en Power BI",
-                             f"En Power BI la página se llama «{original['nombre']}»; aquí se nombra {nombre} para no "
-                             "confundirla con la descripción general del tablero ni con otra página."))
-    doc.secciones["Observaciones"] = obs
+    doc.secciones["Observaciones"] = _observaciones_pagina(nombre, original["nombre"], modelo)
     doc.secciones[F.SECCION_HISTORIAL] = [F.Entrada(
         f"{fecha} · v1", "Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.")]
     return doc
+
+
+def _con_articulo(nombres: list[str], singular: str, plural: str) -> list[str]:
+    return [f"{singular if len(nombres) == 1 else plural} {_lista(nombres, 6)}"] if nombres else []
+
+
+def _observaciones_pagina(nombre: str, original: str, modelo: dict) -> list[F.Entrada]:
+    obs = [F.Entrada("Contenido por confirmar",
+                     "No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el "
+                     "propietario del tablero o con el PBIP del informe.")]
+    partes = (_con_articulo(coincidencias(original, list(modelo["tablas"])), "la tabla", "las tablas")
+              + _con_articulo(coincidencias(original, list(modelo["medidas"])), "la medida", "las medidas"))
+    if partes:
+        obs.append(F.Entrada("Coincidencia por nombre",
+                             f"El nombre de la página coincide con {' y con '.join(partes)} del modelo. No consta que la "
+                             "página use esos elementos: por confirmar."))
+    if plegar(original).startswith("duplicado de"):
+        obs.append(F.Entrada("Copia de otra página", "Por su nombre es una copia de otra página del informe. Por confirmar si se usa."))
+    if nombre != original:
+        obs.append(F.Entrada("Nombre en Power BI",
+                             f"En Power BI la página se llama «{original}»; aquí se nombra {nombre} para no "
+                             "confundirla con la descripción general del tablero ni con otra página."))
+    return obs
 
 
 def generar(info: dict, project_root=None, *, fecha: str | None = None, resumen: str = "",

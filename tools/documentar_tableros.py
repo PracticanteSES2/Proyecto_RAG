@@ -50,8 +50,7 @@ def _generar(info: dict, raiz, escribir: bool, textos: dict) -> None:
         print(F.serializar(doc))
 
 
-def main(argv=None) -> int:
-    consola_utf8()
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m tools.documentar_tableros",
                                      description="Documentación inicial de tableros sin PBIP.")
     parser.add_argument("--raiz", default=None, help="Raíz con data/ (por defecto DOCS_MD_DATA_ROOT o este repositorio)")
@@ -62,8 +61,13 @@ def main(argv=None) -> int:
     p_gen.add_argument("--faltantes", action="store_true", help="Todos los modelos del catálogo sin documentación")
     p_gen.add_argument("--escribir", action="store_true", help="Escribe en docs_tableros (sin pisar archivos existentes)")
     p_gen.add_argument("--textos", default=None, help="JSON {clave: {resumen, nombre_funcional}} redactado por una persona")
-    args = parser.parse_args(argv)
+    return parser
 
+
+def main(argv=None) -> int:
+    consola_utf8()
+    parser = _parser()
+    args = parser.parse_args(argv)
     modelos = E.modelos_del_catalogo(args.raiz)
     if args.orden == "listar":
         _listar(modelos)
