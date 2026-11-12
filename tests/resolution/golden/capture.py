@@ -14,17 +14,37 @@ del simulador (pasa / falla) y la latencia por turno (solo informativa).
     python -X utf8 -m tests.resolution.golden.capture --out <tmp> --compare tests/resolution/golden/foto
     python -X utf8 -m tests.resolution.golden.capture --banco eval --solo i_opcion_por_boton --out <tmp>
 
+La foto es reproducible cualquier día: se toma con una FECHA FIJA (`--hoy AAAA-MM-DD`, guardada en
+foto/meta.json) que se inyecta al simulador de Power BI (sus datos llegan hasta «ayer»), al
+planificador (periodos relativos: «este mes», «ayer») y al evaluador del banco. Sin `--hoy` se
+reutiliza la fecha de la foto de referencia (`--compare`) o la de la foto que se sobrescribe.
+
+meta.json guarda además la huella del data/ local (no versionado) con que se tomó: una foto solo
+vale contra ESE data/ (tests.resolution.test_golden lo comprueba antes de correr).
+
+foto/pendientes.json: casos con una regresión conocida y todavía sin arreglar. Conservan en la foto
+el comportamiento CORRECTO; sus diferencias se informan como «PENDIENTE» y no fallan. Al regenerar
+la foto esos casos no se tocan (quien arregla la regresión quita el caso de pendientes.json).
+
+    python -X utf8 -m tests.resolution.golden.capture --out tests/resolution/golden/foto --solo BH01,H02
+        # con --solo o --banco la foto existente se ACTUALIZA solo en esos casos (no se pierde el resto)
+
 SIM_CACHE_DIR: si no está definida se usa %TEMP%/proyecto_rag_golden (caché propia: Qdrant local no
 admite dos procesos sobre la misma carpeta).
 """
 import argparse
+import datetime as dt
+import functools
+import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
 import traceback
+import types
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -36,6 +56,9 @@ if str(REPO_ROOT) not in sys.path:
 
 os.environ.setdefault("SIM_CACHE_DIR", str(Path(tempfile.gettempdir()) / "proyecto_rag_golden"))
 os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+# El presupuesto de tiempo del plan (90 s) convierte un turno lento en contrapregunta: con la máquina
+# cargada (varios agentes a la vez) eso sería una diferencia falsa. Aquí solo protege de un cuelgue.
+os.environ.setdefault("PLAN_TIME_BUDGET_S", "900")
 
 BANCOS = {
     "eval": REPO_ROOT / "tests" / "eval" / "questions.json",
@@ -52,6 +75,80 @@ TURN_FIELDS = ("input", "status", "route", "stage", "clarification_type", "metri
 # presupuesto de tiempo del plan (PLAN_TIME_BUDGET_S) y de la caché de dominios: entre dos corridas
 # del MISMO código cambia en ~1 % de los turnos. Se guarda y se informa aparte, sin fallar.
 SOFT_FIELDS = ("dax_log",)
+META = "meta.json"
+PENDIENTES = "pendientes.json"
+# Carpetas de data/ que usa el arnés (las mismas que copia tests/realistic/overlay.py).
+DATA_DIRS = ("catalog", "rag", "model_metadata", "vector_db", "semantic_documents")
+
+
+# ----------------------------------------------------------------------------
+# Fecha fija y huella de los datos locales
+# ----------------------------------------------------------------------------
+
+def as_fecha(value):
+    """date desde date/datetime/«AAAA-MM-DD»; None si no hay valor."""
+    if not value:
+        return None
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    return dt.date.fromisoformat(str(value).strip())
+
+
+def load_meta(folder):
+    path = Path(folder) / META
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def load_pendientes(folder):
+    """{«banco/caso»: {motivo, commit}} de foto/pendientes.json (vacío si no existe)."""
+    path = Path(folder) / PENDIENTES
+    if not path.exists():
+        return {}
+    return {item["caso"]: item for item in json.loads(path.read_text(encoding="utf-8")).get("pendientes") or []}
+
+
+def huella_datos(data_root=None, tableros_root="auto"):
+    """Huella del data/ local (contenido) y de tableros/ (rutas y tamaños) que usa el arnés.
+
+    Ninguno está versionado: si cambian (catálogos regenerados, otro equipo), la foto deja de
+    ser comparable aunque el código sea el mismo."""
+    from tests.realistic import harness
+    data_root = Path(data_root) if data_root else harness.resolve_data_root()
+    digest = hashlib.sha1()
+    for name in DATA_DIRS:
+        base = data_root / name
+        for path in sorted(p for p in base.rglob("*") if p.is_file() and p.name != ".lock") if base.exists() else ():
+            digest.update(f"{path.relative_to(data_root).as_posix()}|".encode())
+            digest.update(hashlib.sha1(path.read_bytes()).digest())
+    if tableros_root == "auto":
+        tableros_root = harness.default_tableros_root()
+    if tableros_root and Path(tableros_root).exists():
+        base = Path(tableros_root)
+        for path in sorted(base.rglob("*.json")):
+            digest.update(f"{path.relative_to(base).as_posix()}|{path.stat().st_size}|".encode())
+    return digest.hexdigest()[:16]
+
+
+def _commit():
+    try:
+        return subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"], capture_output=True,
+                              text=True, timeout=20).stdout.strip() or None
+    except Exception:
+        return None
+
+
+def build_meta(hoy):
+    return {"hoy": hoy.isoformat() if hoy else None, "datos": huella_datos(), "commit": _commit(),
+            "capturada": dt.datetime.now().isoformat(timespec="seconds")}
+
+
+def _fijar_hoy(engine, hoy):
+    """Fecha de referencia del planificador (QueryPlanBuilder.today es inyectable)."""
+    builder = getattr(engine, "query_plan_builder", None)
+    if hoy and builder is not None:
+        builder.today = hoy
 
 
 # ----------------------------------------------------------------------------
@@ -268,18 +365,34 @@ def run_real_case(case, system, recorder):
     return {"id": case["id"], "turns": turns}
 
 
-def capture(bancos=("eval", "real", "holdout"), solo=(), progress=True):
+def capture(bancos=("eval", "real", "holdout"), solo=(), progress=True, hoy=None):
+    """Corre los bancos y devuelve {banco: [casos]}. hoy (date o «AAAA-MM-DD»): fecha fija del
+    simulador, del planificador y del evaluador; None = la fecha real (no reproducible otro día)."""
+    from tests.eval import expectations
+    hoy = as_fecha(hoy)
+    previous = expectations.HOY
+    expectations.HOY = hoy
+    try:
+        return _capture(bancos, solo, progress, hoy)
+    finally:
+        expectations.HOY = previous
+
+
+def _capture(bancos, solo, progress, hoy):
     from tests.eval import run as evalrun
     from tests.realistic import harness
     recorder = _Recorder(harness)
     out = {}
     systems = {}
+    # evalrun.build_system solo pasa a build_engine los argumentos que conoce: la fecha va ligada.
+    arnes = types.SimpleNamespace(build_engine=functools.partial(harness.build_engine, today=hoy)) if hoy else harness
 
     def system_for(options):
         if options not in systems:
             # Un solo motor vivo (Qdrant local): se construye al cambiar de opciones.
             systems.clear()
-            systems[options] = evalrun.build_system(harness, "realistic", "fake", synthetic_exclude=options)
+            systems[options] = evalrun.build_system(arnes, "realistic", "fake", synthetic_exclude=options)
+            _fijar_hoy(systems[options][0], hoy)
         return systems[options]
 
     def wanted(case_id):
@@ -332,11 +445,47 @@ def load_foto(folder):
             for name in BANCOS if (folder / f"{name}.json").exists()}
 
 
-def save_foto(data, folder):
+def save_foto(data, folder, meta=None, conservar=()):
+    """Guarda la corrida. conservar: «banco/caso» que NO se sobrescriben si ya están en la carpeta
+    (pendientes). Los casos de la carpeta que la corrida no trae (corrida parcial con --solo o
+    --banco) se conservan en su lugar; los que ya no están en el banco se quitan solo en una
+    corrida completa del banco."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    previous = load_foto(folder)
     for name, items in data.items():
-        (folder / f"{name}.json").write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+        old = {c["id"]: c for c in previous.get(name, [])}
+        new = {c["id"]: c for c in items}
+        for case_id in old:
+            if f"{name}/{case_id}" in conservar and case_id in new:
+                new[case_id] = old[case_id]
+        order = _bank_order(name)
+        partial = bool(old) and not set(order) <= set(new)
+        if partial:
+            new = {**old, **new}
+        merged = [new[i] for i in order if i in new] + [c for i, c in new.items() if i not in set(order)]
+        (folder / f"{name}.json").write_text(json.dumps(merged, ensure_ascii=False, indent=1), encoding="utf-8")
+    if meta is not None:
+        (folder / META).write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def _bank_order(name):
+    data = json.loads(BANCOS[name].read_text(encoding="utf-8"))
+    return [c["id"] for c in data.get("cases") or data.get("casos") or []]
+
+
+def split_pendientes(diffs, pendientes):
+    """(diferencias que fallan, diferencias de casos pendientes)."""
+    def is_pending(diff):
+        return diff.split(":", 1)[0].split(" ")[0] in pendientes
+    return [d for d in diffs if not is_pending(d)], [d for d in diffs if is_pending(d)]
+
+
+def pendientes_resueltos(diffs_pendientes, pendientes, actual):
+    """Pendientes que se corrieron y ya coinciden con la foto (hay que quitarlos de pendientes.json)."""
+    corridos = {f"{name}/{c['id']}" for name, items in actual.items() for c in items}
+    con_diferencia = {d.split(":", 1)[0].split(" ")[0] for d in diffs_pendientes}
+    return sorted(p for p in pendientes if p in corridos and p not in con_diferencia)
 
 
 def compare(expected, actual, bancos=None, fields=None):
@@ -398,26 +547,48 @@ def main(argv=None):
     parser.add_argument("--solo", default="", help="ids separados por coma")
     parser.add_argument("--compare", help="foto de referencia para comparar")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--hoy", help="fecha fija AAAA-MM-DD (por defecto la de --compare o la de la foto "
+                                      "que se sobrescribe; «real» = la fecha de hoy, no reproducible)")
     args = parser.parse_args(argv)
     bancos = tuple(b.strip() for b in args.banco.split(",") if b.strip())
     solo = {s.strip() for s in args.solo.split(",") if s.strip()}
+    hoy = resolve_hoy(args.hoy, args.compare, args.out)
+    pendientes = load_pendientes(args.out)
     started = time.perf_counter()
-    data = capture(bancos, solo, progress=not args.quiet)
-    save_foto(data, args.out)
+    data = capture(bancos, solo, progress=not args.quiet, hoy=hoy)
+    save_foto(data, args.out, meta=build_meta(hoy), conservar=set(pendientes))
     passed, total = eval_score(data)
-    print(f"Capturado en {time.perf_counter() - started:.0f} s · simulador {passed}/{total} · "
-          f"latencia {latency_summary(data)}")
+    print(f"Capturado en {time.perf_counter() - started:.0f} s · hoy = {hoy or 'fecha real'} · "
+          f"simulador {passed}/{total} · latencia {latency_summary(data)}")
+    if pendientes:
+        print(f"Se conservaron sin tocar {len(pendientes)} caso(s) pendiente(s): {sorted(pendientes)}")
     if args.compare:
         expected = load_foto(args.compare)
-        diffs = compare(expected, data, bancos)
+        diffs, pending = split_pendientes(compare(expected, data, bancos), load_pendientes(args.compare))
         print(f"Latencia de la foto: {latency_summary(expected)}")
         for d in compare(expected, data, bancos, SOFT_FIELDS):
             print("aviso", d[:300])
+        for d in pending:
+            print("PENDIENTE", d)
         for d in diffs:
             print("DIF", d)
-        print(f"{len(diffs)} diferencia(s)")
+        print(f"{len(diffs)} diferencia(s) · {len(pending)} de casos pendientes")
         return 1 if diffs else 0
     return 0
+
+
+def resolve_hoy(explicit=None, *folders):
+    """Fecha fija de la corrida: la explícita, o la de la primera carpeta con meta.json; si no hay
+    ninguna, la fecha real de hoy (que queda escrita en meta.json y fija las corridas siguientes)."""
+    if explicit and str(explicit).strip().casefold() == "real":
+        return None
+    if explicit:
+        return as_fecha(explicit)
+    for folder in folders:
+        hoy = as_fecha(load_meta(folder).get("hoy")) if folder else None
+        if hoy:
+            return hoy
+    return dt.date.today()
 
 
 if __name__ == "__main__":

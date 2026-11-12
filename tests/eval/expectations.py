@@ -304,10 +304,19 @@ def _check(name, ok, detail=""):
     return {"check": name, "ok": ok, "detail": detail}
 
 
+# Fecha de referencia de los periodos relativos («actual», «anterior»). None = hoy. El golden master
+# (tests/resolution/golden/capture.py) la fija para que la foto no dependa del día en que se corre.
+HOY = None
+
+
+def _hoy():
+    return HOY or date.today()
+
+
 def resolve_year(value):
     """Año esperado: entero, "actual" (año en curso) o "anterior" (año pasado)."""
     if isinstance(value, str):
-        current = date.today().year
+        current = _hoy().year
         relative = {"actual": current, "anterior": current - 1}
         if norm(value) in relative:
             return relative[norm(value)]
@@ -326,7 +335,7 @@ def resolve_period(spec):
     """(año, mes) esperados de un filtro de periodo; admite año y mes relativos."""
     year, month = spec.get("year"), spec.get("month")
     if isinstance(month, str) and norm(month) in _RELATIVE_MONTHS:
-        today = date.today()
+        today = _hoy()
         index = today.year * 12 + today.month - 1 + _RELATIVE_MONTHS[norm(month)]
         month = index % 12 + 1
         if year is None:
