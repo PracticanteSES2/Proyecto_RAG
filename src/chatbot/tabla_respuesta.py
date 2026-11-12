@@ -71,15 +71,6 @@ def _has_measure(row):
     return isinstance(row, dict) and any("__value" in str(key).lower() for key in row)
 
 
-def _row_group_value(row, group):
-    column = str(group.get("column") or "").lower()
-    for key, value in (row or {}).items():
-        key_norm = str(key).lower()
-        if column and column in key_norm and "__value" not in key_norm:
-            return value
-    return None
-
-
 def _rows_total(rows):
     """Suma de la medida en las filas, o None si algún valor no es numérico
     (las filas en blanco o sin dato no cuentan)."""
@@ -114,30 +105,40 @@ def _escape(value):
     return "" if value is None else str(value).replace("|", "\\|")
 
 
-def measure_cells(result, plan):
-    """Columna de la medida de una tabla simple, ya escrita y con una sola
-    escala (None si la tabla no es «grupos + una medida»)."""
+def _simple_rows(result, plan):
+    """Filas de una tabla «grupos + una medida» (None si no lo es)."""
     if result.get("composite") or plan.get("comparison"):
         return None
     rows = (result.get("rows") or [])[:MAX_TABLE_ROWS]
-    groups = result.get("group_by") or plan.get("group_by")
-    if not rows or not groups or not all(_has_measure(row) for row in rows):
+    if not (result.get("group_by") or plan.get("group_by")):
+        return None
+    return rows if rows and all(_has_measure(row) for row in rows) else None
+
+
+def measure_cells(result, plan):
+    """Columna de la medida de una tabla simple, ya escrita y con una sola
+    escala (None si la tabla no es «grupos + una medida»)."""
+    rows = _simple_rows(result, plan)
+    if rows is None:
         return None
     metric = plan.get("metric") or {}
-    label = result.get("metric") or metric.get("label")
     fmt = result.get("metric_format") or metric.get("format_string") or metric.get("format")
-    values = [_row_metric_value(row) for row in rows]
-    texts = format_series_es(values, label, fmt, expression=metric_expression(metric))
+    texts = format_series_es(
+        [_row_metric_value(row) for row in rows], result.get("metric") or metric.get("label"), fmt,
+        expression=metric_expression(metric),
+    )
     return [SIN_DATO if text is None else text for text in texts]
 
 
 def grouped_table(rows, group_by, label, cells):
     """Tabla markdown «grupos + medida» a partir de las filas del resultado."""
+    from src.chatbot.query_engine import QueryEngine  # la celda de grupo la lee el motor (sin copia)
+
     groups = group_by or []
     headers = [group.get("label") or group.get("column") for group in groups] + [label or "Resultado"]
     lines = [_join_cells([_escape(h) for h in headers]), _join_cells(["---"] * len(headers))]
     for row, cell in zip(rows[:MAX_TABLE_ROWS], cells, strict=False):
-        lines.append(_join_cells([_escape(_row_group_value(row, group)) for group in groups] + [cell]))
+        lines.append(_join_cells([_escape(QueryEngine._group_cell(row, group)) for group in groups] + [cell]))
     return "\n".join(lines)
 
 
@@ -164,6 +165,24 @@ def _data_rows(lines):
     return max(sum(1 for line in lines if line.lstrip().startswith("|")) - 2, 0)
 
 
+def _polish_header(row, group_by, headers):
+    for position, group in enumerate(group_by or []):
+        if position < len(row) and row[position] == _plain(group.get("label") or group.get("column")):
+            row[position] = headers[position]
+    return row
+
+
+def _polish_data_row(row, headers, cell):
+    """Fila de datos: grupos vacíos con su etiqueta, la medida con la escala
+    de la columna (`cell`) y «sin dato» donde el tablero no pudo calcular."""
+    for position in range(min(len(headers), len(row) - 1)):
+        if not row[position] or is_blank_value(row[position]):
+            row[position] = _blank_group_label(headers[position])
+    if cell is not None:
+        row[-1] = cell
+    return row[:len(headers)] + [SIN_DATO if is_non_finite(value) else value for value in row[len(headers):]]
+
+
 def _polish_table(answer, group_by, total_text=None, total_label="**Total**", cells=None):
     """Tabla markdown con cabeceras legibles, celdas sin espacios de relleno,
     etiquetas vacías como «(sin especialidad)» y, si se pide, fila de total.
@@ -174,32 +193,21 @@ def _polish_table(answer, group_by, total_text=None, total_label="**Total**", ce
     if cells is not None and len(cells) != _data_rows(lines):
         cells = None
     out = []
-    table_index = 0
-    last_table_line = None
+    table = []  # posiciones en `out` de las líneas de la tabla
     width = 0
     for line in lines:
         if not line.lstrip().startswith("|"):
             out.append(line.rstrip())
             continue
         row = _split_cells(line)
-        if table_index == 0:
-            for position, group in enumerate(group_by or []):
-                if position < len(row) and row[position] == _plain(group.get("label") or group.get("column")):
-                    row[position] = headers[position]
+        if not table:
+            row = _polish_header(row, group_by, headers)
             width = len(row)
-        elif table_index > 1:
-            for position in range(min(len(headers), len(row) - 1)):
-                if not row[position] or is_blank_value(row[position]):
-                    row[position] = _blank_group_label(headers[position])
-            if cells is not None:
-                row[-1] = cells[table_index - 2]
-            for position in range(len(headers), len(row)):
-                if is_non_finite(row[position]):
-                    row[position] = SIN_DATO
+        elif len(table) > 1:
+            row = _polish_data_row(row, headers, cells[len(table) - 2] if cells is not None else None)
+        table.append(len(out))
         out.append(_join_cells(row))
-        last_table_line = len(out) - 1
-        table_index += 1
-    if total_text and last_table_line is not None and table_index > 2 and width >= 2:
+    if total_text and len(table) > 2 and width >= 2:
         total_cells = [total_label] + [""] * (width - 2) + [f"**{total_text}**"]
-        out.insert(last_table_line + 1, _join_cells(total_cells))
+        out.insert(table[-1] + 1, _join_cells(total_cells))
     return "\n".join(out).strip("\n")
