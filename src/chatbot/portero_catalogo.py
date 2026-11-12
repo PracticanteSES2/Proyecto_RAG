@@ -1,12 +1,13 @@
 """Catálogo de tableros que muestra el portero al preguntar por capacidades:
 nombres legibles y deduplicados de los tableros con datos y de los que solo
-tienen documentación. Extraído de ``portero`` (spec 015) sin cambios."""
+tienen documentación. Extraído de ``portero`` (spec 015); ``catalogo_tableros``
+quedó partido en dos pasos, con el mismo resultado."""
 
 from __future__ import annotations
 
 import logging
 
-from src.chatbot.portero_texto import normalizar
+from src.comun.texto import normalizar
 
 # Palabras que no distinguen un tablero de otro al deduplicar nombres.
 _VACIAS_NOMBRE = frozenset({"de", "del", "la", "el", "los", "las", "tablero", "tableros"})
@@ -83,30 +84,42 @@ def catalogo_tableros(router) -> tuple[list[str], list[str]]:
         if router is None:
             return [], []
         modelos = [m for m in (getattr(router, "models", None) or []) if isinstance(m, dict)]
-        datos, claves = {}, set()
-        for m in modelos:
-            nombre = str(m.get("semantic_model") or "").strip()
-            if nombre:
-                _agregar(datos, _nombre_tablero(nombre))
-                claves.add(_clave_tablero(nombre))
-            clave = _clave_tablero(m.get("semantic_model_key") or "")
-            if clave:
-                claves.add(clave)
+        datos, claves = _con_datos(modelos)
         claves |= _paginas_de_modelos(router, modelos)
         claves.discard("")
-        docs = {}
-        for entrada in getattr(router, "_documentation_dashboards", None) or []:
-            try:
-                nombre, grupo = entrada  # una entrada malformada se salta sola
-            except (TypeError, ValueError):
-                continue
-            nombre = str(nombre or "").strip()
-            if not nombre or nombre.upper().startswith("DICCIONARIO"):
-                continue
-            if _clave_tablero(nombre) in claves or _clave_tablero(grupo) in claves:
-                continue
-            _agregar(docs, _nombre_tablero(nombre))
+        docs = _solo_documentados(getattr(router, "_documentation_dashboards", None) or [], claves)
         return sorted(datos.values()), sorted(docs.values())
     except Exception as exc:
         logging.getLogger(__name__).warning("catalogo_tableros fallo: %s", exc)
         return [], []
+
+
+def _con_datos(modelos: list[dict]) -> tuple[dict, set[str]]:
+    """(nombres legibles por clave, claves) de los modelos consultables."""
+    datos, claves = {}, set()
+    for m in modelos:
+        nombre = str(m.get("semantic_model") or "").strip()
+        if nombre:
+            _agregar(datos, _nombre_tablero(nombre))
+            claves.add(_clave_tablero(nombre))
+        clave = _clave_tablero(m.get("semantic_model_key") or "")
+        if clave:
+            claves.add(clave)
+    return datos, claves
+
+
+def _solo_documentados(entradas, claves: set[str]) -> dict:
+    """Tableros documentados que no son un modelo consultable ni un diccionario."""
+    docs = {}
+    for entrada in entradas:
+        try:
+            nombre, grupo = entrada  # una entrada malformada se salta sola
+        except (TypeError, ValueError):
+            continue
+        nombre = str(nombre or "").strip()
+        if not nombre or nombre.upper().startswith("DICCIONARIO"):
+            continue
+        if _clave_tablero(nombre) in claves or _clave_tablero(grupo) in claves:
+            continue
+        _agregar(docs, _nombre_tablero(nombre))
+    return docs

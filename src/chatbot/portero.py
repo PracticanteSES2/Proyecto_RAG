@@ -23,8 +23,7 @@ clínico, otra institución, sin sentido…) sobre el mensaje ORIGINAL.
 Tercera entrega (specs/015-portero-limites): entre las reglas de charla y la
 similitud, ``portero_limites`` niega de forma explícita lo que el asistente no
 hace (datos personales, credenciales, acciones, predicciones…); la charla une
-hasta cuatro frases e ignora tratamientos (``charla_frases``); con ``pendiente``
-solo actúa lo inequívoco. El catálogo de tableros vive en ``portero_catalogo``.
+hasta cuatro frases (``charla_frases``); con ``pendiente`` solo lo inequívoco.
 """
 
 from __future__ import annotations
@@ -32,18 +31,12 @@ from __future__ import annotations
 import json
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
 from src.chatbot.charla_frases import FRASES_EXTRA, MAX_FRASES, VOCATIVOS
-from src.chatbot.portero_catalogo import (  # noqa: F401 (API del portero)
-    _agregar,
-    _clave_tablero,
-    _nombre_tablero,
-    _paginas_de_modelos,
-    catalogo_tableros,
-)
-from src.chatbot.portero_texto import normalizar  # noqa: F401 (API del portero)
+from src.chatbot.portero_catalogo import _clave_tablero, catalogo_tableros  # noqa: F401 (API)
 
 MAX_PALABRAS = 8
 MIN_PALABRAS_SIMILITUD = 3
@@ -142,6 +135,14 @@ class Clasificacion:
     motivo: str
     detalle: str = ""  # por qué (marcador o similitud); solo en fuera de alcance
     otros: tuple = ()  # límites (spec 015): otras categorías que toca el mensaje
+
+
+def normalizar(texto: str) -> str:
+    """Minúsculas, sin tildes, sin signos, espacios colapsados."""
+    base = unicodedata.normalize("NFKD", str(texto or "").lower())
+    base = "".join(c for c in base if not unicodedata.combining(c))
+    base = re.sub(r"[^a-z0-9]+", " ", base)
+    return " ".join(base.split())
 
 
 def _sin_muletillas(norm: str) -> list[str]:
@@ -743,20 +744,28 @@ def responder(c: Clasificacion, datos: list[str], documentacion: list[str],
                                     datos, documentacion)
         return portero_alcance.texto_respuesta(c.subtipo, capacidades)
     if c.tipo == "capacidades":
-        if not datos and not documentacion:
-            return ("Puedo responder preguntas sobre los indicadores y la documentación "
-                    f"de los tableros institucionales. Ejemplo: {_EJEMPLO_PREGUNTA}")
-        partes = ["Puedo ayudarte con:"]
-        if datos:
-            partes.append(f"**Datos** (cifras de Power BI): {', '.join(datos)}")
-        if documentacion:
-            partes.append("**Documentación** (qué muestra cada tablero y cómo se calcula): "
-                          f"{', '.join(documentacion)}")
-        partes.append(f"Ejemplo: {_EJEMPLO_PREGUNTA}")
-        return "\n\n".join(partes)
+        return _texto_capacidades(datos, documentacion)
+    return limites.con_pendiente(_texto_charla(c, limites.IDENTIDAD_ORIGEN), pendiente)
+
+
+def _texto_capacidades(datos: list[str], documentacion: list[str]) -> str:
+    if not datos and not documentacion:
+        return ("Puedo responder preguntas sobre los indicadores y la documentación "
+                f"de los tableros institucionales. Ejemplo: {_EJEMPLO_PREGUNTA}")
+    partes = ["Puedo ayudarte con:"]
+    if datos:
+        partes.append(f"**Datos** (cifras de Power BI): {', '.join(datos)}")
+    if documentacion:
+        partes.append("**Documentación** (qué muestra cada tablero y cómo se calcula): "
+                      f"{', '.join(documentacion)}")
+    partes.append(f"Ejemplo: {_EJEMPLO_PREGUNTA}")
+    return "\n\n".join(partes)
+
+
+def _texto_charla(c: Clasificacion, origen: str) -> str:
     texto = _TEXTOS.get(c.subtipo, _TEXTOS["saludo"])
     if c.subtipo == "identidad" and c.detalle == "origen":
-        texto = f"{texto} {limites.IDENTIDAD_ORIGEN}"
-    elif c.subtipo == "despedida" and c.detalle == "con_agradecimiento":
-        texto = f"Con gusto. {texto}"
-    return limites.con_pendiente(texto, pendiente)
+        return f"{texto} {origen}"
+    if c.subtipo == "despedida" and c.detalle == "con_agradecimiento":
+        return f"Con gusto. {texto}"
+    return texto

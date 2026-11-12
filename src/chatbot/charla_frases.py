@@ -16,8 +16,8 @@ FRASES_EXTRA = {
         "muchas gracias por la ayuda", "muchas gracias por su ayuda", "muchas gracias por tu ayuda",
         "gracias por tu ayuda", "gracias por la informacion", "muy gentil", "tan amable",
         "tan querido", "tan querida", "se le agradece", "le agradezco", "le agradezco mucho",
-        "dios lo bendiga", "dios la bendiga", "dios te bendiga", "eso era todo", "eso es todo",
-    ],
+        "dios lo bendiga", "dios la bendiga", "dios te bendiga",
+    ],  # «eso es todo» NO: tras una contrapregunta es una respuesta, no una despedida
     "despedida": [
         "hasta manana", "hasta la proxima", "feliz noche", "buena tarde", "que tenga buena tarde",
         "que tenga buen dia", "que tenga buena noche", "que tengas buena tarde",
