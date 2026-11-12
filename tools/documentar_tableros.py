@@ -64,6 +64,17 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _elegidos(parser: argparse.ArgumentParser, args, modelos: list[dict]) -> list[dict]:
+    if args.faltantes:
+        return E.faltantes(args.raiz)
+    if not args.clave:
+        parser.error("indique la clave de un modelo o --faltantes")
+    elegidos = [m for m in modelos if m["semantic_model_key"] == args.clave]
+    if not elegidos:
+        parser.error(f"«{args.clave}» no está en el catálogo de enlaces")
+    return elegidos
+
+
 def main(argv=None) -> int:
     consola_utf8()
     parser = _parser()
@@ -72,13 +83,8 @@ def main(argv=None) -> int:
     if args.orden == "listar":
         _listar(modelos)
         return 0
-    if not args.clave and not args.faltantes:
-        parser.error("indique la clave de un modelo o --faltantes")
-    elegidos = E.faltantes(args.raiz) if args.faltantes else [m for m in modelos if m["semantic_model_key"] == args.clave]
-    if args.clave and not elegidos:
-        parser.error(f"«{args.clave}» no está en el catálogo de enlaces")
     textos = leer_json(args.textos, bom=True) if args.textos else {}
-    for info in elegidos:
+    for info in _elegidos(parser, args, modelos):
         try:
             _generar(info, args.raiz, args.escribir, textos)
         except FileNotFoundError as exc:
