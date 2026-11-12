@@ -1,0 +1,31 @@
+{
+ "version": 1,
+ "workspace": {
+  "id": "ws-prueba",
+  "name": "Prueba"
+ },
+ "models": {
+  "MODELO HOSPITAL": {
+   "semantic_model": "MODELO HOSPITAL",
+   "reports": [
+    {
+     "id": "r-hospital",
+     "name": "INFORME HOSPITAL",
+     "url": "https://app.powerbi.com/groups/ws-prueba/reports/r-hospital",
+     "pages": [
+      {
+       "name": "p-inicio",
+       "display_name": "INICIO",
+       "url": "https://app.powerbi.com/groups/ws-prueba/reports/r-hospital/p-inicio"
+      },
+      {
+       "name": "p-camas",
+       "display_name": "GESTIÓN CAMAS",
+       "url": "https://app.powerbi.com/groups/ws-prueba/reports/r-hospital/p-camas"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

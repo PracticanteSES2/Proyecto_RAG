@@ -150,6 +150,20 @@ def enlaces_powerbi(result: dict) -> list[dict]:
     return [{"titulo": _titulo_enlace(enlace), "url": enlace["url"]}]
 
 
+def procedencia(result: dict) -> dict | None:
+    """«¿De dónde sale este dato?» (tablero › página › visual, filtros, pasos y minimapa), o None.
+    Su `enlace` es el mismo botón «Abrir en Power BI»: una sola fuente de verdad para la página."""
+    from src.chatbot.procedencia import procedencia_para_resultado
+
+    datos = _seguro(procedencia_para_resultado, result)
+    if not datos:
+        return None
+    enlace = datos.get("enlace")
+    con_url = bool(enlace and enlace.get("url"))
+    datos["enlace"] = {"titulo": _titulo_enlace(enlace), "url": enlace["url"]} if con_url else None
+    return _jsonable(datos)
+
+
 def contrapregunta(result: dict) -> tuple[dict | None, list[dict]]:
     """(payload `contrapregunta`, opciones pendientes para el estado) — las
     pendientes guardan el id ORIGINAL (el motor puede usar ids no texto)."""
@@ -300,6 +314,7 @@ def construir_respuesta(result: dict, formatter, turno_id: str) -> tuple[dict, l
     texto = texto_respuesta(result, formatter)
     pregunta, pendientes = contrapregunta(result)
     aviso = aviso_degradacion(result)
+    origen = procedencia(result)
     if result.get("status") == "needs_clarification":
         ruta = "contrapregunta"
     else:
@@ -310,7 +325,8 @@ def construir_respuesta(result: dict, formatter, turno_id: str) -> tuple[dict, l
         "ruta": ruta,
         "estado": result.get("status"),
         "fuentes": fuentes(result),
-        "enlaces_powerbi": enlaces_powerbi(result),
+        "enlaces_powerbi": [origen["enlace"]] if origen and origen["enlace"] else enlaces_powerbi(result),
+        "procedencia": origen,
         "contrapregunta": pregunta,
         "detalles": _jsonable(detalles(result)),
         "degradada": bool(aviso) or bool(result.get("powerbi_unavailable")),

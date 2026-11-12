@@ -4,6 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 from backend.app.schemas.comunes import Enlace
+from backend.app.schemas.procedencia import Procedencia
 
 MENSAJE_MAX = 2000
 
@@ -71,6 +72,8 @@ class Respuesta(BaseModel):
     enlaces_powerbi: list[Enlace] = []
     contrapregunta: Contrapregunta | None = None
     detalles: Detalles | None = None
+    procedencia: Procedencia | None = Field(
+        default=None, description="«¿De dónde sale este dato?»: solo en respuestas de datos y de documentación")
     degradada: bool = False
     aviso: str | None = None
     cacheada: bool = False
