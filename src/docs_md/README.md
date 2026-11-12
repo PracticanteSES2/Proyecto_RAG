@@ -45,8 +45,34 @@ Secciones y orden (las vacías se omiten, salvo Propósito e Historial):
 | `indexacion.py` (ahora `src/catalogo/indexacion.py`) | reindexar_grupo(source_group, qdrant_client=None, *, project_root=None, md_root=None, embedder=None, incremental=True) -> dict; cliente_qdrant_de_la_app() | agente ingesta (hecho) |
 | `diccionario.py` | generar_esqueleto / cobertura / comparar_con_modelo (+ `uso.py`) | diccionario (hecho) |
 | `pbip.py` | extraer_hechos / comparar / esqueleto (+ guardar_instantanea / cambios_desde_instantanea; acepta PBIP o .pbix PBIR) | agente pbip (hecho) |
+| `esqueleto_modelo.py` | faltantes / generar / escribir: documentación inicial de un tablero SIN PBIP (+ `dax_texto.describir`) | agente docs-faltantes (hecho) |
 | `src/ingestion` | leer `md/` y producir el JSON normalizado del RAG | agente ingesta |
 | `pages/` (Streamlit) | ver documentación, proponer cambio, aprobar, reindexar | agente interfaz |
+
+## Tableros sin PBIP (`esqueleto_modelo.py`, `dax_texto.py`, `tools/documentar_tableros.py`)
+
+Para que ningún modelo del área de trabajo quede sin carpeta en `docs_tableros/` (`tests/docs_md/test_cobertura_tableros.py`).
+Fuentes, solo lectura: `data/catalog/report_links.json` (páginas), `data/catalog/model_registry.json` (clave) y
+`data/model_metadata/<clave>/*.csv`. No consulta Power BI y nunca pisa un archivo existente.
+
+```
+python -X utf8 -m tools.documentar_tableros listar
+python -X utf8 -m tools.documentar_tableros generar --faltantes --escribir [--textos textos.json]
+```
+
+- **Grupo**: la clave del modelo, con `tablero_` delante si no lo trae. El manifest no lleva `pbir_path` ni alias de una sola palabra.
+- **`_general.md`**: Propósito (resumen de `--textos`, si lo hay, y lo que consta: páginas, tablas, medidas), una entrada de
+  Fuentes de datos por tabla (modo, columnas, medidas que guarda), una de Definiciones por medida («Medida X») con la lectura
+  literal de su fórmula (`dax_texto.describir`: agregaciones, divisiones, sumas, CALCULATE, DIVIDE; lo demás se resume por
+  funciones y tablas) y Observaciones: sin PBIP, qué se puede consultar o «Sin medidas», columnas de credenciales (solo que
+  existen) y columnas que por su nombre identifican personas.
+- **Páginas**: solo lo que consta (nombre, posición, `id_pagina`); sin Indicadores ni Visuales y sin citar `[Medida]`, para no
+  atribuirle a una página medidas que no se sabe si usa. «Coincidencia por nombre» lista tablas y medidas con palabras en común.
+  Una página llamada «General» se documenta como `PÁGINA GENERAL` con `pagina_pbip: General`.
+- **Diccionario**: lo escribe `diccionario.escribir_esqueleto`, que hereda las descripciones de `_general.md`; por eso la
+  frase de cada medida va antes de «Medida [X]» y sin corchetes.
+- Lo que no consta queda «por confirmar» y se pregunta en `docs_tableros/POR_CONFIRMAR.md`. Cuando llegue el PBIP del tablero,
+  `pbip.esqueleto` y `diccionario cobertura` completan visuales, filtros y «Se usa en».
 
 ## Ingesta en el RAG (`ingesta.py`, `src/ingestion/document_parser.py`)
 
