@@ -1,0 +1,209 @@
+"""Lienzo real de las páginas de los informes (PBIR): tamaño, orden, visibilidad, textos y marcadores.
+
+El catálogo de visuales no trae el tamaño de la página; sale de los PBIP locales (`tableros/*/*.Report/
+definition/`), que son la versión publicada:
+
+    lienzo = leer_lienzo_de_tableros(RAIZ_PROYECTO / "tableros")   # lo escribe tools/sync_lienzo_paginas.py
+    lienzo = cargar_lienzo()                                       # data/catalog/lienzo_paginas.json, en caché
+    fusionar(catalogo, lienzo)        # cada página del catálogo gana `lienzo` = {"ancho", "alto", "ajuste",
+                                      #   "oculta", "orden", "textos": [...], "marcadores": [...]}
+
+Por informe se guarda el nombre de su carpeta `.Report` (sin rutas absolutas); la fusión lo empareja con el
+modelo semántico o el nombre del informe del catálogo, y cada página por su id interno. Ruta alterna del
+archivo: variable `LIENZO_PAGINAS_PATH`. Los informes sin PBIR local no aparecen: su tamaño sigue estimado.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path, PureWindowsPath
+
+from src.comun.json_io import leer_json
+from src.comun.rutas import DATOS
+from src.comun.texto import normalizar
+
+RUTA_POR_DEFECTO = DATOS / "catalog" / "lienzo_paginas.json"
+VERSION_ESQUEMA = 1
+MAX_TEXTO = 200
+
+_cache: dict = {"path": None, "mtime": None, "data": None}
+
+
+# ---------------- lectura del PBIR ----------------
+
+def _json(ruta: Path):
+    try:
+        return leer_json(ruta, None, bom=True)
+    except (OSError, ValueError):
+        return None
+
+
+def _numero(valor) -> float | None:
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return None
+    return round(numero, 1) if numero > 0 else None
+
+
+def _texto_de(visual: dict) -> str:
+    """Texto visible de un cuadro de texto (sus párrafos, separados por « / »)."""
+    parrafos = []
+    for bloque in ((visual.get("visual") or {}).get("objects") or {}).get("general") or []:
+        for parrafo in (bloque.get("properties") or {}).get("paragraphs") or []:
+            tramos = [str(t.get("value") or "") for t in parrafo.get("textRuns") or []]
+            texto = " ".join("".join(tramos).split())
+            if texto:
+                parrafos.append(texto)
+    return " / ".join(parrafos)[:MAX_TEXTO]
+
+
+def _cuadro_de_texto(visual: dict) -> dict | None:
+    if (visual.get("visual") or {}).get("visualType") != "textbox" or visual.get("isHidden"):
+        return None
+    posicion = visual.get("position") or {}
+    ancho, alto = _numero(posicion.get("width")), _numero(posicion.get("height"))
+    texto = _texto_de(visual)
+    if not (texto and ancho and alto):
+        return None
+    return {"id": str(visual.get("name") or ""), "texto": texto,
+            "x": round(float(posicion.get("x") or 0), 1), "y": round(float(posicion.get("y") or 0), 1),
+            "ancho": ancho, "alto": alto}
+
+
+def _textos(carpeta_pagina: Path) -> list[dict]:
+    visuales = carpeta_pagina / "visuals"
+    if not visuales.is_dir():
+        return []
+    cuadros = (_cuadro_de_texto(_json(v / "visual.json") or {}) for v in sorted(visuales.iterdir()))
+    return [cuadro for cuadro in cuadros if cuadro]
+
+
+def _marcadores(definicion: Path) -> dict[str, list[dict]]:
+    """{id de página: [{"id", "nombre"}]} con los marcadores del informe, en el orden de `bookmarks.json`."""
+    carpeta = definicion / "bookmarks"
+    if not carpeta.is_dir():
+        return {}
+    orden = [str(i.get("name")) for i in (_json(carpeta / "bookmarks.json") or {}).get("items") or []]
+    por_id = {}
+    for archivo in sorted(carpeta.glob("*.bookmark.json")):
+        datos = _json(archivo) or {}
+        if datos.get("name"):
+            por_id[str(datos["name"])] = datos
+    por_pagina: dict[str, list[dict]] = {}
+    for marcador_id in [m for m in orden if m in por_id] + sorted(set(por_id) - set(orden)):
+        datos = por_id[marcador_id]
+        pagina = (datos.get("explorationState") or {}).get("activeSection")
+        if pagina:
+            por_pagina.setdefault(str(pagina), []).append(
+                {"id": marcador_id, "nombre": str(datos.get("displayName") or "").strip() or None})
+    return por_pagina
+
+
+def _pagina(carpeta: Path, orden: dict, marcadores: dict) -> dict | None:
+    datos = _json(carpeta / "page.json")
+    if not isinstance(datos, dict):
+        return None
+    pagina_id = str(datos.get("name") or carpeta.name)
+    return {
+        "id": pagina_id, "nombre": datos.get("displayName"), "orden": orden.get(pagina_id),
+        "ancho": _numero(datos.get("width")), "alto": _numero(datos.get("height")),
+        "ajuste": datos.get("displayOption"), "oculta": datos.get("visibility") == "HiddenInViewMode",
+        "textos": _textos(carpeta), "marcadores": marcadores.get(pagina_id, []),
+    }
+
+
+def leer_informe(definicion: Path | str) -> dict | None:
+    """Lienzo de un informe a partir de su carpeta `X.Report/definition`, o None si no tiene páginas."""
+    definicion = Path(definicion)
+    carpeta = definicion / "pages"
+    if not carpeta.is_dir():
+        return None
+    ids = (_json(carpeta / "pages.json") or {}).get("pageOrder") or []
+    orden = {str(pagina_id): numero for numero, pagina_id in enumerate(ids, 1)}
+    marcadores = _marcadores(definicion)
+    paginas = [_pagina(p, orden, marcadores) for p in sorted(carpeta.iterdir()) if p.is_dir()]
+    paginas = sorted((p for p in paginas if p), key=lambda p: (p["orden"] is None, p["orden"] or 0, p["id"]))
+    if not paginas:
+        return None
+    return {"informe": definicion.parent.name.removesuffix(".Report"), "paginas": paginas}
+
+
+def leer_lienzo_de_tableros(tableros: Path | str) -> dict:
+    """Lienzo de todos los `tableros/*/*.Report/definition`."""
+    informes = [leer_informe(d) for d in sorted(Path(tableros).glob("*/*.Report/definition"))]
+    return {"schema_version": VERSION_ESQUEMA, "informes": [i for i in informes if i]}
+
+
+def resumen(lienzo: dict) -> dict:
+    """Conteos para el informe del script: informes, páginas, con tamaño real, ocultas, textos y marcadores."""
+    paginas = [p for i in lienzo.get("informes") or [] for p in i.get("paginas") or []]
+    return {
+        "informes": len(lienzo.get("informes") or []), "paginas": len(paginas),
+        "con_tamano": sum(1 for p in paginas if p.get("ancho") and p.get("alto")),
+        "ocultas": sum(1 for p in paginas if p.get("oculta")),
+        "textos": sum(len(p.get("textos") or []) for p in paginas),
+        "marcadores": sum(len(p.get("marcadores") or []) for p in paginas),
+    }
+
+
+# ---------------- archivo generado y fusión con el catálogo ----------------
+
+def ruta_lienzo() -> Path:
+    ruta = os.getenv("LIENZO_PAGINAS_PATH", "").strip()
+    return Path(ruta) if ruta else RUTA_POR_DEFECTO
+
+
+def mtime_lienzo(path: Path | str | None = None) -> float | None:
+    try:
+        return Path(path or ruta_lienzo()).stat().st_mtime
+    except OSError:
+        return None
+
+
+def cargar_lienzo(path: Path | str | None = None) -> dict | None:
+    """Lienzo generado por `tools/sync_lienzo_paginas.py`, o None si no existe o no se puede leer."""
+    path = Path(path) if path else ruta_lienzo()
+    mtime = mtime_lienzo(path)
+    if mtime is None:
+        return None
+    if _cache["path"] == path and _cache["mtime"] == mtime:
+        return _cache["data"]
+    try:
+        data = leer_json(path)
+    except (OSError, ValueError):
+        data = None
+    _cache.update(path=path, mtime=mtime, data=data if isinstance(data, dict) else None)
+    return _cache["data"]
+
+
+def _nombres_del_informe(informe: dict):
+    yield informe.get("semantic_model")
+    yield informe.get("report")
+    carpeta = str(informe.get("report_definition_dir") or "")
+    if carpeta:
+        yield PureWindowsPath(carpeta).parent.name.removesuffix(".Report")
+
+
+def _del_informe(informe: dict, por_nombre: dict) -> dict:
+    for nombre in _nombres_del_informe(informe):
+        paginas = por_nombre.get(normalizar(nombre)) if nombre else None
+        if paginas:
+            return paginas
+    return {}
+
+
+def fusionar(catalogo: dict | None, lienzo: dict | None) -> int:
+    """Anota en cada página del catálogo su `lienzo` (in situ). Devuelve cuántas páginas lo recibieron."""
+    if not catalogo or not lienzo:
+        return 0
+    por_nombre = {normalizar(i.get("informe")): {str(p.get("id")): p for p in i.get("paginas") or []}
+                  for i in lienzo.get("informes") or []}
+    anotadas = 0
+    for informe in catalogo.get("reports") or []:
+        paginas = _del_informe(informe, por_nombre)
+        for pagina in informe.get("pages") or []:
+            datos = paginas.get(str(pagina.get("page_name")))
+            if datos:
+                pagina["lienzo"] = {k: v for k, v in datos.items() if k not in ("id", "nombre")}
+                anotadas += 1
+    return anotadas

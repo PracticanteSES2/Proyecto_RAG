@@ -1,7 +1,13 @@
-import type { PasoComprobar } from "@/lib/api/tiposProcedencia";
+import type { PasoComprobar, Verificacion } from "@/lib/api/tiposProcedencia";
+
+interface Props {
+  pasos: PasoComprobar[];
+  /** Verificación automática. Si coincide o difiere, el backend ya lo explica en el último paso. */
+  verificacion?: Verificacion | null;
+}
 
 /** Pasos numerados para llegar a la misma cifra en Power BI (el backend los redacta). */
-export function PasosComprobar({ pasos }: { pasos: PasoComprobar[] }) {
+export function PasosComprobar({ pasos, verificacion }: Props) {
   if (!pasos.length) return null;
   return (
     <section aria-label="Cómo comprobarlo">
@@ -22,6 +28,11 @@ export function PasosComprobar({ pasos }: { pasos: PasoComprobar[] }) {
           </li>
         ))}
       </ol>
+      {verificacion?.estado === "no_verificada" && verificacion.detalle && (
+        <p data-verificacion="no_verificada" className="mt-1.5 text-xs text-fg-muted">
+          {verificacion.detalle}
+        </p>
+      )}
     </section>
   );
 }

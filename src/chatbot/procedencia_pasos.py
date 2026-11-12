@@ -1,15 +1,19 @@
 """Textos de la procedencia de un dato (specs/016-procedencia-dato): tipo legible del visual, ubicación en
 la página, motivo del nivel y pasos para comprobar la cifra en Power BI.
 
-Todo lo que el usuario lee se redacta aquí (el frontend no arma frases). Sin nombres técnicos ni DAX.
+Las frases que el usuario lee se redactan aquí: el frontend no arma frases ni decide nada; solo rotula las
+enumeraciones cerradas del contrato (cómo se aplica un filtro, su ámbito, la leyenda del esquema), como anota
+la spec. Sin nombres técnicos ni DAX.
 """
 from __future__ import annotations
 
+from src.comun.colecciones import primero
 from src.comun.texto import normalizar
 
 NOTA_VARIACION = "La cifra puede cambiar cuando el tablero se actualiza."
 NOTA_MINIMAPA = "Esquema aproximado: el tamaño de la página se estimó a partir de sus visuales."
 
+ETIQUETA_COMPROBADO = "Comprobado en el tablero"
 ETIQUETAS_NIVEL = {
     "exacta": "Ruta exacta",
     "aproximada": "Ruta aproximada",
@@ -58,11 +62,6 @@ _MOTIVOS = {
 }
 
 
-def primero(*valores):
-    """Primer valor con contenido; si ninguno lo tiene, el último (sirve de valor por defecto)."""
-    return next((v for v in valores if v), valores[-1] if valores else None)
-
-
 def rotulo_campo(campo: dict) -> str:
     """Rótulo con que un visual muestra un campo (lo que el usuario lee), o «»."""
     return str(primero(campo.get("display_name"), campo.get("native_query_ref"), "")).strip()
@@ -109,6 +108,21 @@ def ubicacion(caja: dict | None, tamano: dict | None) -> str | None:
     return _UBICACIONES[fila][columna]
 
 
+def descripcion_minimapa(piezas: list[dict]) -> str:
+    """Texto alternativo del esquema: el visual de la cifra y los segmentadores a usar, con su paso."""
+    def paso(pieza):
+        return f" (paso {pieza['paso']})" if pieza.get("paso") else ""
+
+    partes = ["Esquema de la página."]
+    for pieza in piezas:
+        rotulo = f" «{pieza['rotulo']}»" if pieza.get("rotulo") else ""
+        if pieza["papel"] == "origen":
+            partes.append(f"El visual de la cifra es {con_articulo(pieza['tipo'])}{rotulo}{paso(pieza)}.")
+        elif pieza["papel"] == "segmentador_a_usar":
+            partes.append(f"Segmentador que debes usar:{rotulo or ' sin título'}{paso(pieza)}.")
+    return " ".join(partes)
+
+
 def seccion_legible(seccion) -> str | None:
     texto = str(seccion or "").strip()
     return _SECCIONES.get(texto.lower(), texto) or None
@@ -120,7 +134,8 @@ def motivo(codigo: str | None, detalle: str = "") -> str | None:
     return plantilla.format(detalle=detalle or "ese dato") if plantilla else None
 
 
-def _lista(textos) -> str:
+def lista(textos) -> str:
+    """«a, b y c»."""
     textos = [t for t in textos if t]
     if len(textos) <= 1:
         return "".join(textos)
@@ -130,12 +145,17 @@ def _lista(textos) -> str:
 def _paso_abrir(contexto: dict) -> str:
     informe, pagina, enlace = contexto.get("informe"), contexto.get("pagina"), contexto.get("enlace") or {}
     destino = f"el informe {informe}" if informe else "el informe"
+    oculta = bool(contexto.get("pagina_oculta")) and bool(pagina)
     if enlace.get("nivel") == "pagina":
-        return f"Pulsa «Abrir en Power BI»: se abre {destino} en la página {pagina}."
+        aviso = (" Esa página no aparece en las pestañas del informe: se llega con este enlace o con los "
+                 "botones del tablero.") if oculta else ""
+        return f"Pulsa «Abrir en Power BI»: se abre {destino} en la página {pagina}.{aviso}"
+    aviso = (" No aparece en las pestañas del informe: se llega con los botones de navegación del "
+             "tablero.") if oculta else ""
     if enlace:
-        return f"Pulsa «Abrir en Power BI» y ve a la página {pagina} de {destino}."
+        return f"Pulsa «Abrir en Power BI» y ve a la página {pagina} de {destino}.{aviso}"
     if pagina:
-        return f"Abre en Power BI {destino} y ve a la página {pagina}."
+        return f"Abre en Power BI {destino} y ve a la página {pagina}.{aviso}"
     return f"Abre en Power BI {destino}."
 
 
@@ -167,14 +187,20 @@ def _paso_visual(contexto: dict) -> str:
     if visual.get("inferido"):
         return f"Busca en la página el visual que muestra «{visual.get('titulo') or medida}»."
     donde = f", {visual['ubicacion']}" if visual.get("ubicacion") else ""
-    return f"Mira {con_articulo(visual['tipo_legible'])} «{visual.get('titulo') or medida}»{donde}."
+    cerca = f" (junto al texto «{contexto['texto_cercano']}»)" if contexto.get("texto_cercano") else ""
+    return f"Mira {con_articulo(visual['tipo_legible'])} «{visual.get('titulo') or medida}»{cerca}{donde}."
 
 
 def _paso_comparar(contexto: dict) -> str:
     nivel, razon = contexto.get("nivel"), contexto.get("motivo")
+    verificacion = contexto.get("verificacion") or {}
+    if verificacion.get("estado") == "difiere":
+        return verificacion["detalle"]
+    if verificacion.get("estado") == "coincide" and verificacion.get("valor_tablero"):
+        return verificacion["detalle"]
     if nivel == "exacta":
         if contexto.get("agrupacion"):
-            return (f"Compara cada valor por {_lista(contexto['agrupacion'])} con la tabla de la respuesta: "
+            return (f"Compara cada valor por {lista(contexto['agrupacion'])} con la tabla de la respuesta: "
                     "deben coincidir.")
         return "La cifra de ese visual debe ser la misma de la respuesta."
     if nivel == "aproximada":
@@ -197,8 +223,8 @@ def _pasos_de_filtros(filtros: list, textos: list, numero_segmentador: dict) -> 
 def pasos_para_comprobar(contexto: dict) -> tuple[list[dict], dict, int | None]:
     """(pasos numerados, {id de segmentador: número de su paso}, número del paso del visual de origen).
 
-    `contexto`: informe, pagina, enlace, filtros (pedidos, con `como_aplicarlo`), visual, medida, nivel,
-    motivo y agrupacion (rótulos)."""
+    `contexto`: informe, pagina, pagina_oculta, enlace, filtros (pedidos, con `como_aplicarlo`), visual,
+    texto_cercano, medida, nivel, motivo, agrupacion (rótulos) y verificacion."""
     filtros = contexto.get("filtros") or []
     por_enlace = [f for f in filtros if f["como_aplicarlo"] == "enlace"]
     textos, numero_segmentador = [_paso_abrir(contexto), _paso_restablecer(por_enlace)], {}

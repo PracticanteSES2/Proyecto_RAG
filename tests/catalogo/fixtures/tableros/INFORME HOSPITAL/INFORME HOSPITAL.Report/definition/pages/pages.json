@@ -1,0 +1,8 @@
+{
+  "pageOrder": [
+    "p-inicio",
+    "p-camas",
+    "p-alta"
+  ],
+  "activePageName": "p-inicio"
+}

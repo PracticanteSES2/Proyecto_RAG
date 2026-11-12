@@ -56,9 +56,40 @@ class ProcedenciaAPI(BaseAPI):
         self.assertIn("42", respuesta["texto_markdown"])
         self.assertIsNone(respuesta["procedencia"])
 
+    def test_la_verificacion_llega_tipada_y_la_calcula_el_motor_del_turno(self):
+        from backend.app.services import presentacion
+
+        with mock.patch.object(presentacion, "procedencia", wraps=presentacion.procedencia) as calcular:
+            _, respuesta = self.respuesta_de("total de atenciones")
+        # El motor doble no trae visuales: no hay con qué comparar, y se dice sin romper nada.
+        verificacion = respuesta["procedencia"]["verificacion"]
+        self.assertEqual((verificacion["estado"], verificacion["valor_tablero"]), ("no_verificada", None))
+        self.assertTrue(verificacion["detalle"])
+        self.assertEqual(calcular.call_count, 1)
+        motor = calcular.call_args.args[1]
+        self.assertIs(motor, self.piscina.principal.engine)
+
+    def test_la_respuesta_en_cache_trae_la_misma_verificacion_sin_volver_a_comprobar(self):
+        from backend.app.services import presentacion
+
+        _, primera = self.respuesta_de("total de atenciones")
+        with mock.patch.object(presentacion, "procedencia") as calcular:
+            _, segunda = self.respuesta_de("Total de Atenciones")
+        self.assertTrue(segunda["cacheada"])
+        calcular.assert_not_called()
+        self.assertEqual(segunda["procedencia"]["verificacion"], primera["procedencia"]["verificacion"])
+
+    def test_con_el_interruptor_apagado_no_hay_verificacion(self):
+        with mock.patch.dict("os.environ", {"PROCEDENCIA_VERIFICAR": "0"}):
+            _, respuesta = self.respuesta_de("total de atenciones")
+        self.assertIsNone(respuesta["procedencia"]["verificacion"])
+        self.assertEqual(respuesta["procedencia"]["nivel"], "calculada")
+
     def test_openapi_documenta_la_procedencia(self):
         esquemas = self.cliente.get(f"{V1}/openapi.json").json()["components"]["schemas"]
         self.assertIn("procedencia", esquemas["Respuesta"]["properties"])
+        self.assertEqual(esquemas["Verificacion"]["properties"]["estado"]["enum"],
+                         ["coincide", "difiere", "no_verificada"])
         self.assertEqual(esquemas["Procedencia"]["properties"]["nivel"]["enum"],
                          ["exacta", "aproximada", "calculada", "documental"])
 

@@ -5,6 +5,7 @@ import unittest
 
 from src.chatbot import procedencia_pasos as textos
 from src.chatbot.procedencia import procedencia_para_resultado
+from src.providers.powerbi_links import enlace_para_resultado
 from tests.procedencia import apoyo as A
 
 
@@ -54,7 +55,28 @@ class PasosTest(unittest.TestCase):
         self.assertEqual(pasos[2]["texto"],
                          "En el segmentador «SERVICIO» (arriba a la izquierda) elige UCI ADULTOS.")
         self.assertEqual(pasos[3]["texto"], "Mira la tarjeta «OCUPACIÓN», arriba a la derecha.")
-        self.assertIn("misma de la respuesta", pasos[4]["texto"])
+        self.assertIn("misma cifra de la respuesta", pasos[4]["texto"])
+
+    def test_pagina_oculta_avisa_que_no_esta_en_las_pestanas_del_informe(self):
+        catalogo = A.catalogo_con_lienzo()
+        con_enlace = procedencia_para_resultado(A.caso_ocupacion_hoy(), catalogo, A.ENLACES)["pasos"][0]["texto"]
+        self.assertIn("no aparece en las pestañas del informe: se llega con este enlace", con_enlace)
+        sin_enlace = procedencia_para_resultado(A.caso_ocupacion_hoy(), catalogo, {})["pasos"][0]["texto"]
+        self.assertIn("se llega con los botones de navegación del tablero", sin_enlace)
+        visible = procedencia_para_resultado(A.resultado(apariciones=[A.TARJETA_INICIO]), catalogo, A.ENLACES)
+        self.assertNotIn("pestañas", visible["pasos"][0]["texto"])
+
+    def test_la_tarjeta_sin_titulo_se_ubica_por_el_texto_que_tiene_encima(self):
+        datos = procedencia_para_resultado(A.resultado(apariciones=[A.TARJETA_INICIO]), A.catalogo_con_lienzo(), {})
+        self.assertIn("(junto al texto «Ocupación del hospital»), arriba a la derecha", datos["pasos"][-2]["texto"])
+
+    def test_un_segmentador_aparcado_fuera_del_lienzo_no_sirve_para_poner_el_filtro(self):
+        catalogo = A.catalogo_con_lienzo()
+        segmentador = next(v for v in A.pagina_de(catalogo, "GESTIÓN CAMAS")["visuals"] if v["visual_id"] == "s-servicio")
+        segmentador["position"]["y"] = 2000
+        datos = procedencia_para_resultado(A.caso_ocupacion_hoy(filtros=[A.SERVICIO]), catalogo, {})
+        self.assertEqual(datos["filtros"][0]["como_aplicarlo"], "no_disponible")
+        self.assertEqual(datos["nivel"], "calculada")
 
     def test_con_enlace_aclara_que_el_filtro_aparece_en_el_panel_filtros_y_no_mueve_segmentadores(self):
         pasos = [p["texto"] for p in procedencia(A.caso_ocupacion_hoy(filtros=[A.SERVICIO]))["pasos"]]
@@ -103,7 +125,19 @@ class TextosTest(unittest.TestCase):
                                            "unidad": None})
         self.assertEqual(datos["nota"], "La cifra puede cambiar cuando el tablero se actualiza.")
         self.assertNotIn("permisos", datos["nota"])
-        self.assertIsNone(datos["verificacion"])  # reservado para la verificación automática
+
+    def test_el_enlace_no_queda_vacio_si_la_aparicion_no_trae_pagina_ni_esta_en_el_catalogo(self):
+        suelta = {"report": A.INFORME, "visual_id": "v-no-existe", "visual_type": "card"}
+        datos = procedencia(A.resultado(apariciones=[suelta], pagina="GESTIÓN CAMAS"))
+        self.assertEqual(datos["enlace"], enlace_para_resultado(A.resultado(pagina="GESTIÓN CAMAS"), links=A.ENLACES))
+        self.assertTrue(datos["enlace"]["url"].endswith("/p-camas"))
+
+    def test_y_n_mas_lo_calcula_el_backend(self):
+        muchas = [A.aparicion("INICIO", f"v-{n}", "card", f"TARJETA {n}") for n in range(9)]
+        datos = procedencia(A.resultado(apariciones=muchas))
+        self.assertEqual((len(datos["otras_apariciones"]), datos["total_apariciones"], datos["apariciones_restantes"]),
+                         (5, 9, 3))
+        self.assertEqual(procedencia(A.caso_ocupacion_hoy())["apariciones_restantes"], 0)
 
 
 class SinDatosInternosTest(unittest.TestCase):

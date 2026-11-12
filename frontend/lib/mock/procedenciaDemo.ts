@@ -8,7 +8,7 @@ const NOTA = "La cifra puede cambiar cuando el tablero se actualiza.";
 export function procedenciaOcupacion(enlace: EnlacePowerBI): Procedencia {
   return {
     nivel: "exacta",
-    etiqueta_nivel: "Ruta exacta",
+    etiqueta_nivel: "Comprobado en el tablero",
     motivo: null,
     ruta: [
       { tipo: "tablero", texto: "Capacidad instalada" },
@@ -53,13 +53,15 @@ export function procedenciaOcupacion(enlace: EnlacePowerBI): Procedencia {
       },
       { numero: 3, texto: "En el segmentador «FECHA» (arriba a la izquierda) elige octubre 2026." },
       { numero: 4, texto: "Mira la tarjeta «% OCUPACIÓN», arriba a la derecha." },
-      { numero: 5, texto: "La cifra de ese visual debe ser la misma de la respuesta." },
+      { numero: 5, texto: "Comprobado: el tablero muestra 87 %, la misma cifra de la respuesta." },
     ],
     minimapa: {
       ancho: 1280,
       alto: 720,
-      estimado: true,
-      nota: "Esquema aproximado: el tamaño de la página se estimó a partir de sus visuales.",
+      estimado: false,
+      nota: null,
+      descripcion:
+        "Esquema de la página. Segmentador que debes usar: «FECHA» (paso 3). El visual de la cifra es la tarjeta «% OCUPACIÓN» (paso 4).",
       visuales: [
         { id: "d-fondo", x: 0, y: 0, ancho: 1280, alto: 90, z: 0, tipo: "forma", papel: "decoracion" },
         {
@@ -116,9 +118,15 @@ export function procedenciaOcupacion(enlace: EnlacePowerBI): Procedencia {
       { texto: "Capacidad instalada › Ocupación › Ocupación por servicio", tipo_legible: "gráfico de barras" },
     ],
     total_apariciones: 3,
+    apariciones_restantes: 0,
     documentos: [],
     enlace,
     nota: NOTA,
+    verificacion: {
+      estado: "coincide",
+      valor_tablero: "87 %",
+      detalle: "Comprobado: el tablero muestra 87 %, la misma cifra de la respuesta.",
+    },
   };
 }
 
@@ -171,8 +179,14 @@ export function procedenciaEgresos(enlace: EnlacePowerBI): Procedencia {
     minimapa: null,
     otras_apariciones: [],
     total_apariciones: 1,
+    apariciones_restantes: 0,
     documentos: [],
     enlace,
     nota: NOTA,
+    verificacion: {
+      estado: "no_verificada",
+      valor_tablero: null,
+      detalle: "La respuesta es una tabla que el tablero no muestra igual: no se comparó automáticamente.",
+    },
   };
 }

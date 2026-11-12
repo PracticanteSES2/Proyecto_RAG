@@ -31,24 +31,31 @@ function Resumen({ procedencia }: { procedencia: Procedencia }) {
 /**
  * «¿De dónde sale este dato?»: plegado bajo la respuesta. El resumen muestra el nivel y la ruta; al abrir,
  * los filtros, los pasos para comprobar la cifra en Power BI y el esquema de la página. Solo presenta lo que
- * manda el backend (`Respuesta.procedencia`): no decide niveles ni redacta pasos.
+ * manda el backend (`Respuesta.procedencia`): no decide niveles, no redacta pasos ni hace cuentas.
  */
 export function PanelProcedencia({ procedencia }: { procedencia: Procedencia }) {
   return (
     <details className="group mt-3 rounded-md border border-border bg-surface-2 text-sm text-fg">
       <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 select-none">
         <span className="font-semibold text-fg-heading">¿De dónde sale este dato?</span>
-        <InsigniaCorrespondencia nivel={procedencia.nivel} etiqueta={procedencia.etiqueta_nivel} />
+        <InsigniaCorrespondencia
+          nivel={procedencia.nivel}
+          etiqueta={procedencia.etiqueta_nivel}
+          comprobado={procedencia.verificacion?.estado === "coincide"}
+        />
         <RutaMigas ruta={procedencia.ruta} className="basis-full text-xs" />
       </summary>
       <div className="space-y-3 border-t border-border px-3 py-3">
         {procedencia.motivo && <p className="font-semibold">{procedencia.motivo}</p>}
         <Resumen procedencia={procedencia} />
         <FiltrosAplicados filtros={procedencia.filtros} />
-        <PasosComprobar pasos={procedencia.pasos} />
+        <PasosComprobar pasos={procedencia.pasos} verificacion={procedencia.verificacion} />
         {procedencia.minimapa && <MinimapaPagina minimapa={procedencia.minimapa} />}
         <FuentesDocumento documentos={procedencia.documentos} />
-        <OtrasApariciones apariciones={procedencia.otras_apariciones} total={procedencia.total_apariciones} />
+        <OtrasApariciones
+          apariciones={procedencia.otras_apariciones}
+          restantes={procedencia.apariciones_restantes ?? 0}
+        />
         {procedencia.nota && <p className="text-xs text-fg-muted">{procedencia.nota}</p>}
       </div>
     </details>

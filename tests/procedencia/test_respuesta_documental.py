@@ -29,13 +29,13 @@ class RespuestaDocumentalTest(unittest.TestCase):
         self.assertEqual((self.procedencia["nivel"], self.procedencia["etiqueta_nivel"]),
                          ("documental", "Documentación"))
         self.assertEqual(self.procedencia["ruta"], [
-            {"tipo": "documento", "texto": "gestion_camas.md"}, {"tipo": "pagina", "texto": "GESTIÓN CAMAS"},
+            {"tipo": "documento", "texto": "gestion_camas"}, {"tipo": "pagina", "texto": "GESTIÓN CAMAS"},
             {"tipo": "seccion", "texto": "Visualizaciones"}])
 
     def test_documentos_sin_repetir_y_solo_con_el_nombre_del_archivo(self):
         self.assertEqual(self.procedencia["documentos"], [
-            {"documento": "gestion_camas.md", "pagina": "GESTIÓN CAMAS", "seccion": "Visualizaciones"},
-            {"documento": "inicio.md", "pagina": "INICIO", "seccion": "Columnas clave"}])
+            {"documento": "gestion_camas", "pagina": "GESTIÓN CAMAS", "seccion": "Visualizaciones"},
+            {"documento": "inicio", "pagina": "INICIO", "seccion": "Columnas clave"}])
         texto = json.dumps(self.procedencia, ensure_ascii=False)
         for prohibido in ("interno", "tablero_hospital", "technical_catalog", "source_file", "Texto del fragmento"):
             self.assertNotIn(prohibido, texto)

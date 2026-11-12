@@ -1,7 +1,7 @@
 /**
  * Tipos de «¿De dónde sale este dato?» (`Respuesta.procedencia`). Espejo de backend/app/schemas/procedencia.py.
- * Todos los textos llegan redactados del backend. Como `tipos.ts`, pensado para reemplazarse por tipos generados
- * del OpenAPI.
+ * Las frases llegan redactadas del backend; el frontend solo rotula las enumeraciones cerradas (`como_aplicarlo`,
+ * `ambito`, `papel`). Como `tipos.ts`, pensado para reemplazarse por tipos generados del OpenAPI.
  */
 import type { EnlacePowerBI } from "./tipos";
 
@@ -62,6 +62,8 @@ export interface Minimapa {
   alto: number;
   estimado: boolean;
   nota?: string | null;
+  /** Texto alternativo del esquema, ya redactado. */
+  descripcion?: string | null;
   visuales: VisualMinimapa[];
 }
 
@@ -74,6 +76,15 @@ export interface DocumentoFuente {
   documento?: string | null;
   pagina?: string | null;
   seccion?: string | null;
+}
+
+/** Comprobación automática contra el tablero (a lo sumo una consulta extra de solo lectura). */
+export interface Verificacion {
+  estado: "coincide" | "difiere" | "no_verificada";
+  /** Cifra que muestra el visual, ya formateada. */
+  valor_tablero?: string | null;
+  /** Frase de negocio con el resultado. */
+  detalle?: string | null;
 }
 
 export interface Procedencia {
@@ -90,10 +101,12 @@ export interface Procedencia {
   minimapa?: Minimapa | null;
   otras_apariciones: OtraAparicion[];
   total_apariciones: number;
+  /** Apariciones que no caben en `otras_apariciones` («y N más»). */
+  apariciones_restantes?: number;
   documentos: DocumentoFuente[];
   /** El mismo enlace de `enlaces_powerbi[0]`. */
   enlace?: EnlacePowerBI | null;
   nota?: string | null;
-  /** Reservado: resultado de la verificación automática (fase siguiente). */
-  verificacion?: Record<string, unknown> | null;
+  /** Verificación automática; null si está apagada o no aplica. */
+  verificacion?: Verificacion | null;
 }

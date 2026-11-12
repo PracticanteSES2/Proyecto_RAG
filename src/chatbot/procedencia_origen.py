@@ -15,9 +15,9 @@ from __future__ import annotations
 
 import json
 
-from src.catalogo.visuales import visual_de
-from src.chatbot.procedencia_filtros import clave
-from src.chatbot.procedencia_pasos import primero, rotulo_campo
+from src.catalogo.visuales import clave, fuera_del_lienzo, visual_de
+from src.chatbot.procedencia_pasos import rotulo_campo
+from src.comun.colecciones import primero
 from src.providers.powerbi_links import SEPARADOR
 
 _SIN_CATALOGO = ({}, {}, {})
@@ -62,7 +62,8 @@ def _candidato(aparicion: dict, modelo, catalogo) -> dict:
         "tipo": primero(visual.get("visual_type"), aparicion.get("visual_type")),
         "titulo": _titulo(aparicion, visual),
         "inferido": bool(primero(aparicion.get("inferred"), visual.get("inferred"))),
-        "oculto": bool(visual.get("is_hidden")),
+        # Aparcado fuera del lienzo real de la página = el usuario no lo ve.
+        "oculto": bool(visual.get("is_hidden")) or fuera_del_lienzo(visual, pagina),
     }
 
 
@@ -79,12 +80,10 @@ def candidatos_de(result: dict, catalogo) -> list[dict]:
 
 
 def _rango(candidato: dict) -> tuple:
-    """Mismo orden que el motor (`FiltrosTableroMixin._visual_rank`): tarjeta, visible, página principal."""
-    from src.semantic.resolucion.filtros_tablero import FiltrosTableroMixin as Motor
+    """Mismo orden que el motor: tarjeta, visible, página principal."""
+    from src.semantic.resolucion.filtros_tablero import orden_de_visual
 
-    tipo = clave(candidato["tipo"]).replace(" ", "")
-    principal = Motor._PRINCIPAL_PAGE_RE.search(clave(candidato["pagina_nombre"]))
-    return Motor._CANONICAL_VISUAL_RANK.get(tipo, 3), int(candidato["oculto"]), 0 if principal else 1
+    return orden_de_visual(candidato["tipo"], candidato["oculto"], candidato["pagina_nombre"])
 
 
 def desglosa(candidato: dict, grupo: set) -> bool:

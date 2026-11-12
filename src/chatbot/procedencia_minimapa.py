@@ -1,16 +1,25 @@
 """Minimapa de la página del visual de origen (specs/016-procedencia-dato).
 
     minimapa(pagina, origen_id, pasos_segmentador={"s1": 3}, paso_origen=4)
-    -> {"ancho", "alto", "estimado", "nota", "visuales": [{"id","x","y","ancho","alto","z","tipo",
-        "papel": origen | segmentador_a_usar | segmentador | dato | decoracion, "rotulo", "paso"}]}
+    -> {"ancho", "alto", "estimado", "nota", "descripcion", "visuales": [{"id","x","y","ancho","alto","z",
+        "tipo", "papel": origen | segmentador_a_usar | segmentador | dato | decoracion, "rotulo", "paso"}]}
 
 Solo geometría y rótulos visibles en el tablero: sin rutas de archivo ni nombres técnicos. Los visuales
-ocultos no se dibujan. Tope de MAX_VISUALES (primero el origen y los segmentadores, luego los datos).
+ocultos no se dibujan, ni los aparcados fuera del lienzo cuando se conoce su tamaño real
+(`data/catalog/lienzo_paginas.json`); con tamaño estimado va la nota «Esquema aproximado». Tope de
+MAX_VISUALES (primero el origen y los segmentadores, luego los datos).
 """
 from __future__ import annotations
 
-from src.catalogo.visuales import caja_de, tamano_pagina
-from src.chatbot.procedencia_pasos import DECORACION, NOTA_MINIMAPA, primero, rotulo_campo, tipo_legible
+from src.catalogo.visuales import caja_de, fuera_del_lienzo, tamano_pagina
+from src.chatbot.procedencia_pasos import (
+    DECORACION,
+    NOTA_MINIMAPA,
+    descripcion_minimapa,
+    rotulo_campo,
+    tipo_legible,
+)
+from src.comun.colecciones import primero
 
 MAX_VISUALES = 80
 _PRIORIDAD = {"origen": 0, "segmentador_a_usar": 1, "segmentador": 2, "dato": 3, "decoracion": 4}
@@ -57,7 +66,7 @@ def _piezas(pagina: dict, origen_id, pasos_segmentador: dict, paso_origen) -> li
     piezas = []
     for visual in pagina.get("visuals") or []:
         es_origen = str(visual.get("visual_id")) == str(origen_id)
-        if visual.get("is_hidden") and not es_origen:
+        if (visual.get("is_hidden") and not es_origen) or fuera_del_lienzo(visual, pagina):
             continue
         pieza = _pieza(visual, origen_id, pasos_segmentador, paso_origen)
         if pieza:
@@ -77,4 +86,5 @@ def minimapa(pagina: dict | None, origen_id, pasos_segmentador: dict | None = No
         return None
     piezas.sort(key=lambda p: _PRIORIDAD[p["papel"]])
     piezas = sorted(piezas[:MAX_VISUALES], key=lambda p: (p["z"], p["id"]))
-    return {**tamano, "nota": NOTA_MINIMAPA if tamano["estimado"] else None, "visuales": piezas}
+    return {**tamano, "nota": NOTA_MINIMAPA if tamano["estimado"] else None,
+            "descripcion": descripcion_minimapa(piezas), "visuales": piezas}

@@ -1,11 +1,12 @@
 """«¿De dónde sale este dato?»: procedencia verificable de una respuesta (specs/016-procedencia-dato).
 
-    procedencia_para_resultado(result, catalogo=None, enlaces=None) -> dict | None
+    procedencia_para_resultado(result, catalogo=None, enlaces=None, consultar=None) -> dict | None
 
-Función pura del `result` del motor y de los catálogos (visuales y enlaces), calculada a posteriori:
+Función del `result` del motor y de los catálogos (visuales y enlaces), calculada a posteriori:
 tablero › página › visual de origen, filtros (los que pidió el usuario y los que el tablero ya trae), pasos
-para comprobar la cifra, minimapa de la página y el enlace «Abrir en Power BI» (misma página del visual).
-None en conversación, contrapregunta, fuera de alcance y errores.
+para comprobar la cifra, minimapa de la página, el enlace «Abrir en Power BI» (misma página del visual) y la
+verificación automática (`procedencia_verificacion`; `consultar` ejecuta su única consulta extra y solo se
+usa cuando hace falta). None en conversación, contrapregunta, fuera de alcance y errores.
 
 Nunca salen rutas de archivo, DAX ni nombres técnicos `Tabla[Columna]`. El visual de origen se elige en
 `procedencia_origen`, los textos están en `procedencia_pasos`, el minimapa en `procedencia_minimapa` y los
@@ -15,9 +16,9 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from src.catalogo.visuales import caja_de, cargar_catalogo, tamano_pagina
+from src.catalogo.visuales import caja_de, cargar_catalogo, clave, lienzo_de, tamano_pagina, texto_cercano
 from src.chatbot import procedencia_pasos as textos
-from src.chatbot.procedencia_filtros import clave, filtros_del_tablero, filtros_pedidos, humano
+from src.chatbot.procedencia_filtros import filtros_del_tablero, filtros_pedidos, humano
 from src.chatbot.procedencia_minimapa import minimapa
 from src.chatbot.procedencia_origen import (
     candidatos_de,
@@ -27,7 +28,8 @@ from src.chatbot.procedencia_origen import (
     metric_de,
     visual_de_origen,
 )
-from src.chatbot.procedencia_pasos import primero
+from src.chatbot.procedencia_verificacion import verificar
+from src.comun.colecciones import primero
 from src.providers.powerbi_links import SEPARADOR, enlace_para_resultado
 
 __all__ = ["nivel_de_correspondencia", "procedencia_para_resultado", "visual_de_origen"]
@@ -97,7 +99,8 @@ def _enlace(result: dict, origen: dict | None, enlaces) -> dict | None:
         enlace = enlace_para_resultado(result, links=enlaces, pagina=pagina)
         if (enlace or {}).get("nivel") == "pagina":
             break
-    return enlace
+    # Aparición sin página y visual fuera del catálogo: el mismo enlace que saldría sin procedencia.
+    return enlace or enlace_para_resultado(result, links=enlaces)
 
 
 def _lugar(result: dict, origen: dict | None) -> tuple:
@@ -110,7 +113,8 @@ def _lugar(result: dict, origen: dict | None) -> tuple:
 def _visual_publico(origen: dict | None, tamano, medida) -> dict | None:
     if not origen:
         return None
-    ubicacion = None if origen["inferido"] else textos.ubicacion(caja_de(origen["visual"]), tamano)
+    visible = not origen["inferido"] and not origen["oculto"]
+    ubicacion = textos.ubicacion(caja_de(origen["visual"]), tamano) if visible else None
     return {
         "id": origen["visual_id"], "titulo": primero(origen["titulo"], medida), "tipo": origen["tipo"],
         "tipo_legible": textos.tipo_legible(origen["tipo"]), "ubicacion": ubicacion,
@@ -140,7 +144,7 @@ def _otras(candidatos: list, origen: dict | None) -> list[dict]:
         partes = [c["informe_nombre"], c["pagina_nombre"], c["titulo"]]
         salida.append({"texto": SEPARADOR.join(str(p) for p in partes if p),
                        "tipo_legible": textos.tipo_legible(c["tipo"])})
-    return salida[:MAX_APARICIONES]
+    return salida
 
 
 def _ruta(pares) -> list[dict]:
@@ -169,40 +173,60 @@ def _mapa(origen: dict | None, pasos_segmentador: dict, paso_visual) -> dict | N
     return minimapa(origen["pagina"], origen["visual_id"], pasos_segmentador, paso_visual)
 
 
-def _de_dato(result: dict, catalogo, enlaces) -> dict | None:
+def _etiqueta(nivel: str, verificacion: dict | None) -> str:
+    if (verificacion or {}).get("estado") == "coincide":
+        return textos.ETIQUETA_COMPROBADO
+    return textos.ETIQUETAS_NIVEL[nivel]
+
+
+def _de_dato(result: dict, catalogo, enlaces, consultar) -> dict | None:
     origen = visual_de_origen(result, catalogo)
     informe, pagina = _lugar(result, origen)
     if not primero(informe, pagina):
         return None
     datos = _analisis(result, origen, enlaces)
     visual, medida = datos["visual"], datos["medida"]
+    verificacion = verificar(result, origen, datos["nivel"], datos["pedidos"], consultar)
+    visible = bool(origen) and not origen["inferido"] and not origen["oculto"]
     pasos, pasos_segmentador, paso_visual = textos.pasos_para_comprobar({
         "informe": informe, "pagina": pagina, "enlace": datos["enlace"], "filtros": datos["pedidos"],
         "visual": visual, "medida": medida["nombre"], "nivel": datos["nivel"], "motivo": datos["motivo"],
-        "agrupacion": datos["agrupacion"],
+        "agrupacion": datos["agrupacion"], "verificacion": verificacion,
+        "pagina_oculta": bool(lienzo_de(datos["pagina"]).get("oculta")),
+        "texto_cercano": texto_cercano(datos["pagina"], origen["visual"]) if visible else None,
     })
     publicos = [{k: v for k, v in f.items() if not k.startswith("_")} for f in datos["pedidos"]]
     candidatos = candidatos_de(result, catalogo)
+    otras = _otras(candidatos, origen)
     titulo = (visual or {}).get("titulo")
     return {
-        "nivel": datos["nivel"], "etiqueta_nivel": textos.ETIQUETAS_NIVEL[datos["nivel"]],
+        "nivel": datos["nivel"], "etiqueta_nivel": _etiqueta(datos["nivel"], verificacion),
         "motivo": datos["motivo"],
         "ruta": _ruta([("tablero", informe), ("pagina", pagina), ("visual", titulo)]),
         "visual": visual, "medida": medida,
         "filtros": publicos + filtros_del_tablero(metric_de(result), datos["pagina"]),
         "periodo": datos["periodo"], "agrupacion": datos["agrupacion"], "pasos": pasos,
         "minimapa": _mapa(origen, pasos_segmentador, paso_visual),
-        "otras_apariciones": _otras(candidatos, origen), "total_apariciones": len(candidatos),
-        "documentos": [], "enlace": datos["enlace"], "nota": textos.NOTA_VARIACION, "verificacion": None,
+        "otras_apariciones": otras[:MAX_APARICIONES], "total_apariciones": len(candidatos),
+        "apariciones_restantes": max(0, len(otras) - MAX_APARICIONES),
+        "documentos": [], "enlace": datos["enlace"], "nota": textos.NOTA_VARIACION,
+        "verificacion": verificacion,
     }
 
 
-def _documento(fuente: dict) -> dict | None:
+def nombre_documento(fuente: dict) -> str | None:
+    """Nombre con que se muestra un documento fuente: el del archivo, sin carpeta ni extensión. Es el mismo
+    en `fuentes` (backend/app/services/presentacion.py) y en `procedencia.documentos`."""
     archivo = primero(fuente.get("source_file"), fuente.get("relative_path"))
+    return (PurePath(str(archivo).replace("\\", "/")).stem or None) if archivo else None
+
+
+def _documento(fuente: dict) -> dict | None:
+    archivo = nombre_documento(fuente)
     pagina = primero(fuente.get("page"), fuente.get("page_display_name"), fuente.get("dashboard"))
     if not primero(archivo, pagina):
         return None
-    return {"documento": PurePath(str(archivo).replace("\\", "/")).name if archivo else None,
+    return {"documento": archivo,
             "pagina": str(pagina) if pagina else None,
             "seccion": textos.seccion_legible(primero(fuente.get("section_title"), fuente.get("section")))}
 
@@ -226,20 +250,21 @@ def _documental(result: dict, enlaces) -> dict | None:
         "ruta": _ruta([("documento", primer["documento"]), ("pagina", primer["pagina"]),
                        ("seccion", primer["seccion"])]),
         "visual": None, "medida": None, "filtros": [], "periodo": None, "agrupacion": [], "pasos": [],
-        "minimapa": None, "otras_apariciones": [], "total_apariciones": 0,
+        "minimapa": None, "otras_apariciones": [], "total_apariciones": 0, "apariciones_restantes": 0,
         "documentos": documentos[:MAX_DOCUMENTOS], "enlace": enlace_para_resultado(result, links=enlaces),
         "nota": NOTA_DOCUMENTAL, "verificacion": None,
     }
 
 
 def procedencia_para_resultado(result: dict | None, catalogo: dict | None = None,
-                               enlaces: dict | None = None) -> dict | None:
-    """Procedencia de la respuesta, o None si no es un dato de un tablero ni documentación."""
+                               enlaces: dict | None = None, consultar=None) -> dict | None:
+    """Procedencia de la respuesta, o None si no es un dato de un tablero ni documentación.
+    `consultar(plan)`: consulta escalar extra de la verificación (`procedencia_verificacion.consultor_de`)."""
     if not isinstance(result, dict):
         return None
     ruta, estado = result.get("route"), result.get("status")
     if ruta == "rag" and estado == "success":
         return _documental(result, enlaces)
     if ruta == "powerbi" and estado in ("success", "empty_result"):
-        return _de_dato(result, catalogo if catalogo is not None else cargar_catalogo(), enlaces)
+        return _de_dato(result, catalogo if catalogo is not None else cargar_catalogo(), enlaces, consultar)
     return None

@@ -1,0 +1,33 @@
+{
+  "name": "t-ocupacion",
+  "position": {
+    "x": 900,
+    "y": 60,
+    "z": 100,
+    "width": 300,
+    "height": 36
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Ocupación "
+                  },
+                  {
+                    "value": "del hospital"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

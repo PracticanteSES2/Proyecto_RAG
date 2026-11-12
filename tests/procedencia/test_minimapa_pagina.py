@@ -17,6 +17,40 @@ class MinimapaTest(unittest.TestCase):
         self.assertEqual((datos["ancho"], datos["alto"], datos["estimado"]), (1280.0, 720.0, True))
         self.assertIn("Esquema aproximado", datos["nota"])
 
+    def test_con_el_lienzo_real_no_hay_nota_y_el_tamano_no_es_estimado(self):
+        datos = procedencia_para_resultado(A.caso_ocupacion_hoy(), A.catalogo_con_lienzo(), {})["minimapa"]
+        self.assertEqual((datos["ancho"], datos["alto"], datos["estimado"], datos["nota"]),
+                         (1280.0, 720.0, False, None))
+
+    def test_los_visuales_aparcados_fuera_del_lienzo_no_se_dibujan_ni_agrandan_la_pagina(self):
+        catalogo = A.catalogo_con_lienzo()
+        pagina = A.pagina_de(catalogo, "GESTIÓN CAMAS")
+        pagina["visuals"].append({"visual_id": "v-aparcado", "visual_type": "tableEx", "is_hidden": False,
+                                  "position": {"x": 0, "y": 2800, "z": 50, "width": 1280, "height": 459}})
+        datos = procedencia_para_resultado(A.caso_ocupacion_hoy(), catalogo, {})["minimapa"]
+        self.assertEqual((datos["ancho"], datos["alto"]), (1280.0, 720.0))
+        self.assertNotIn("v-aparcado", [v["id"] for v in datos["visuales"]])
+        # Sin lienzo real, el mismo visual estira la página estimada hasta 3259 de alto.
+        sin_lienzo = copy.deepcopy(A.CATALOGO)
+        A.pagina_de(sin_lienzo, "GESTIÓN CAMAS")["visuals"].append(pagina["visuals"][-1])
+        estimado = procedencia_para_resultado(A.caso_ocupacion_hoy(), sin_lienzo, {})["minimapa"]
+        self.assertEqual((estimado["alto"], estimado["estimado"]), (3259.0, True))
+
+    def test_si_el_visual_de_origen_esta_fuera_del_lienzo_no_hay_esquema_ni_ubicacion(self):
+        catalogo = A.catalogo_con_lienzo()
+        tarjeta = next(v for v in A.pagina_de(catalogo, "GESTIÓN CAMAS")["visuals"] if v["visual_id"] == "v-camas-ocup")
+        tarjeta["position"]["x"] = 4000
+        datos = procedencia_para_resultado(A.caso_ocupacion_hoy(), catalogo, {})
+        self.assertIsNone(datos["minimapa"])
+        self.assertIsNone(datos["visual"]["ubicacion"])
+        self.assertEqual(datos["nivel"], "aproximada")
+
+    def test_la_descripcion_del_esquema_llega_redactada_con_su_articulo(self):
+        datos = mapa(A.caso_ocupacion_hoy(filtros=[A.SERVICIO]))
+        self.assertEqual(datos["descripcion"],
+                         "Esquema de la página. Segmentador que debes usar: «SERVICIO» (paso 3). "
+                         "El visual de la cifra es la tarjeta «OCUPACIÓN» (paso 4).")
+
     def test_papeles_origen_segmentador_a_usar_segmentador_dato_y_decoracion(self):
         datos = mapa(A.caso_ocupacion_hoy(filtros=[A.SERVICIO]))
         papeles = {v["id"]: v["papel"] for v in datos["visuales"]}

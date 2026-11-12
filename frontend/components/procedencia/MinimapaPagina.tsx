@@ -1,4 +1,5 @@
 import type { Minimapa, PapelVisual, VisualMinimapa } from "@/lib/api/tiposProcedencia";
+import { DESTACADOS, escalaMinimapa, ventanaMinimapa } from "./ventanaMinimapa";
 
 const CLASES: Record<PapelVisual, string> = {
   origen: "fill-success-bg stroke-success",
@@ -14,21 +15,6 @@ const LEYENDA: { papel: PapelVisual; texto: string }[] = [
   { papel: "segmentador", texto: "Otros segmentadores" },
 ];
 
-const DESTACADOS: PapelVisual[] = ["origen", "segmentador_a_usar"];
-
-function descripcion(mapa: Minimapa): string {
-  const origen = mapa.visuales.find((v) => v.papel === "origen");
-  const usar = mapa.visuales.filter((v) => v.papel === "segmentador_a_usar");
-  const partes = ["Esquema de la página."];
-  if (origen) {
-    partes.push(
-      `El visual de la cifra es ${origen.tipo}${origen.rotulo ? ` «${origen.rotulo}»` : ""}${origen.paso ? ` (paso ${origen.paso})` : ""}.`,
-    );
-  }
-  for (const s of usar) partes.push(`Segmentador «${s.rotulo ?? s.tipo}»${s.paso ? ` (paso ${s.paso})` : ""}.`);
-  return partes.join(" ");
-}
-
 function Pieza({ visual, escala }: { visual: VisualMinimapa; escala: number }) {
   const destacado = DESTACADOS.includes(visual.papel);
   const radio = 11 * escala;
@@ -42,7 +28,8 @@ function Pieza({ visual, escala }: { visual: VisualMinimapa; escala: number }) {
         rx={4 * escala}
         strokeWidth={(destacado ? 3 : 1) * escala}
         strokeDasharray={visual.papel === "segmentador_a_usar" ? `${6 * escala} ${4 * escala}` : undefined}
-        className={CLASES[visual.papel]}
+        // Un papel que este cliente no conoce se pinta como un visual de datos.
+        className={CLASES[visual.papel] ?? CLASES.dato}
       />
       {destacado && visual.paso != null && (
         <>
@@ -64,22 +51,25 @@ function Pieza({ visual, escala }: { visual: VisualMinimapa; escala: number }) {
   );
 }
 
-/** Esquema de la página: el visual de origen y los segmentadores a usar van resaltados y con el número de su paso. */
+/**
+ * Esquema de la página: el visual de origen y los segmentadores a usar van resaltados y con el número de su
+ * paso. De una página alta solo se dibuja la franja donde están (ver `ventanaMinimapa`).
+ */
 export function MinimapaPagina({ minimapa }: { minimapa: Minimapa }) {
-  // Las medidas del lienzo cambian de un tablero a otro: los trazos y números se escalan al ancho.
-  const escala = Math.max(minimapa.ancho, 1) / 320;
+  const ventana = ventanaMinimapa(minimapa);
+  const escala = escalaMinimapa(ventana);
   const papeles = new Set(minimapa.visuales.map((v) => v.papel));
   return (
     <figure className="m-0">
       <svg
         role="img"
-        aria-label={descripcion(minimapa)}
-        viewBox={`0 0 ${minimapa.ancho} ${minimapa.alto}`}
+        aria-label={minimapa.descripcion ?? "Esquema de la página."}
+        viewBox={`${ventana.x} ${ventana.y} ${ventana.ancho} ${ventana.alto}`}
         preserveAspectRatio="xMidYMid meet"
         className="block max-h-80 w-full max-w-md rounded-md border border-border bg-surface"
       >
-        {minimapa.visuales.map((visual) => (
-          <Pieza key={visual.id} visual={visual} escala={escala} />
+        {minimapa.visuales.map((visual, i) => (
+          <Pieza key={`${i}-${visual.id}`} visual={visual} escala={escala} />
         ))}
       </svg>
       <figcaption className="mt-1.5 text-xs text-fg-muted">
@@ -93,6 +83,7 @@ export function MinimapaPagina({ minimapa }: { minimapa: Minimapa }) {
             </li>
           ))}
         </ul>
+        {ventana.recortada && <p className="mt-1">La página es larga: se muestra solo la parte donde está la cifra.</p>}
         {minimapa.nota && <p className="mt-1">{minimapa.nota}</p>}
       </figcaption>
     </figure>

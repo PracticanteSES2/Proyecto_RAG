@@ -1,0 +1,170 @@
+"""Verificación automática: «Comprobado en el tablero» sin consulta extra, las dos cifras cuando difieren
+(una sola consulta escalar) y, si no se puede comprobar, la respuesta sale igual."""
+import os
+import unittest
+from unittest import mock
+
+from src.chatbot import procedencia_verificacion as V
+from src.chatbot.procedencia import procedencia_para_resultado
+from src.dax.column_guard import GuardedQueryPlanDAXGenerator
+from src.dax.query_plan_dax_generator import QueryPlanDAXGenerator
+from tests.procedencia import apoyo as A
+
+ESQUEMA = {"tables": [
+    {"name": "CAMAS", "columns": [{"name": "HSUNOMBRE", "data_type": "string"}],
+     "measures": [{"name": "%OCUPACION"}]},
+    {"name": "SEDES", "columns": [{"name": "SEDE", "data_type": "string"}]},
+    {"name": "Calendario", "columns": [{"name": "AÑO", "data_type": "int64"}]},
+]}
+
+
+class ProveedorDoble:
+    """Proveedor de Power BI de mentira: anota cada consulta y responde lo que se le diga."""
+
+    def __init__(self, valor=0.91, respuesta=None):
+        self.consultas = []
+        self.respuesta = respuesta or {"status": "success", "rows": [{"[__value]": valor}]}
+
+    def execute_dax(self, dax, semantic_model=None, timeout_s=None):
+        self.consultas.append({"dax": dax, "modelo": semantic_model, "limite": timeout_s})
+        return self.respuesta
+
+
+class MotorDoble:
+    def __init__(self, proveedor, esquema=ESQUEMA):
+        self.powerbi_provider = proveedor
+        self.query_plan_dax_generator = GuardedQueryPlanDAXGenerator(QueryPlanDAXGenerator(), lambda modelo: esquema)
+
+
+def verificada(result, proveedor=None, enlaces=None, catalogo=A.CATALOGO):
+    consultar = V.consultor_de(MotorDoble(proveedor)) if proveedor else None
+    return procedencia_para_resultado(result, catalogo, {} if enlaces is None else enlaces, consultar)
+
+
+class CoincideSinConsultaExtraTest(unittest.TestCase):
+    def test_ruta_exacta_queda_comprobada_sin_consultar_power_bi(self):
+        proveedor = ProveedorDoble()
+        datos = verificada(A.caso_ocupacion_hoy(filtros=[A.SERVICIO]), proveedor)
+        self.assertEqual(datos["verificacion"], {
+            "estado": "coincide", "valor_tablero": "87 %",
+            "detalle": "Comprobado: el tablero muestra 87 %, la misma cifra de la respuesta."})
+        self.assertEqual(datos["etiqueta_nivel"], "Comprobado en el tablero")
+        self.assertEqual(datos["pasos"][-1]["texto"], datos["verificacion"]["detalle"])
+        self.assertEqual(proveedor.consultas, [])
+
+    def test_tabla_que_el_visual_desglosa_igual_coincide_sin_cifra_suelta(self):
+        proveedor = ProveedorDoble()
+        datos = verificada(A.resultado(pagina="GESTIÓN CAMAS", grupo=[A.POR_SERVICIO]), proveedor)
+        self.assertEqual((datos["verificacion"]["estado"], datos["verificacion"]["valor_tablero"]),
+                         ("coincide", None))
+        self.assertIn("por SERVICIO", datos["pasos"][-1]["texto"])  # se sigue comparando valor por valor
+        self.assertEqual(proveedor.consultas, [])
+
+
+class DifiereConUnaConsultaExtraTest(unittest.TestCase):
+    def setUp(self):
+        self.proveedor = ProveedorDoble(valor=0.91)
+        # SEDE no tiene segmentador en la página ni enlace: solo el asistente pudo filtrarla.
+        self.datos = verificada(A.caso_ocupacion_hoy(filtros=[A.SERVICIO, A.SEDE]), self.proveedor)
+
+    def test_explica_las_dos_cifras_y_por_que_difieren(self):
+        self.assertEqual(self.datos["verificacion"], {
+            "estado": "difiere", "valor_tablero": "91 %",
+            "detalle": "En el tablero verás 91 %; el asistente calculó 87 % porque además filtró por "
+                       "sede (NORTE)."})
+        self.assertEqual((self.datos["nivel"], self.datos["etiqueta_nivel"]),
+                         ("calculada", "Calculada por el asistente"))
+        self.assertEqual(self.datos["pasos"][-1]["texto"], self.datos["verificacion"]["detalle"])
+
+    def test_hace_una_sola_consulta_escalar_con_los_filtros_que_el_usuario_si_puede_poner(self):
+        self.assertEqual(len(self.proveedor.consultas), 1)
+        consulta = self.proveedor.consultas[0]
+        self.assertTrue(consulta["dax"].startswith('EVALUATE\nROW(\n    "__value",'))
+        self.assertIn("'CAMAS'[HSUNOMBRE]", consulta["dax"])  # filtro reproducible: se conserva
+        self.assertIn("UCI ADULTOS", consulta["dax"])
+        self.assertNotIn("SEDES", consulta["dax"])             # el que solo puso el asistente: fuera
+        self.assertNotIn("SUMMARIZECOLUMNS", consulta["dax"])  # nunca filas ni columnas
+        self.assertEqual((consulta["modelo"], consulta["limite"]), (A.MODELO, 5.0))
+
+    def test_si_la_cifra_es_la_misma_queda_comprobada(self):
+        datos = verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), ProveedorDoble(valor=0.87))
+        self.assertEqual(datos["verificacion"]["estado"], "coincide")
+        self.assertEqual(datos["etiqueta_nivel"], "Comprobado en el tablero")
+
+    def test_el_tiempo_limite_se_configura_por_entorno(self):
+        with mock.patch.dict(os.environ, {"PROCEDENCIA_VERIFICAR_TIMEOUT_S": "2"}):
+            verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), self.proveedor)
+        self.assertEqual(self.proveedor.consultas[-1]["limite"], 2.0)
+
+
+class NoVerificadaTest(unittest.TestCase):
+    def no_verificada(self, datos):
+        self.assertEqual((datos["verificacion"]["estado"], datos["verificacion"]["valor_tablero"]),
+                         ("no_verificada", None))
+        self.assertTrue(datos["verificacion"]["detalle"])
+        self.assertNotEqual(datos["etiqueta_nivel"], "Comprobado en el tablero")
+        self.assertIn("No esperes ver la misma cifra", datos["pasos"][-1]["texto"])
+
+    def test_tiempo_vencido_no_rompe_la_respuesta(self):
+        proveedor = ProveedorDoble(respuesta={"status": "error", "timed_out": True, "error": "timeout"})
+        datos = verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        self.no_verificada(datos)
+        self.assertIn("tardó demasiado", datos["verificacion"]["detalle"])
+        self.assertEqual(len(proveedor.consultas), 1)
+
+    def test_error_de_power_bi_o_excepcion_del_proveedor(self):
+        self.no_verificada(verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]),
+                                      ProveedorDoble(respuesta={"status": "error", "error": "rechazada"})))
+        roto = ProveedorDoble()
+        roto.execute_dax = mock.Mock(side_effect=RuntimeError("sin conexión"))
+        self.no_verificada(verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), roto))
+
+    def test_sin_motor_no_se_consulta(self):
+        self.no_verificada(verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE])))
+
+    def test_el_guardian_de_columnas_bloquea_la_consulta_extra(self):
+        proveedor = ProveedorDoble()
+        sin_camas = {"tables": [t for t in ESQUEMA["tables"] if t["name"] != "CAMAS"]}
+        consultar = V.consultor_de(MotorDoble(proveedor, sin_camas))
+        datos = procedencia_para_resultado(A.caso_ocupacion_hoy(filtros=[A.SEDE]), A.CATALOGO, {}, consultar)
+        self.no_verificada(datos)
+        self.assertEqual(proveedor.consultas, [])
+
+    def test_lo_que_no_es_una_cifra_de_una_tarjeta_visible_no_gasta_consulta(self):
+        proveedor = ProveedorDoble()
+        casos = {
+            "sin visual": A.resultado(apariciones=[], filtros=[A.SEDE]),
+            "tabla": A.resultado(origen=A.TARJETA_CAMAS, grupo=[A.POR_CAMA], filtros=[A.SEDE]),
+            "gráfico": A.resultado(apariciones=[A.LINEA_INICIO], filtros=[A.SERVICIO]),
+            "valor general": A.resultado(plan={"notes": ["Es el valor general, sin los filtros de cada página."]}),
+            "sin datos": A.caso_ocupacion_hoy(status="empty_result", value=None),
+        }
+        for nombre, result in casos.items():
+            with self.subTest(nombre):
+                datos = verificada(result, proveedor)
+                self.assertEqual(datos["verificacion"]["estado"], "no_verificada")
+        self.assertEqual(proveedor.consultas, [])
+
+
+class InterruptorTest(unittest.TestCase):
+    def test_apagado_no_verifica_ni_consulta(self):
+        proveedor = ProveedorDoble()
+        with mock.patch.dict(os.environ, {"PROCEDENCIA_VERIFICAR": "0"}):
+            exacta = verificada(A.caso_ocupacion_hoy(), proveedor)
+            calculada = verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        self.assertIsNone(exacta["verificacion"])
+        self.assertEqual(exacta["etiqueta_nivel"], "Ruta exacta")
+        self.assertIn("debe ser la misma", exacta["pasos"][-1]["texto"])
+        self.assertIsNone(calculada["verificacion"])
+        self.assertEqual(proveedor.consultas, [])
+
+    def test_activo_por_defecto(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("PROCEDENCIA_VERIFICAR", None)
+            self.assertTrue(V.activa())
+            os.environ["PROCEDENCIA_VERIFICAR"] = "off"
+            self.assertFalse(V.activa())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,9 +1,10 @@
 """Esquema de «¿De dónde sale este dato?» (contrato v1, campo opcional `Respuesta.procedencia`).
 
-Lo calcula `src.chatbot.procedencia`; aquí solo se documenta la forma. Todos los textos llegan redactados:
-el frontend no arma frases ni decide el nivel. Nunca incluye rutas de archivo, DAX ni nombres técnicos.
+Lo calcula `src.chatbot.procedencia`; aquí solo se documenta la forma. Las frases llegan redactadas: el
+frontend no arma frases ni decide el nivel; solo rotula las enumeraciones cerradas de este contrato
+(`como_aplicarlo`, `ambito`, `papel`). Nunca incluye rutas de archivo, DAX ni nombres técnicos.
 """
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -64,6 +65,7 @@ class Minimapa(BaseModel):
     alto: float
     estimado: bool = Field(description="True: tamaño deducido de los visuales, no del lienzo real")
     nota: str | None = None
+    descripcion: str | None = Field(default=None, description="Texto alternativo del esquema, ya redactado")
     visuales: list[VisualMinimapa] = []
 
 
@@ -73,14 +75,22 @@ class OtraAparicion(BaseModel):
 
 
 class DocumentoFuente(BaseModel):
-    documento: str | None = Field(default=None, description="Solo el nombre del archivo")
+    documento: str | None = Field(default=None, description="Nombre del archivo, sin carpeta ni extensión")
     pagina: str | None = None
     seccion: str | None = None
 
 
+class Verificacion(BaseModel):
+    """Comprobación automática contra el tablero (a lo sumo una consulta escalar extra, de solo lectura)."""
+    estado: Literal["coincide", "difiere", "no_verificada"]
+    valor_tablero: str | None = Field(default=None, description="Cifra que muestra el visual, ya formateada")
+    detalle: str | None = Field(default=None, description="Frase de negocio con el resultado")
+
+
 class Procedencia(BaseModel):
     nivel: Nivel
-    etiqueta_nivel: str = Field(description="Texto de la insignia («Ruta exacta»…)")
+    etiqueta_nivel: str = Field(
+        description="Texto de la insignia («Ruta exacta»…; «Comprobado en el tablero» si la verificación coincide)")
     motivo: str | None = Field(default=None, description="Por qué no es exacta, en lenguaje de negocio")
     ruta: list[TramoRuta] = []
     visual: VisualOrigen | None = None
@@ -92,8 +102,9 @@ class Procedencia(BaseModel):
     minimapa: Minimapa | None = None
     otras_apariciones: list[OtraAparicion] = []
     total_apariciones: int = 0
+    apariciones_restantes: int = Field(default=0, description="Apariciones que no caben en `otras_apariciones`")
     documentos: list[DocumentoFuente] = []
     enlace: Enlace | None = Field(default=None, description="El mismo de `enlaces_powerbi[0]`")
     nota: str | None = None
-    verificacion: dict[str, Any] | None = Field(
-        default=None, description="Reservado: resultado de la verificación automática (fase siguiente)")
+    verificacion: Verificacion | None = Field(
+        default=None, description="Verificación automática; null si está apagada o no aplica (documentación)")

@@ -1,5 +1,7 @@
 """Qué tan reproducible es la cifra en el tablero: exacta, aproximada o calculada."""
+import os
 import unittest
+from unittest import mock
 
 from src.chatbot.procedencia import procedencia_para_resultado
 from tests.procedencia import apoyo as A
@@ -12,9 +14,12 @@ def nivel(result, enlaces=A.ENLACES):
 
 class NivelExactaTest(unittest.TestCase):
     def test_tarjeta_con_los_filtros_del_tablero_es_ruta_exacta(self):
-        procedencia = procedencia_para_resultado(A.caso_ocupacion_hoy(), A.CATALOGO, A.ENLACES)
+        with mock.patch.dict(os.environ, {"PROCEDENCIA_VERIFICAR": "0"}):
+            procedencia = procedencia_para_resultado(A.caso_ocupacion_hoy(), A.CATALOGO, A.ENLACES)
         self.assertEqual((procedencia["nivel"], procedencia["motivo"]), ("exacta", None))
-        self.assertEqual(procedencia["etiqueta_nivel"], "Ruta exacta")  # no promete que «coincide»
+        # Sin verificación automática no se promete que «coincide».
+        self.assertEqual(procedencia["etiqueta_nivel"], "Ruta exacta")
+        self.assertIsNone(procedencia["verificacion"])
 
     def test_filtro_que_va_en_el_enlace_sigue_siendo_exacta(self):
         self.assertEqual(nivel(A.caso_ocupacion_hoy(filtros=[A.ANIO]))[0], "exacta")

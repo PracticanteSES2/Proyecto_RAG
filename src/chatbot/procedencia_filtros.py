@@ -11,19 +11,14 @@ Las claves que empiezan por «_» son internas (para redactar los pasos) y no sa
 """
 from __future__ import annotations
 
-from src.catalogo.visuales import caja_de
+from src.catalogo.visuales import caja_de, clave, fuera_del_lienzo
 from src.chatbot import procedencia_pasos as textos
 from src.chatbot.procedencia_minimapa import rotulo_de
-from src.chatbot.procedencia_pasos import primero, rotulo_campo
-from src.comun.texto import normalizar
+from src.chatbot.procedencia_pasos import rotulo_campo
+from src.comun.colecciones import primero
 from src.providers.powerbi_links import expresion_filtro
 
 _AMBITOS = {"visual": "visual", "page": "pagina", "report": "informe"}
-
-
-def clave(texto) -> str:
-    """Misma normalización que el motor (`normalize_text`)."""
-    return normalizar(texto, "%")
 
 
 def humano(nombre) -> str:
@@ -40,7 +35,8 @@ def _es_periodo(filtro: dict) -> bool:
 
 def _segmentadores(pagina: dict | None) -> list[dict]:
     return [v for v in (pagina or {}).get("visuals") or []
-            if textos.tipo_legible(v.get("visual_type")) == "segmentador" and not v.get("is_hidden")]
+            if textos.tipo_legible(v.get("visual_type")) == "segmentador" and not v.get("is_hidden")
+            and not fuera_del_lienzo(v, pagina)]
 
 
 def _segmentador_para(filtro: dict, segmentadores: list[dict]) -> dict | None:
@@ -90,7 +86,7 @@ def _entrada(partes: list[dict], etiqueta: str | None, valor: str, contexto: dic
         "etiqueta": _mayuscula(nombre), "valor": valor, "origen": "pregunta", "ambito": None,
         "como_aplicarlo": como,
         "segmentador_id": str(segmentador.get("visual_id")) if como == "segmentador" else None,
-        "_segmentador": rotulo, "_rango": _es_rango(partes),
+        "_segmentador": rotulo, "_rango": _es_rango(partes), "_partes": partes,
         "_ubicacion": textos.ubicacion(caja_de(segmentador), contexto["tamano"]),
     }
 

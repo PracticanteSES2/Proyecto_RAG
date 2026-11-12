@@ -396,6 +396,10 @@ Antes de escribir una función utilitaria: `Grep` por el verbo (`normaliz`, `fol
 | Tokens canónicos | `src.semantic.resolucion.texto.canonical_token(s)` | versión distinta en `query_semantic_planner` |
 | Leer / escribir JSON | `src.comun.json_io.leer_json(ruta, defecto, bom=)` · `escribir_json(datos, ruta, atomico=, default=)` | — |
 | `None`/valor/lista → lista | `src.comun.colecciones.como_lista` | — |
+| Primer valor con contenido (valor por defecto al final) | `src.comun.colecciones.primero` | — |
+| Clave de modelo/página/tabla/columna del catálogo de visuales | `src.catalogo.visuales.clave` (= `normalizar(t, "%")`) | — |
+| Tamaño y visibilidad reales de una página (PBIR) | `src.catalogo.visuales.tamano_pagina` / `lienzo_de` / `fuera_del_lienzo` (datos de `src.catalogo.lienzo`) | — |
+| Orden de preferencia de un visual como «la cifra del tablero» | `src.semantic.resolucion.filtros_tablero.orden_de_visual` | — |
 | Variables de entorno numéricas | `src.comun.entorno.env_int` / `env_float` | `src.chatbot.runtime_stats` las reexporta |
 | Estado de ejecución (contadores, filas FIFO, `turn_slot`) | `src.comun.estadisticas` | `src.chatbot.runtime_stats` es reexporte de compatibilidad |
 | Logging | `logging.getLogger(__name__)` en la librería; `src.comun.registro.configurar_registro()` en CLIs; `consola_utf8()` | `print` solo en CLIs (quedan a propósito: `docs_md.diccionario.main`, `powerbi_token.login`) |

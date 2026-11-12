@@ -11,4 +11,11 @@
 - [x] T09 Esquema + `presentacion.procedencia` + pruebas de API.
 - [x] T10 Frontend: tipos, guion simulado, componentes, integración y Vitest.
 - [x] T11 ruff, tsc, ESLint, golden, doctor, graphify.
-- [ ] T12 (siguiente entrega) verificación automática y tamaño real del lienzo.
+- [x] T12 Correcciones de la revisión: escala y recorte del minimapa en páginas altas, procedencia validada
+      contra el esquema, enlace de respaldo, misma página en fuente/botón/panel/detalles, `apariciones_restantes`,
+      claves de React, respaldo de enumeraciones, `orden_de_visual`, `clave` y `primero` únicos.
+- [x] T13 Lienzo real: `src/catalogo/lienzo.py`, `tools/sync_lienzo_paginas.py`, fusión en `visuales.py`,
+      visuales fuera del lienzo, página oculta (`tests/catalogo/test_lienzo_paginas.py`).
+- [x] T14 Verificación automática (`procedencia_verificacion.py`, `tests/procedencia/test_verificacion_automatica.py`,
+      API y extremo a extremo con el simulador).
+- [ ] T15 (más adelante) enlaces a marcadores; verificar tablas y visuales con filtros propios.
