@@ -9,6 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from src.comun.columnas_sensibles import error_por_columnas_sensibles
 from src.comun.estadisticas import STATS
 from src.comun.rutas import RAIZ_PROYECTO
 
@@ -545,12 +546,7 @@ class PowerBIProvider:
     # DAX
     # ========================================================
 
-    def execute_dax(
-        self,
-        dax,
-        semantic_model=None,
-        timeout_s=None,
-    ):
+    def execute_dax(self, dax, semantic_model=None, timeout_s=None):
         """
         Ejecuta la consulta DAX. `timeout_s` (segundos, opcional): tiempo
         límite de la consulta (AdomdCommand.CommandTimeout); al vencer, ADOMD
@@ -563,13 +559,15 @@ class PowerBIProvider:
         del modelo si no estaba abierta: Interactive Login, XMLA) y `exec_s`
         (la consulta). CommandTimeout solo cuenta `exec_s`: quien mide el
         total (src/providers/domain_cache.py) descuenta los otros dos.
-        """
 
-        model = (
-            self._resolve_semantic_model(
-                semantic_model
-            )
-        )
+        Guardián final: ninguna consulta que nombre una credencial o exponga un dato personal sale hacia
+        Power BI, venga de donde venga (specs/017-columnas-sensibles): se devuelve
+        error_type="sensitive_columns" sin ejecutarla.
+        """
+        return error_por_columnas_sensibles(dax, semantic_model) or self._ejecutar_dax(dax, semantic_model, timeout_s)
+
+    def _ejecutar_dax(self, dax, semantic_model, timeout_s):
+        model = self._resolve_semantic_model(semantic_model)
 
         listener = getattr(self, "query_listener", None)
         if callable(listener):
@@ -595,11 +593,7 @@ class PowerBIProvider:
                 acquired = time.perf_counter()
                 timing["wait_s"] = round(acquired - requested, 3)
 
-                connection = (
-                    self._get_connection(
-                        model
-                    )
-                )
+                connection = self._get_connection(model)
 
                 timing["connect_s"] = round(time.perf_counter() - acquired, 3)
 

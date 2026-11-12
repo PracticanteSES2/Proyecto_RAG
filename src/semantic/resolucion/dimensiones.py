@@ -7,6 +7,7 @@ QueryPlanBuilder, métodos movidos sin cambios.
 """
 import re
 
+from src.comun.columnas_sensibles import es_sensible, sin_sensibles
 from src.semantic.resolucion.texto import (
     _exact_phrase,
     _original_phrase,
@@ -25,13 +26,12 @@ class DimensionesMixin:
 
     # ---------------- dimension index ----------------
     def _physical_column(self, field):
-        if field.get("column"):
-            return field.get("column")
-        if field.get("kind") == "hierarchy_level":
+        """Columna del campo (la de su jerarquía si es un nivel); None si es sensible (specs/017)."""
+        column = field.get("column")
+        if not column and field.get("kind") == "hierarchy_level":
             parts = [part for part in str(field.get("query_ref") or "").split(".") if part]
-            if len(parts) >= 2:
-                return parts[1]
-        return None
+            column = parts[1] if len(parts) >= 2 else None
+        return None if es_sensible(column, field.get("table")) else column
 
     def _field_aliases(self, field):
         values = [
@@ -65,7 +65,9 @@ class DimensionesMixin:
             for page in report.get("pages", []) or []:
                 page_name = page.get("page_display_name") or page.get("page_name")
                 for visual in page.get("visuals", []) or []:
-                    for field in visual.get("fields", []) or []:
+                    # Credenciales y datos personales no son dimensiones: ni se agrupa ni se
+                    # filtra por ellas, ni se ofrecen como opción (specs/017-columnas-sensibles).
+                    for field in sin_sensibles(visual.get("fields")):
                         if field.get("kind") not in ("column", "hierarchy_level"):
                             continue
                         table = field.get("table")
@@ -183,7 +185,7 @@ class DimensionesMixin:
         for report in self.reports:
             semantic_model = report.get("semantic_model")
             for page in report.get("pages", []) or []:
-                for filter_item in self._iter_filters(page.get("filters", {})):
+                for filter_item in sin_sensibles(self._iter_filters(page.get("filters", {}))):
                     field = filter_item.get("field", {})
                     table = field.get("table")
                     column = field.get("column")
@@ -245,6 +247,10 @@ class DimensionesMixin:
         "nombre", "apell", "docume", "cedula", "identif", "pacien", "telefon",
         "direcc", "correo", "email", "rownumber", "ternom", "ternum", "numdoc",
     )
+
+    def _private_technical_column(self, lowered, name, table):
+        """¿Columna de persona o identificador (por sus partes de nombre) o sensible (specs/017)?"""
+        return any(part in lowered for part in self._PRIVATE_COLUMN_PARTS) or es_sensible(name, table)
 
     def _technical_catalog(self, semantic_model):
         """Catálogo técnico (tablas, columnas, relaciones) del modelo, con caché."""
@@ -384,7 +390,7 @@ class DimensionesMixin:
         for column in table.get("columns", []) or []:
             name = column.get("name")
             lowered = str(name or "").lower()
-            if not name or any(part in lowered for part in self._PRIVATE_COLUMN_PARTS):
+            if not name or self._private_technical_column(lowered, name, table.get("name")):
                 continue
             column_type = self._classify_data_type(column.get("data_type"))
             words = set(normalize_text(name).split())
@@ -628,7 +634,7 @@ class DimensionesMixin:
             for column in table.get("columns", []) or []:
                 name = column.get("name")
                 lowered = str(name or "").lower()
-                if not name or any(part in lowered for part in self._PRIVATE_COLUMN_PARTS):
+                if not name or self._private_technical_column(lowered, name, table.get("name")):
                     continue
                 column_type = self._classify_data_type(column.get("data_type"))
                 words = set(normalize_text(name).split())

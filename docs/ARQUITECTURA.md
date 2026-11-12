@@ -399,6 +399,8 @@ Antes de escribir una función utilitaria: `Grep` por el verbo (`normaliz`, `fol
 | Variables de entorno numéricas | `src.comun.entorno.env_int` / `env_float` | `src.chatbot.runtime_stats` las reexporta |
 | Estado de ejecución (contadores, filas FIFO, `turn_slot`) | `src.comun.estadisticas` | `src.chatbot.runtime_stats` es reexporte de compatibilidad |
 | Logging | `logging.getLogger(__name__)` en la librería; `src.comun.registro.configurar_registro()` en CLIs; `consola_utf8()` | `print` solo en CLIs (quedan a propósito: `docs_md.diccionario.main`, `powerbi_token.login`) |
+| ¿Columna sensible (credencial, dato personal) o nominal (sus valores son nombres de personas)? | `src.comun.columnas_sensibles` (`clase_sensible`, `es_sensible`, `es_nominal`, `referencias_sensibles`) | Única política (specs/017): no repetir listas de «partes privadas»; las de `detail_list`, `domain_cache` y `dimensiones` son anteriores y más amplias a propósito |
+| Referencias `'Tabla'[Columna]` de un texto DAX | `src.comun.dax_texto` (`referencias`, `sin_literales`, `funcion_envolvente`) | `dax.column_guard.references` la reexporta |
 | Clave canónica de fila de catálogo | — | `_canonical_key` idéntica en `global_master_metric_builder` y `visual_catalog_builder` (fase 4: `src/catalogo/`) |
 
 ---
