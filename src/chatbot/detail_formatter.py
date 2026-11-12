@@ -10,8 +10,8 @@ Lo usa ``format_query_plan_answer`` cuando el resultado trae ``detail``
 """
 import re
 
-from src.semantic.request_phrases import singular
 from src.comun.texto import plegar
+from src.semantic.request_phrases import singular
 
 # Palabras entre la entidad y su calificativo («camas QUE ESTÁN disponibles»).
 _SKIP = {

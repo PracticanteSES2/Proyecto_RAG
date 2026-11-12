@@ -727,6 +727,50 @@ def _lead_scalar(label, value_text, scope, past, unit=None):
     return f"{_capitalize(scope)}: **{value_text}**" if scope else f"**{value_text}**"
 
 
+def _table_lines(result, plan, scope, notes):
+    """Líneas de una respuesta de tabla: la comparación (si la hay), la
+    frase inicial y la tabla con su total; añade a `notes` la nota de suma
+    distinta del total."""
+    lines = []
+    group_by = result.get("group_by") or plan.get("group_by") or []
+    label = result.get("metric") or (plan.get("metric") or {}).get("label") or "Resultado"
+    headers = [group_header(group) for group in group_by]
+    groups_text = " y ".join(_readable_lower(header) for header in headers)
+    subject = f"**{label}**" + (f" por {groups_text}" if groups_text else "")
+    subject += _ranking_text(plan)
+    lead = f"{_capitalize(scope)}, {subject}:" if scope else f"{subject}:"
+    if result.get("comparison_text"):
+        # Comparación de periodos: primero la respuesta («subió 12 % de A a B»), luego la tabla.
+        lines.append(str(result["comparison_text"]))
+    lines.append(lead)
+
+    total_text = None
+    total_note = None
+    rows = result.get("rows") or []
+    limited = bool((plan.get("ranking") or {}).get("limit"))
+    if not result.get("composite") and not limited and not plan.get("comparison"):
+        kind = _measure_kind(result, plan)
+        total = _rows_total(rows) if kind in ("additive", "distinct") else None
+        if total is not None:
+            formatted = format_value_es(total, label, result.get("metric_format")) or format_number_es(total)
+            if kind == "additive":
+                total_text = formatted
+            elif not any("suman" in note for note in notes):
+                total_note = (
+                    f"Las filas suman {formatted}; la suma puede diferir del total porque un "
+                    "mismo registro puede contarse en más de un grupo."
+                )
+    total = result.get("total_rows") or len(rows)
+    total_label = "**Total (todas las filas)**" if total > MAX_TABLE_ROWS else "**Total**"
+    cells = measure_cells(result, plan)
+    lines.append(_polish_table(result["answer"], group_by, total_text, total_label, cells))
+    if total > MAX_TABLE_ROWS and "Mostrando" not in result["answer"]:
+        lines.append(f"Mostrando {MAX_TABLE_ROWS} de {total} filas.")
+    if total_note:
+        notes.append(total_note)
+    return lines
+
+
 def format_query_plan_answer(result, followup=None):
     """Texto de una respuesta de Query Plan (escalar, multi-medida o tabla).
 
@@ -752,42 +796,7 @@ def format_query_plan_answer(result, followup=None):
     lines = []
 
     if result.get("result_type") == "table" and result.get("answer"):
-        group_by = result.get("group_by") or plan.get("group_by") or []
-        label = result.get("metric") or (plan.get("metric") or {}).get("label") or "Resultado"
-        headers = [group_header(group) for group in group_by]
-        groups_text = " y ".join(_readable_lower(header) for header in headers)
-        subject = f"**{label}**" + (f" por {groups_text}" if groups_text else "")
-        subject += _ranking_text(plan)
-        lead = f"{_capitalize(scope)}, {subject}:" if scope else f"{subject}:"
-        if result.get("comparison_text"):
-            # Comparación de periodos: primero la respuesta («subió 12 % de A a B»), luego la tabla.
-            lines.append(str(result["comparison_text"]))
-        lines.append(lead)
-
-        total_text = None
-        total_note = None
-        rows = result.get("rows") or []
-        limited = bool((plan.get("ranking") or {}).get("limit"))
-        if not result.get("composite") and not limited and not plan.get("comparison"):
-            kind = _measure_kind(result, plan)
-            total = _rows_total(rows) if kind in ("additive", "distinct") else None
-            if total is not None:
-                formatted = format_value_es(total, label, result.get("metric_format")) or format_number_es(total)
-                if kind == "additive":
-                    total_text = formatted
-                elif not any("suman" in note for note in notes):
-                    total_note = (
-                        f"Las filas suman {formatted}; la suma puede diferir del total porque un "
-                        "mismo registro puede contarse en más de un grupo."
-                    )
-        total = result.get("total_rows") or len(rows)
-        total_label = "**Total (todas las filas)**" if total > MAX_TABLE_ROWS else "**Total**"
-        cells = measure_cells(result, plan)
-        lines.append(_polish_table(result["answer"], group_by, total_text, total_label, cells))
-        if total > MAX_TABLE_ROWS and "Mostrando" not in result["answer"]:
-            lines.append(f"Mostrando {MAX_TABLE_ROWS} de {total} filas.")
-        if total_note:
-            notes.append(total_note)
+        lines.extend(_table_lines(result, plan, scope, notes))
     else:
         all_measures = [m for m in (result.get("measures") or []) if isinstance(m, dict)]
         measures = [m for m in all_measures if not is_blank_value(m.get("value"))]
