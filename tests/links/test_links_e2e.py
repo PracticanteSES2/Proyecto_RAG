@@ -77,6 +77,28 @@ def test_e2e_clarification_options_and_powerbi_answer_have_page_links():
     harness.new_conversation(engine, cm)
 
 
+def test_e2e_provenance_shares_the_page_and_link_of_the_button():
+    """«¿De dónde sale este dato?» con un resultado del motor real: misma página y mismo enlace que el botón."""
+    from src.catalogo.visuales import cargar_catalogo
+    from src.chatbot.procedencia import procedencia_para_resultado
+
+    harness, (engine, cm, formatter, *_rest) = system()
+    harness.new_conversation(engine, cm)
+    harness.ask(engine, cm, formatter, "¿Cuántas cirugías realizadas hubo en 2024?")
+    result = engine.select_clarification_option("b_cx_realizadas")
+    catalogo = cargar_catalogo(
+        Path(harness.__file__).parent / "fixtures" / "data" / "rag" / "visual_metrics_catalog.json")
+    assert catalogo, "falta el catálogo de visuales del simulador"
+    procedencia = procedencia_para_resultado(result, catalogo, SIM_LINKS)
+    assert [t["texto"] for t in procedencia["ruta"]][:2] == ["Tablero Quirurgico", "Cirugias Realizadas"], procedencia["ruta"]
+    assert procedencia["visual"]["id"] == "b_card_real", procedencia["visual"]
+    assert procedencia["visual"]["tipo_legible"] == "tarjeta", procedencia["visual"]
+    assert procedencia["enlace"]["url"] == L.enlace_para_resultado(result, links=SIM_LINKS)["url"]
+    assert procedencia["periodo"] == "2024" and procedencia["nivel"] == "exacta", (procedencia["nivel"], procedencia["motivo"])
+    assert [p["numero"] for p in procedencia["pasos"]] == list(range(1, len(procedencia["pasos"]) + 1))
+    harness.new_conversation(engine, cm)
+
+
 def test_e2e_rag_answer_links_the_cited_report():
     harness, (engine, cm, formatter, *_rest) = system()
     harness.new_conversation(engine, cm)
