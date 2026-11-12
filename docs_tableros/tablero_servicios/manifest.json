@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO SERVICIOS",
+  "semantic_model": "TABLERO_SERVICIOS",
+  "semantic_model_key": "tablero_servicios",
+  "source_group": "tablero_servicios",
+  "default_dashboard": "TABLERO SERVICIOS",
+  "aliases": [
+    "TABLERO SERVICIOS"
+  ],
+  "document_type": "dashboard_documentation"
+}

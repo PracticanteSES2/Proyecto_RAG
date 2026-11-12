@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "SES TE DA MAS",
+  "semantic_model": "SES_TE_DA_MAS",
+  "semantic_model_key": "ses_te_da_mas",
+  "source_group": "tablero_ses_te_da_mas",
+  "default_dashboard": "SES TE DA MAS",
+  "aliases": [
+    "SES TE DA MAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

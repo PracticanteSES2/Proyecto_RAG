@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "INFORMES EJECUTIVOS 2026",
+  "semantic_model": "Informes ejecutivos 2026",
+  "semantic_model_key": "informes_ejecutivos_2026",
+  "source_group": "tablero_informes_ejecutivos_2026",
+  "default_dashboard": "INFORMES EJECUTIVOS 2026",
+  "aliases": [
+    "INFORMES EJECUTIVOS 2026"
+  ],
+  "document_type": "dashboard_documentation"
+}

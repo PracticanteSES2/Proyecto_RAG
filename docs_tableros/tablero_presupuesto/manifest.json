@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "PRESUPUESTO",
+  "semantic_model": "PRESUPUESTO",
+  "semantic_model_key": "presupuesto",
+  "source_group": "tablero_presupuesto",
+  "default_dashboard": "PRESUPUESTO",
+  "aliases": [
+    "PRESUPUESTO"
+  ],
+  "document_type": "dashboard_documentation"
+}

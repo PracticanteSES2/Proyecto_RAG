@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO EDUCACION INVESTIGACION",
+  "semantic_model": "TABLERO_EDUCACION_INVESTIGACION",
+  "semantic_model_key": "tablero_educacion_investigacion",
+  "source_group": "tablero_educacion_investigacion",
+  "default_dashboard": "TABLERO EDUCACION INVESTIGACION",
+  "aliases": [
+    "TABLERO EDUCACION INVESTIGACION",
+    "EDUCACION INVESTIGACION"
+  ],
+  "document_type": "dashboard_documentation"
+}

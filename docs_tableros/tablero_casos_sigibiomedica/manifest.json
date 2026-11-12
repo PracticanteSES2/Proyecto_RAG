@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "CASOS SIGIBIOMEDICA",
+  "semantic_model": "Casos SIGIBIOMEDICA",
+  "semantic_model_key": "casos_sigibiomedica",
+  "source_group": "tablero_casos_sigibiomedica",
+  "default_dashboard": "CASOS SIGIBIOMEDICA",
+  "aliases": [
+    "CASOS SIGIBIOMEDICA"
+  ],
+  "document_type": "dashboard_documentation"
+}

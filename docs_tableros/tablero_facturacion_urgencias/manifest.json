@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO FACTURACION URGENCIAS",
+  "semantic_model": "TABLERO FACTURACION URGENCIAS",
+  "semantic_model_key": "tablero_facturacion_urgencias",
+  "source_group": "tablero_facturacion_urgencias",
+  "default_dashboard": "TABLERO FACTURACION URGENCIAS",
+  "aliases": [
+    "TABLERO FACTURACION URGENCIAS",
+    "FACTURACION URGENCIAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

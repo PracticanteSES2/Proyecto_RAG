@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO CARTERA",
+  "semantic_model": "TABLERO CARTERA",
+  "semantic_model_key": "tablero_cartera",
+  "source_group": "tablero_cartera",
+  "default_dashboard": "TABLERO CARTERA",
+  "aliases": [
+    "TABLERO CARTERA"
+  ],
+  "document_type": "dashboard_documentation"
+}

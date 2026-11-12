@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "ANALISIS DE VALOR E INSUMOS POR CUPS",
+  "semantic_model": "Analisis de Valor e Insumos por CUPS",
+  "semantic_model_key": "analisis_de_valor_e_insumos_por_cups",
+  "source_group": "tablero_analisis_de_valor_e_insumos_por_cups",
+  "default_dashboard": "ANALISIS DE VALOR E INSUMOS POR CUPS",
+  "aliases": [
+    "ANALISIS DE VALOR E INSUMOS POR CUPS"
+  ],
+  "document_type": "dashboard_documentation"
+}

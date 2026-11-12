@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO MEDIDAS DE CONCILIACION",
+  "semantic_model": "TABLERO MEDIDAS DE CONCILIACION",
+  "semantic_model_key": "tablero_medidas_de_conciliacion",
+  "source_group": "tablero_medidas_de_conciliacion",
+  "default_dashboard": "TABLERO MEDIDAS DE CONCILIACION",
+  "aliases": [
+    "TABLERO MEDIDAS DE CONCILIACION",
+    "MEDIDAS DE CONCILIACION"
+  ],
+  "document_type": "dashboard_documentation"
+}
