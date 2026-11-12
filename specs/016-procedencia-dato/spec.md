@@ -23,7 +23,10 @@ otra página (caso real: «ocupación del hospital hoy» → enlace a INICIO, ta
 - RF5 El frontend no decide nada: todos los textos llegan redactados del backend.
 - RF6 Minimapa con tamaño estimado (caja envolvente) y nota «Esquema aproximado»; sin minimapa si el visual es
   inferido. Tope de 80 visuales.
-- RF7 Nota fija: la cifra puede variar por permisos del usuario o por actualización del tablero.
+- RF7 Nota corta: la cifra puede cambiar cuando el tablero se actualiza (todos los usuarios del chat ven lo
+  mismo en Power BI: no se habla de permisos). Los PBIP locales son la versión publicada: minimapa y ubicación
+  son fiables; «Esquema aproximado» solo cuando el tamaño de la página es estimado.
+- RF8 Campo `verificacion` reservado (null) para la verificación automática, que es una fase aparte.
 
 ## Fuera de alcance
 Verificación automática con DAX extra, `tools/sync_lienzo_paginas.py`, marcadores, incrustado.

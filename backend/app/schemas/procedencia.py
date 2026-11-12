@@ -3,7 +3,7 @@
 Lo calcula `src.chatbot.procedencia`; aquí solo se documenta la forma. Todos los textos llegan redactados:
 el frontend no arma frases ni decide el nivel. Nunca incluye rutas de archivo, DAX ni nombres técnicos.
 """
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -95,3 +95,5 @@ class Procedencia(BaseModel):
     documentos: list[DocumentoFuente] = []
     enlace: Enlace | None = Field(default=None, description="El mismo de `enlaces_powerbi[0]`")
     nota: str | None = None
+    verificacion: dict[str, Any] | None = Field(
+        default=None, description="Reservado: resultado de la verificación automática (fase siguiente)")

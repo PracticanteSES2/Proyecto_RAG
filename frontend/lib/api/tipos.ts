@@ -255,6 +255,8 @@ export interface Procedencia {
   /** El mismo enlace de `enlaces_powerbi[0]`. */
   enlace?: EnlacePowerBI | null;
   nota?: string | null;
+  /** Reservado: resultado de la verificación automática (fase siguiente). */
+  verificacion?: Record<string, unknown> | null;
 }
 
 export interface EventoRespuesta {

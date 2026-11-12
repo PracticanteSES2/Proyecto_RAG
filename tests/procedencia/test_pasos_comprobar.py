@@ -97,12 +97,13 @@ class TextosTest(unittest.TestCase):
         self.assertEqual(textos.ubicacion({**caja, "x": 550, "y": 0}, tamano), "arriba, al centro")
         self.assertIsNone(textos.ubicacion(None, tamano))
 
-    def test_medida_y_nota_fija_de_permisos(self):
+    def test_medida_y_nota_de_actualizacion_del_tablero(self):
         datos = procedencia(A.caso_ocupacion_hoy())
         self.assertEqual(datos["medida"], {"nombre": "% OCUPACIÓN", "origen": "Medida del tablero",
                                            "unidad": None})
-        self.assertIn("permisos", datos["nota"])
-        self.assertIn("se actualizó", datos["nota"])
+        self.assertEqual(datos["nota"], "La cifra puede cambiar cuando el tablero se actualiza.")
+        self.assertNotIn("permisos", datos["nota"])
+        self.assertIsNone(datos["verificacion"])  # reservado para la verificación automática
 
 
 class SinDatosInternosTest(unittest.TestCase):

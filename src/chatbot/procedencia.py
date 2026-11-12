@@ -263,7 +263,7 @@ def _de_dato(result: dict, catalogo, enlaces) -> dict | None:
         "filtros": publicos + filtros_del_tablero(metric, (origen or {}).get("pagina")),
         "periodo": periodo, "agrupacion": agrupacion, "pasos": pasos, "minimapa": mapa,
         "otras_apariciones": _otras(candidatos, origen), "total_apariciones": len(candidatos),
-        "documentos": [], "enlace": enlace, "nota": textos.NOTA_VARIACION,
+        "documentos": [], "enlace": enlace, "nota": textos.NOTA_VARIACION, "verificacion": None,
     }
 
 
@@ -293,7 +293,7 @@ def _documental(result: dict, enlaces) -> dict | None:
         "visual": None, "medida": None, "filtros": [], "periodo": None, "agrupacion": [], "pasos": [],
         "minimapa": None, "otras_apariciones": [], "total_apariciones": 0,
         "documentos": documentos[:MAX_DOCUMENTOS], "enlace": enlace_para_resultado(result, links=enlaces),
-        "nota": NOTA_DOCUMENTAL,
+        "nota": NOTA_DOCUMENTAL, "verificacion": None,
     }
 
 

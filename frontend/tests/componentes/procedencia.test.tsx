@@ -70,12 +70,13 @@ describe("PanelProcedencia", () => {
     expect(tablero).toHaveTextContent("Servicio:no es BLOQUEAR, ATENCION DOMICILIARIA(de la página, ya aplicado)");
   });
 
-  it("muestra el motivo cuando la ruta no es exacta, la nota de permisos y las otras apariciones", () => {
+  it("muestra el motivo cuando la ruta no es exacta, la nota de actualización y las otras apariciones", () => {
     const aproximada = procedenciaEgresos(ENLACE);
     const { rerender } = render(<PanelProcedencia procedencia={aproximada} />);
     expect(screen.getByText("Ruta aproximada")).toHaveAttribute("data-nivel", "aproximada");
     expect(screen.getByText(aproximada.motivo as string)).toBeInTheDocument();
-    expect(screen.getByText(/otros permisos/)).toBeInTheDocument();
+    expect(screen.getByText(/cuando el tablero se actualiza/)).toBeInTheDocument();
+    expect(screen.queryByText(/permisos/)).toBeNull();
     expect(screen.queryByRole("img")).toBeNull(); // sin minimapa
     expect(screen.queryByRole("region", { name: "También aparece en" })).toBeNull();
     rerender(<PanelProcedencia procedencia={{ ...exacta, total_apariciones: 9 }} />);

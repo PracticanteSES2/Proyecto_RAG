@@ -1,8 +1,7 @@
 /** Procedencia de ejemplo para el mock (misma forma que `Respuesta.procedencia` del backend). */
 import type { EnlacePowerBI, Procedencia } from "@/lib/api/tipos";
 
-const NOTA =
-  "La cifra puede variar si tu usuario de Power BI tiene otros permisos o si el tablero se actualizó después de esta respuesta.";
+const NOTA = "La cifra puede cambiar cuando el tablero se actualiza.";
 
 /** Tarjeta de una página con un segmentador que hay que tocar: nivel «exacta» con minimapa. */
 export function procedenciaOcupacion(enlace: EnlacePowerBI): Procedencia {
@@ -59,7 +58,7 @@ export function procedenciaOcupacion(enlace: EnlacePowerBI): Procedencia {
       ancho: 1280,
       alto: 720,
       estimado: true,
-      nota: "Esquema aproximado: el tablero publicado puede verse distinto.",
+      nota: "Esquema aproximado: el tamaño de la página se estimó a partir de sus visuales.",
       visuales: [
         { id: "d-fondo", x: 0, y: 0, ancho: 1280, alto: 90, z: 0, tipo: "forma", papel: "decoracion" },
         {

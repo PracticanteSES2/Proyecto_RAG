@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from src.comun.texto import normalizar
 
-NOTA_VARIACION = ("La cifra puede variar si tu usuario de Power BI tiene otros permisos o si el tablero se "
-                  "actualizó después de esta respuesta.")
-NOTA_MINIMAPA = "Esquema aproximado: el tablero publicado puede verse distinto."
+NOTA_VARIACION = "La cifra puede cambiar cuando el tablero se actualiza."
+NOTA_MINIMAPA = "Esquema aproximado: el tamaño de la página se estimó a partir de sus visuales."
 
 ETIQUETAS_NIVEL = {
     "exacta": "Ruta exacta",
