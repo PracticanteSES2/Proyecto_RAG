@@ -7,6 +7,7 @@ from difflib import SequenceMatcher
 from src.chatbot import cache_llm
 from src.chatbot.respuesta_completa import cortar_en_limite_seguro
 from src.chatbot.runtime_stats import STATS, env_float
+from src.chatbot.valores_nominales import OMITIDO, cita_valor_nominal, sin_nominales
 from src.comun.texto import plegar
 from src.llm.llm_gate import call_llm
 from src.llm.presupuesto_tokens import num_predict
@@ -113,6 +114,7 @@ Cuenta las cirugías agendadas en la programación quirúrgica.
     def _filters_text(cls, expression, limit=4):
         parts = []
         for column, kind, values in cls.filter_conditions(expression)[:limit]:
+            values = list(dict.fromkeys(values))  # los de una columna nominal llegan todos como OMITIDO
             shown = ", ".join(values[:4]) + (" …" if len(values) > 4 else "")
             parts.append(f"{kind} {column} = {shown}" if kind == "solo" else f"EXCLUYE {column} = {shown}")
         return "; ".join(parts)
@@ -299,9 +301,7 @@ Cuenta las cirugías agendadas en la programación quirúrgica.
         ) or re.search(r"'?([A-Za-z_][^'(),\[\]]*?)'?\s*\[", dax)
         if table:
             parts.append(f"tabla {table.group(1).strip()}")
-        for column, value in re.findall(
-            r"\[([^\]]+)\]\s*=\s*\"([^\"]+)\"", dax,
-        )[:2]:
+        for column, value in re.findall(r"\[([^\]]+)\]\s*=\s*\"([^\"]+)\"", dax.replace(f'"{OMITIDO}"', '""'))[:2]:
             parts.append(f"{column} = {value}")
         if not parts and option.get("measure"):
             parts.append(f"medida {option['measure']}")
@@ -330,11 +330,12 @@ Cuenta las cirugías agendadas en la programación quirúrgica.
         return descriptions
 
     def _split_catalog(self, options):
-        """(ids con descripción de catálogo suficiente, opciones que van al LLM)."""
+        """(opciones sin nombres de personas (specs/017), ids con descripción de catálogo suficiente, al LLM)."""
+        options = list(map(sin_nominales, options or []))
         catalog = self.catalog_sufficient(options)
         if catalog:
             STATS.llm_call_avoided("catálogo: descripción de opciones", len(catalog))
-        return catalog, [option for option in options if option["id"] not in catalog]
+        return options, catalog, [option for option in options if option["id"] not in catalog]
 
     def describe(self, question, options):
         """options: [{id, label, measure, dax_expression, description, report,
@@ -342,7 +343,7 @@ Cuenta las cirugías agendadas en la programación quirúrgica.
         las descripciones); se conserva en la firma para el razonamiento.
         Devuelve {status, descriptions, raw, elapsed_s, error?}; `descriptions`
         es {id: frase} y `raw` las respuestas crudas por opción."""
-        catalog, pending = self._split_catalog(options or [])
+        options, catalog, pending = self._split_catalog(options)
         if not pending:  # sin opciones, o todas con descripción de catálogo suficiente
             return {"status": "catalog" if catalog else "skipped", "descriptions": {}, "raw": None,
                     "elapsed_s": 0.0, "catalog": catalog}
@@ -395,4 +396,5 @@ Cuenta las cirugías agendadas en la programación quirúrgica.
         if self.contradicts_filters(text, option):
             # Nombra como incluido lo que la expresión excluye.
             return text, ["filtro excluido"]
-        return text, []
+        # Citar un nombre de persona (o un valor sensible) de un filtro del tablero también la descarta.
+        return text, (["nombre de persona"] if cita_valor_nominal(text, option) else [])

@@ -11,7 +11,9 @@ from src.chatbot.reasoning_trace import ReasoningTrace, format_score, short
 from src.chatbot.respuesta_en_vivo import con_tokens
 from src.chatbot.runtime_stats import STATS, degradation_lines, status_line
 from src.chatbot.sesion_motor import SesionMotorMixin, con_sesion
-from src.dax.column_guard import GuardedQueryPlanDAXGenerator, ModelSchema, unknown_references
+from src.chatbot.solicitud_sensible import SolicitudSensibleMixin
+from src.dax.column_guard import GuardedQueryPlanDAXGenerator, ModelSchema
+from src.dax.guardian_sensibles import bloqueo, detalle_bloqueo, respuesta_bloqueo, revisar_dax
 from src.chatbot.response_formatter import (
     NONE_OF_THE_ABOVE_ID, format_filters_line, format_number_es, format_value_es, group_header,
 )
@@ -20,7 +22,7 @@ from src.rag.source_labels import source_label
 from src.semantic import plan_budget
 from src.semantic.request_phrases import requester, rewrite_request, without_requester
 
-class QueryEngine(SesionMotorMixin):
+class QueryEngine(SolicitudSensibleMixin, SesionMotorMixin):
 
     def __init__(
         self,
@@ -520,32 +522,15 @@ class QueryEngine(SesionMotorMixin):
         except Exception:
             return ModelSchema({})
 
-    @staticmethod
-    def _unknown_columns_message(missing, semantic_model=None):
-        listed = ", ".join(missing[:3]) + ("…" if len(missing) > 3 else "")
-        where = f"el modelo «{semantic_model}»" if semantic_model else "el modelo del tablero"
-        return (
-            f"No pude consultar este dato: la consulta usaría {listed}, que no existe en {where}, "
-            "así que no la envié a Power BI. Puede que el tablero haya cambiado; avisa al "
-            "administrador para actualizar el catálogo."
-        )
-
     def _execute_dax(self, dax, semantic_model=None, **kwargs):
-        """Ejecuta el DAX en Power BI solo si todas sus columnas 'T'[C] existen
-        en la metadata del modelo. Si no, no se envía y se devuelve un error
-        explicable (error_type="unknown_columns")."""
-        missing = unknown_references(dax, self._model_schema(semantic_model))
-        if missing:
-            self._think(
-                "Consulta bloqueada antes de Power BI",
-                f"columnas que no existen en {semantic_model}: {', '.join(missing)}",
-                "no se envía la consulta (Power BI la rechazaría)",
-            )
-            return {
-                "status": "error", "error_type": "unknown_columns",
-                "unknown_columns": missing, "semantic_model": semantic_model,
-                "error": self._unknown_columns_message(missing, semantic_model),
-            }
+        """Ejecuta el DAX en Power BI solo si pasa los guardianes (src/dax/guardian_sensibles.py): todas sus
+        columnas 'T'[C] existen en el modelo y ninguna es sensible. Si no, no se envía y se devuelve un
+        error explicable (error_type="unknown_columns" | "sensitive_columns")."""
+        blocked = revisar_dax(dax, self._model_schema(semantic_model), semantic_model)
+        if blocked:
+            self._think("Consulta bloqueada antes de Power BI", detalle_bloqueo(blocked, semantic_model),
+                        "no se envía la consulta")
+            return blocked
         return self.powerbi_provider.execute_dax(dax=dax, semantic_model=semantic_model, **kwargs)
 
     # ========================================================
@@ -656,31 +641,9 @@ class QueryEngine(SesionMotorMixin):
         }
 
     def _unknown_columns_response(self, plan, details, stage):
-        """Respuesta legible (nunca el error crudo) cuando el plan o su DAX
-        nombra columnas que no existen en el modelo."""
-        missing = details.get("unknown_columns") or []
-        semantic_model = (plan or {}).get("semantic_model")
-        temporal = any(
-            item.get("type") == "date_range" and f"{item.get('table')}[{item.get('column')}]" in missing
-            for item in (plan or {}).get("filters") or []
-        )
-        explanation = self._unknown_columns_message(missing, semantic_model)
-        if temporal:
-            explanation = (
-                "Identifiqué la métrica, pero no encontré en su modelo una fecha con la que aplicar "
-                "ese período (" + ", ".join(missing) + " no existe en «" + str(semantic_model)
-                + "»), así que no consulté Power BI. Prueba sin período o con otro indicador."
-            )
-        return {
-            "status": "unsupported_filter", "route": "powerbi", "stage": stage,
-            "query_plan": plan, "details": {
-                "status": "unsupported_filter",
-                "reason": "date_dimension_not_found_in_report" if temporal
-                else "requested_dimension_not_found_in_report",
-                "explanation": explanation, "unknown_columns": missing,
-            },
-            "answer": explanation,
-        }
+        """Respuesta legible (nunca el error crudo) cuando el plan o su DAX nombra columnas que no
+        existen en el modelo o que el asistente no entrega (credenciales, datos personales)."""
+        return respuesta_bloqueo(plan, details, stage)
 
     # ========================================================
     # NORMALIZACIÓN
@@ -2011,7 +1974,7 @@ class QueryEngine(SesionMotorMixin):
         )
         if dax_result.get("status") != "generated":
             self._trace_dax("Consulta a Power BI", dax_result)
-            if dax_result.get("reason") == "unknown_columns":
+            if bloqueo(dax_result):
                 return self._unknown_columns_response(plan, dax_result, "query_plan_dax")
             return {
                 "status": "dax_not_generated",
@@ -2026,7 +1989,7 @@ class QueryEngine(SesionMotorMixin):
             semantic_model=plan.get("semantic_model"),
         )
         self._trace_dax("Consulta a Power BI", dax_result, powerbi_result)
-        if powerbi_result.get("error_type") == "unknown_columns":
+        if bloqueo(powerbi_result):
             return self._unknown_columns_response(plan, powerbi_result, "query_plan_powerbi")
         if powerbi_result.get("status") != "success":
             return {
@@ -4187,9 +4150,7 @@ class QueryEngine(SesionMotorMixin):
 
     def _composite_failure(self, stage, plan, dax_result=None, powerbi_result=None):
         for details in (dax_result, powerbi_result):
-            if isinstance(details, dict) and (
-                details.get("reason") == "unknown_columns" or details.get("error_type") == "unknown_columns"
-            ):
+            if bloqueo(details):
                 return self._unknown_columns_response(plan, details, stage)
         if dax_result is not None and dax_result.get("status") != "generated":
             return {
@@ -6642,7 +6603,8 @@ class QueryEngine(SesionMotorMixin):
             # memoria ni seguimiento. El mensaje aplazado no corre peligro: el
             # portero nunca actúa con una contrapregunta pendiente (ver
             # _portero_turn), y solo entonces hay mensaje aplazado que proteger.
-            conversational = self._portero_turn(message, text, root)
+            # Credenciales y datos personales: negativa fija antes de todo (specs/017).
+            conversational = self._turno_fijo(message, text, root)
             if conversational is not None:
                 return conversational
             self._turn_interpretation = None
