@@ -6599,11 +6599,11 @@ class QueryEngine(SolicitudSensibleMixin, SesionMotorMixin):
             normalized = None  # la normalización nunca tumba el turno
         text = normalized.text if normalized is not None and normalized.text else message
         if top_level:
-            # Portero: charla, identidad o capacidades se responden sin tocar
-            # memoria ni seguimiento. El mensaje aplazado no corre peligro: el
-            # portero nunca actúa con una contrapregunta pendiente (ver
-            # _portero_turn), y solo entonces hay mensaje aplazado que proteger.
-            # Credenciales y datos personales: negativa fija antes de todo (specs/017).
+            # Portero: charla, identidad, capacidades y límites se responden sin
+            # tocar memoria ni seguimiento. Con una contrapregunta pendiente solo
+            # atiende lo inequívoco y vuelve aquí antes de borrar el mensaje
+            # aplazado (ver src.chatbot.portero_enganche). Credenciales y datos
+            # personales: negativa fija antes de todo (specs/017).
             conversational = self._turno_fijo(message, text, root)
             if conversational is not None:
                 return conversational
@@ -6651,40 +6651,11 @@ class QueryEngine(SolicitudSensibleMixin, SesionMotorMixin):
         return self._portero_recursos
 
     def _portero_turn(self, message, text, root):
-        """Respuesta fija del portero conversacional, o None (flujo normal).
-        No corre con una contrapregunta o un plan pendientes; cualquier fallo
-        deja el turno en el flujo normal."""
-        state = getattr(getattr(self, "conversation_manager", None), "state", None)
-        if (
-            getattr(self, "_pending_query_plan", None) is not None
-            or getattr(self, "_pending_dashboard_clarification", None) is not None
-            or getattr(self, "_pending_master_metric", None) is not None
-            or bool(getattr(state, "awaiting_clarification", False))
-            or getattr(self, "_applying_deferred", None)
-        ):
-            return None
-        try:
-            from src.chatbot import portero
+        """Respuesta fija del portero (charla, límites del asistente, fuera de
+        alcance) o None (flujo normal). Ver ``src.chatbot.portero_enganche``."""
+        from src.chatbot import portero_enganche
 
-            vocabulary, similarity, datos, documentacion = self._portero_resources(root)
-            # Charla sobre el normalizado; alcance sobre el original (arepas → áreas).
-            found = portero.clasificar(text, vocabulary, similarity, original=message)
-            if found is None:
-                return None
-            titulo, lineas, result, rechazo = portero.turno(
-                found, portero.responder(found, datos, documentacion), message)
-            result = self._traced("question", message, lambda: (self._think(titulo, *lineas), result)[1])
-            if rechazo:  # como la ruta out_of_scope del flujo normal: otro tema corta el seguimiento
-                self._turn_interpretation = self._deferred_context_message = None
-                self._remember_success(result)
-                self._record_turn(text, result, via="texto")
-            return result
-        except Exception as exc:
-            # Solo tipo y mensaje de la excepción: nunca el texto del usuario.
-            logging.getLogger(__name__).warning(
-                "Portero desactivado en este turno (%s: %s); sigue el flujo normal",
-                type(exc).__name__, exc, exc_info=False)
-            return None  # el portero nunca tumba el turno
+        return portero_enganche.atender(self, message, text, root)
 
     def _discard_stale_dashboard_clarification(self, message):
         """«¿A qué tablero te refieres?» pendiente y llega una pregunta nueva

@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from backend.app.services import capacidades as info
 from backend.app.services.almacen import ahora_iso
+from backend.app.services.documentacion import raiz_documentos
 
 LOG = logging.getLogger(__name__)
 REVISION_HUERFANOS_S = 60.0
@@ -125,7 +126,8 @@ class Trabajador:
                 "diagnostico", dict(info.diagnostico_servidor(self.piscina, self.almacen.estado_cola()),
                                     actualizado=ahora_iso()), ttl * 2)
             if self._capacidades is None:
-                self._capacidades = info.capacidades(self.piscina.principal, self.raiz_datos, self.ejemplos_fijos)
+                self._capacidades = info.capacidades(self.piscina.principal, self.raiz_datos, self.ejemplos_fijos,
+                                                     raiz_documentos(self.ajustes))
             self.almacen.publicar_motor("capacidades", self._capacidades, 24 * 3600)
         except Exception:
             LOG.exception("No se pudo publicar el estado del trabajador")

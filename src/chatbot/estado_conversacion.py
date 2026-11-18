@@ -88,8 +88,10 @@ class EstadoConversacion:
     def cerrar_turno(self, resultado):
         """Lo que hacía `reset_if_finished` de app.py: tras una respuesta final se
         olvidan las contrapreguntas y el estado del analizador de intención; la
-        memoria y el seguimiento se conservan."""
-        if isinstance(resultado, dict) and resultado.get("status") == "needs_clarification":
+        memoria y el seguimiento se conservan. No olvida nada si la respuesta es otra
+        contrapregunta o si el portero la marcó (``conserva_contrapregunta``, spec 015)."""
+        if isinstance(resultado, dict) and (resultado.get("status") == "needs_clarification"
+                                            or resultado.get("conserva_contrapregunta")):
             return
         self.olvidar_contrapreguntas()
         self.intencion.clear()

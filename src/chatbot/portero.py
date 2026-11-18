@@ -19,6 +19,11 @@ tests/).
 Segunda entrega (specs/002-portero-alcance): si no es charla, ``clasificar``
 prueba ``portero_alcance`` (mensajes fuera de alcance: vaga, cálculo, noticias,
 clínico, otra institución, sin sentido…) sobre el mensaje ORIGINAL.
+
+Tercera entrega (specs/015-portero-limites): entre las reglas de charla y la
+similitud, ``portero_limites`` niega de forma explícita lo que el asistente no
+hace (datos personales, credenciales, acciones, predicciones…); la charla une
+hasta cuatro frases (``charla_frases``); con ``pendiente`` solo lo inequívoco.
 """
 
 from __future__ import annotations
@@ -29,6 +34,9 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+
+from src.chatbot.charla_frases import FRASES_EXTRA, MAX_FRASES, VOCATIVOS
+from src.chatbot.portero_catalogo import catalogo_tableros
 
 MAX_PALABRAS = 8
 MIN_PALABRAS_SIMILITUD = 3
@@ -91,16 +99,8 @@ _PALABRAS_CONVERSACIONALES = frozenset(
     | {"hoy", "bien", "ayuda", "gracias", "hola", "buenas"}
 )
 
-# Frases añadidas tras la revisión adversarial (charla colombiana frecuente).
-_FRASES_EXTRA = {
-    "saludo": ["buenos dias a todos", "hola a todos", "buenas tardes a todos",
-               "quiubo parce", "q hubo", "que hubo"],
-    "agradecimiento": ["gracias parce"],
-    "despedida": ["hasta manana"],
-    "identidad": ["cual es tu nombre"],
-    "capacidades": ["necesito ayuda", "que opciones hay"],
-}
-for _sub, _lista in _FRASES_EXTRA.items():
+# Frases añadidas después (revisión adversarial y evaluación por perfiles).
+for _sub, _lista in FRASES_EXTRA.items():
     _FRASES[_sub] = _FRASES[_sub] + _lista
 
 # «¿qué más?» a solas, tras una respuesta, pide más datos: solo es saludo
@@ -134,6 +134,7 @@ class Clasificacion:
     confianza: float
     motivo: str
     detalle: str = ""  # por qué (marcador o similitud); solo en fuera de alcance
+    otros: tuple = ()  # límites (spec 015): otras categorías que toca el mensaje
 
 
 def normalizar(texto: str) -> str:
@@ -204,7 +205,7 @@ def _casa(tokens: list[str], frase: list[str]) -> bool:
     if len(tokens) != len(frase):
         return False
     total = 0
-    for a, b in zip(tokens, frase):
+    for a, b in zip(tokens, frase, strict=False):
         e = _ediciones(a, b)
         if e is None:
             return False
@@ -231,7 +232,7 @@ def _ediciones_frase(tokens: list[str], frase: list[str]) -> int | None:
     if len(tokens) != len(frase):
         return None
     total = 0
-    for a, b in zip(tokens, frase):
+    for a, b in zip(tokens, frase, strict=False):
         e = _ediciones(a, b)
         if e is None:
             return None
@@ -251,41 +252,103 @@ def _frase_regla(tokens: list[str]) -> tuple[str, str, int] | None:
     return mejor
 
 
-def _por_reglas(tokens: list[str]) -> tuple[str, int] | None:
-    """(subtipo, ediciones) si el mensaje es ENTERO una frase de regla o la unión
-    de dos («hola buenas tardes», «gracias, chao»), con a lo sumo una edición."""
+def _particiones(tokens: list[str], maximo: int):
+    """Formas de partir tokens en 1..maximo frases de regla: listas de
+    (frase, subtipo, ediciones)."""
+    if not tokens:
+        yield []
+        return
+    if maximo <= 0:
+        return
+    for i in range(1, min(len(tokens), 6) + 1):
+        cabeza = _frase_regla(tokens[:i])
+        if cabeza is not None:
+            for resto in _particiones(tokens[i:], maximo - 1):
+                yield [cabeza, *resto]
+
+
+def _union_valida(partes: list) -> bool:
+    """«¿qué más?» solo cuenta junto a otra frase de saludo o estado."""
+    return all(
+        frase not in _SOLO_COMBINADAS
+        or any(sub in _COMPANERAS_SOLO_COMBINADAS for j, (_, sub, _e) in enumerate(partes) if j != i)
+        for i, (frase, _sub, _e) in enumerate(partes))
+
+
+def _union_larga_valida(partes: list, subtipos: list) -> bool:
+    """Tres o más frases: sin repetir ninguna y con un agradecimiento o una
+    despedida («hola hola hola hola hola» no es charla)."""
+    frases = [frase for frase, _, _e in partes]
+    return len(set(frases)) == len(frases) and bool(_CHARLA_CON_PENDIENTE & set(subtipos))
+
+
+def _por_reglas(tokens: list[str]) -> tuple[str, int, str] | None:
+    """(subtipo, ediciones, detalle) si el mensaje es ENTERO una frase de regla
+    o la unión de varias («gracias, chao», «Dios le pague, muy amable, feliz
+    tarde»). Dos frases admiten una edición; tres o más, ninguna."""
     sola = _frase_regla(tokens)
     if sola is not None and sola[0] not in _SOLO_COMBINADAS:
-        return sola[1], sola[2]
+        return sola[1], sola[2], ""
     mejor = None
-    for i in range(1, len(tokens)):
-        a, b = _frase_regla(tokens[:i]), _frase_regla(tokens[i:])
-        if a is None or b is None or a[2] + b[2] > 1:
+    for partes in _particiones(tokens, MAX_FRASES):
+        ediciones = sum(e for _, _, e in partes)
+        if len(partes) < 2 or ediciones > (1 if len(partes) == 2 else 0) or not _union_valida(partes):
             continue
-        if (a[0] in _SOLO_COMBINADAS and b[1] not in _COMPANERAS_SOLO_COMBINADAS) or (
-                b[0] in _SOLO_COMBINADAS and a[1] not in _COMPANERAS_SOLO_COMBINADAS):
+        subtipos = [sub for _, sub, _e in partes]
+        if len(partes) > 2 and not _union_larga_valida(partes, subtipos):
             continue
-        sub = min((a[1], b[1]), key=_PRIORIDAD.index)
-        candidato = (sub, a[2] + b[2])
-        if mejor is None or candidato[1] < mejor[1]:
-            mejor = candidato
-    return mejor
+        if mejor is None or (ediciones, len(partes)) < (mejor[1], mejor[3]):
+            sub = min(subtipos, key=_PRIORIDAD.index)
+            detalle = "con_agradecimiento" if sub == "despedida" and "agradecimiento" in subtipos else ""
+            mejor = (sub, ediciones, detalle, len(partes))
+    return mejor[:3] if mejor else None
 
 
-def clasificar(texto: str, vocabulario_dominio: frozenset[str] = frozenset(),
-               similitud: "SimilitudPortero | None" = None,
-               original: str | None = None) -> Clasificacion | None:
-    """Charla/identidad/capacidades (primera entrega) o, si no lo es, fuera de
-    alcance (segunda entrega, ``portero_alcance``); None = flujo normal.
+def clasificar(texto: str, vocabulario_dominio: frozenset = frozenset(),
+               similitud: SimilitudPortero | None = None,
+               original: str | None = None, pendiente: bool = False) -> Clasificacion | None:
+    """Charla por reglas, límites (spec 015), charla por similitud y fuera de
+    alcance (spec 002), en ese orden; None = flujo normal.
 
     ``texto`` es el mensaje normalizado por el motor; ``original`` el que
-    escribió el usuario (el alcance lo usa: la normalización puede inventar
-    palabras del catálogo, «arepas» → «áreas»). Sin ``original``, ``texto``.
+    escribió el usuario (límites y alcance lo usan: la normalización puede
+    inventar palabras del catálogo, «arepas» → «áreas»). Sin ``original``,
+    ``texto``. Con ``pendiente`` (hay una contrapregunta sin responder) solo
+    actúa lo inequívoco: los límites y la charla larga de agradecimiento o
+    despedida; «gracias», «ninguna» o un chiste siguen el flujo normal.
     """
-    c = _clasificar_charla(texto, vocabulario_dominio, similitud)
-    if c is not None:
+    crudo = original if original is not None else texto
+    c = _clasificar_charla(texto, vocabulario_dominio, None)
+    if pendiente and c is not None and not _charla_inequivoca(c, texto):
+        c = None
+    c = c or _clasificar_limite(crudo, vocabulario_dominio)
+    if c is not None or pendiente:
         return c
-    return _clasificar_alcance(texto, vocabulario_dominio, similitud, original)
+    if similitud is not None:
+        c = _clasificar_charla(texto, vocabulario_dominio, similitud)
+    return c or _clasificar_alcance(texto, vocabulario_dominio, similitud, original)
+
+
+_CHARLA_CON_PENDIENTE = frozenset({"agradecimiento", "despedida"})
+
+
+def _charla_inequivoca(c: Clasificacion, texto: str) -> bool:
+    """Con una contrapregunta pendiente, «gracias» puede ser «ninguna, gracias»:
+    solo se atiende la charla larga y sin erratas que no puede ser una respuesta."""
+    return (c.subtipo in _CHARLA_CON_PENDIENTE and c.confianza == 1.0
+            and len(normalizar(texto).split()) >= 4)
+
+
+def _clasificar_limite(original: str, vocabulario_dominio) -> Clasificacion | None:
+    """Límite del asistente (spec 015) o None. La identidad sale como charla."""
+    from src.chatbot import portero_limites
+
+    lim = portero_limites.detectar(original, vocabulario_dominio)
+    if lim is None:
+        return None
+    if lim.subtipo == "identidad":
+        return Clasificacion("identidad", "identidad", 1.0, "regla", "origen" if lim.origen else "")
+    return Clasificacion(portero_limites.TIPO, lim.subtipo, 1.0, "regla", lim.detalle, lim.otros)
 
 
 def _clasificar_alcance(texto, vocabulario_dominio, similitud, original):
@@ -307,7 +370,7 @@ def _clasificar_alcance(texto, vocabulario_dominio, similitud, original):
 
 
 def _clasificar_charla(texto: str, vocabulario_dominio: frozenset[str] = frozenset(),
-                       similitud: "SimilitudPortero | None" = None) -> Clasificacion | None:
+                       similitud: SimilitudPortero | None = None) -> Clasificacion | None:
     """Clasifica charla/identidad/capacidades o devuelve None.
 
     Orden: tope de longitud, guarda de número, lista de bloqueo, reglas (frase
@@ -318,7 +381,7 @@ def _clasificar_charla(texto: str, vocabulario_dominio: frozenset[str] = frozens
     tokens = _tokens_charla(texto)
     if tokens is None:
         return None
-    regla = _por_reglas(tokens)
+    regla = _por_reglas(tokens) or _regla_sin_vocativos(tokens)
     if regla is not None:
         return _clasificacion_regla(regla, texto, vocabulario_dominio)
     if bloqueado_por_guardas(texto, vocabulario_dominio):
@@ -338,12 +401,22 @@ def _tokens_charla(texto: str) -> list[str] | None:
     return tokens if tokens and not _en_lista_bloqueo(tokens) else None
 
 
+def _regla_sin_vocativos(tokens: list[str]):
+    """Segunda oportunidad sin tratamientos («gracias doctora», «ome, chao»):
+    solo si lo que queda es charla ENTERA y sin erratas."""
+    resto = [t for t in tokens if t not in VOCATIVOS]
+    if not resto or len(resto) == len(tokens) or _en_lista_bloqueo(resto):
+        return None
+    regla = _por_reglas(resto)
+    return regla if regla is not None and regla[1] == 0 else None
+
+
 def _clasificacion_regla(regla, texto, vocabulario_dominio) -> Clasificacion | None:
     """Frase de regla sin ediciones: sin guardas; con una edición: con guardas."""
-    sub, ediciones = regla
+    sub, ediciones, detalle = regla
     if ediciones and bloqueado_por_guardas(texto, vocabulario_dominio):
         return None
-    return Clasificacion(_TIPO_POR_SUBTIPO[sub], sub, 1.0 if ediciones == 0 else 0.9, "regla")
+    return Clasificacion(_TIPO_POR_SUBTIPO[sub], sub, 1.0 if ediciones == 0 else 0.9, "regla", detalle)
 
 
 def _por_similitud(frase: str, similitud) -> Clasificacion | None:
@@ -556,7 +629,7 @@ class SimilitudPortero:
             dom = self._dominio @ v
             if excluir_igual:
                 dom = self._np.array(
-                    [d for d, t in zip(dom, self._textos_dominio) if t != norm])
+                    [d for d, t in zip(dom, self._textos_dominio, strict=False) if t != norm])
             if not dom.size:
                 return None
             sim_dom = float(dom.max())
@@ -584,110 +657,6 @@ def referencias_dominio_defecto() -> list[str]:
     except Exception as exc:
         logging.getLogger(__name__).warning("referencias del portero no disponibles: %s", exc)
         return list(_DOMINIO_BASE)
-
-
-# Palabras que no distinguen un tablero de otro al deduplicar nombres.
-_VACIAS_NOMBRE = frozenset({"de", "del", "la", "el", "los", "las", "tablero", "tableros"})
-# En minúscula dentro del nombre y nunca tratadas como siglas.
-_MINUSCULAS_NOMBRE = frozenset({"de", "del", "la", "el", "los", "las", "y", "e", "o", "u",
-                                "en", "por", "para", "con", "sin", "al", "a"})
-
-
-def _nombre_tablero(nombre) -> str:
-    """Nombre legible: «_» -> espacio, formato título, siglas (palabras en
-    mayúsculas de hasta 4 letras en el original: ABC, NAOS, CVC, UCI) intactas."""
-    partes = []
-    for i, palabra in enumerate(str(nombre or "").replace("_", " ").split()):
-        baja = palabra.lower()
-        if i and baja in _MINUSCULAS_NOMBRE:
-            partes.append(baja)
-        elif (palabra.isalpha() and palabra.isupper() and len(palabra) <= 4
-              and baja not in _MINUSCULAS_NOMBRE):
-            partes.append(palabra)
-        else:
-            partes.append(palabra[:1].upper() + palabra[1:].lower())
-    return " ".join(partes)
-
-
-def _clave_tablero(nombre) -> str:
-    """Clave de deduplicación: normalizada, sin palabras vacías ni plural final
-    («Gestión De Camas» = «Gestion Camas», «Remisiones» = «Remision»)."""
-    claves = []
-    for t in normalizar(str(nombre or "").replace("_", " ")).split():
-        if t in _VACIAS_NOMBRE:
-            continue
-        if len(t) > 4 and t.endswith("es"):
-            t = t[:-2]
-        elif len(t) > 3 and t.endswith("s"):
-            t = t[:-1]
-        claves.append(t)
-    return " ".join(claves)
-
-
-def _agregar(grupo: dict, nombre: str) -> None:
-    """Un nombre por clave: el más corto (y luego alfabético)."""
-    clave = _clave_tablero(nombre)
-    if not clave:
-        return
-    actual = grupo.get(clave)
-    if actual is None or (len(nombre), nombre) < (len(actual), actual):
-        grupo[clave] = nombre
-
-
-def _paginas_de_modelos(router, modelos) -> set[str]:
-    """Claves de las páginas (catálogo visual) de los modelos consultables."""
-    claves = set()
-    paginas_de = getattr(router, "pages_for_model", None)
-    if not callable(paginas_de):
-        return claves
-    for m in modelos:
-        try:
-            for ctx in paginas_de(m.get("semantic_model")) or []:
-                nombre = ctx.get("dashboard") if isinstance(ctx, dict) else ctx
-                clave = _clave_tablero(nombre)
-                if clave:
-                    claves.add(clave)
-        except Exception:
-            continue
-    return claves
-
-
-def catalogo_tableros(router) -> tuple[list[str], list[str]]:
-    """(datos, documentacion): tableros con datos y tableros solo documentados.
-
-    Nombres legibles y deduplicados; en documentación no van los que ya están en
-    datos, ni las páginas de un modelo consultable, ni los «DICCIONARIO»."""
-    try:
-        if router is None:
-            return [], []
-        modelos = [m for m in (getattr(router, "models", None) or []) if isinstance(m, dict)]
-        datos, claves = {}, set()
-        for m in modelos:
-            nombre = str(m.get("semantic_model") or "").strip()
-            if nombre:
-                _agregar(datos, _nombre_tablero(nombre))
-                claves.add(_clave_tablero(nombre))
-            clave = _clave_tablero(m.get("semantic_model_key") or "")
-            if clave:
-                claves.add(clave)
-        claves |= _paginas_de_modelos(router, modelos)
-        claves.discard("")
-        docs = {}
-        for entrada in getattr(router, "_documentation_dashboards", None) or []:
-            try:
-                nombre, grupo = entrada  # una entrada malformada se salta sola
-            except (TypeError, ValueError):
-                continue
-            nombre = str(nombre or "").strip()
-            if not nombre or nombre.upper().startswith("DICCIONARIO"):
-                continue
-            if _clave_tablero(nombre) in claves or _clave_tablero(grupo) in claves:
-                continue
-            _agregar(docs, _nombre_tablero(nombre))
-        return sorted(datos.values()), sorted(docs.values())
-    except Exception as exc:
-        logging.getLogger(__name__).warning("catalogo_tableros fallo: %s", exc)
-        return [], []
 
 
 _EJEMPLO_PREGUNTA = "«¿Cuál es el nivel de ocupación?»"
@@ -741,14 +710,31 @@ def turno(c: Clasificacion, answer: str, message: str) -> tuple[str, list[str], 
     if rechazo:
         resultado.update(status="not_found", route="out_of_scope", sources=[],
                          not_found_reason="portero_fuera_de_alcance")
-    lineas = [f"{kind} ({c.motivo}): {c.detalle}",
+    otros = f" (también: {', '.join(c.otros)})" if c.otros else ""
+    lineas = [f"{kind} ({c.motivo}): {c.detalle}{otros}",
               "respondido con un texto fijo, sin buscar en la documentación ni en Power BI "
               "ni usar el modelo de lenguaje"]
-    return _TITULOS_ALCANCE.get(c.subtipo, "Mensaje fuera de alcance"), lineas, resultado, rechazo
+    from src.chatbot import portero_limites_respuestas as limites
+
+    titulo = limites.TITULO if es_limite(c) else _TITULOS_ALCANCE.get(c.subtipo, "Mensaje fuera de alcance")
+    return titulo, lineas, resultado, rechazo
 
 
-def responder(c: Clasificacion, datos: list[str], documentacion: list[str]) -> str:
-    """Texto fijo de respuesta para una clasificación del portero."""
+def es_limite(c: Clasificacion) -> bool:
+    """¿Es una negativa del portero de límites (spec 015)?"""
+    from src.chatbot.portero_limites_respuestas import SUBTIPOS
+
+    return c.tipo == "fuera_de_alcance" and c.subtipo in SUBTIPOS
+
+
+def responder(c: Clasificacion, datos: list[str], documentacion: list[str],
+              pendiente: bool = False) -> str:
+    """Texto fijo de respuesta para una clasificación del portero. ``pendiente``
+    añade el aviso de que la contrapregunta anterior sigue en pie."""
+    from src.chatbot import portero_limites_respuestas as limites
+
+    if es_limite(c):
+        return limites.texto_respuesta(c.subtipo, c.otros, pendiente)
     if c.tipo == "fuera_de_alcance":
         from src.chatbot import portero_alcance
 
@@ -758,15 +744,28 @@ def responder(c: Clasificacion, datos: list[str], documentacion: list[str]) -> s
                                     datos, documentacion)
         return portero_alcance.texto_respuesta(c.subtipo, capacidades)
     if c.tipo == "capacidades":
-        if not datos and not documentacion:
-            return ("Puedo responder preguntas sobre los indicadores y la documentación "
-                    f"de los tableros institucionales. Ejemplo: {_EJEMPLO_PREGUNTA}")
-        partes = ["Puedo ayudarte con:"]
-        if datos:
-            partes.append(f"**Datos** (cifras de Power BI): {', '.join(datos)}")
-        if documentacion:
-            partes.append("**Documentación** (qué muestra cada tablero y cómo se calcula): "
-                          f"{', '.join(documentacion)}")
-        partes.append(f"Ejemplo: {_EJEMPLO_PREGUNTA}")
-        return "\n\n".join(partes)
-    return _TEXTOS.get(c.subtipo, _TEXTOS["saludo"])
+        return _texto_capacidades(datos, documentacion)
+    return limites.con_pendiente(_texto_charla(c, limites.IDENTIDAD_ORIGEN), pendiente)
+
+
+def _texto_capacidades(datos: list[str], documentacion: list[str]) -> str:
+    if not datos and not documentacion:
+        return ("Puedo responder preguntas sobre los indicadores y la documentación "
+                f"de los tableros institucionales. Ejemplo: {_EJEMPLO_PREGUNTA}")
+    partes = ["Puedo ayudarte con:"]
+    if datos:
+        partes.append(f"**Datos** (cifras de Power BI): {', '.join(datos)}")
+    if documentacion:
+        partes.append("**Documentación** (qué muestra cada tablero y cómo se calcula): "
+                      f"{', '.join(documentacion)}")
+    partes.append(f"Ejemplo: {_EJEMPLO_PREGUNTA}")
+    return "\n\n".join(partes)
+
+
+def _texto_charla(c: Clasificacion, origen: str) -> str:
+    texto = _TEXTOS.get(c.subtipo, _TEXTOS["saludo"])
+    if c.subtipo == "identidad" and c.detalle == "origen":
+        return f"{texto} {origen}"
+    if c.subtipo == "despedida" and c.detalle == "con_agradecimiento":
+        return f"Con gusto. {texto}"
+    return texto
