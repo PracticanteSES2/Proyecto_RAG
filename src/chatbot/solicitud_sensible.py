@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import re
 
+from src.chatbot.portero_enganche import hay_pendiente
 from src.comun.columnas_sensibles import CREDENCIAL, PERSONAL, clase_sensible
 from src.comun.texto import plegar
 
@@ -35,6 +36,10 @@ NEGATIVA = {
         "agregado equivalente, por ejemplo cuántos son o cómo se distribuyen por servicio, área o cargo."
     ),
 }
+
+# Misma clase que el portero de límites (spec 015) da a estas negativas: un solo vocabulario
+# para la traza, las pruebas y la evaluación.
+CLASE_CONVERSACION = {CREDENCIAL: "fuera_de_alcance/confidencial", PERSONAL: "fuera_de_alcance/datos_personales"}
 
 _PERSONA = r"(?:pacientes?|colaborador(?:es|as?)?|emplead[oa]s?|trabajador(?:es|as?)?|funcionari[oa]s?" \
            r"|enfermer[oa]s?|medic[oa]s?|doctor(?:es|as?)?|usuari[oa]s?|estudiantes?|hij[oa]s?|familiar(?:es)?" \
@@ -143,7 +148,7 @@ def resultado_negativa(clase: str, message: str) -> dict:
     return {
         "status": "not_found", "route": "out_of_scope", "answer": NEGATIVA[clase], "sources": [],
         "not_found_reason": "solicitud_sensible", "privacy_block": clase, "question": message,
-        "stage": f"privacidad/{clase}",
+        "stage": f"privacidad/{clase}", "conversation_kind": CLASE_CONVERSACION[clase],
     }
 
 
@@ -155,17 +160,26 @@ class SolicitudSensibleMixin:
         return self._solicitud_sensible_turn(message, text) or self._portero_turn(message, text, root)
 
     def _solicitud_sensible_turn(self, message, text):
-        """Resultado de la negativa, o None si el mensaje no pide nada sensible (flujo normal)."""
+        """Resultado de la negativa, o None si el mensaje no pide nada sensible (flujo normal).
+
+        Con una contrapregunta pendiente, como el portero (spec 015, FR-4): la negativa no toca el
+        estado del motor y lleva ``conserva_contrapregunta`` para que la sesión no la olvide."""
         clase = clasificar_solicitud(message) or clasificar_solicitud(text)
         if clase is None:
             return None
         result = resultado_negativa(clase, message)
         try:
+            pendiente = hay_pendiente(self)
             lineas = (f"la pregunta pide {'credenciales de acceso' if clase == CREDENCIAL else 'datos personales'}",
                       "respondido con un texto fijo, sin buscar en la documentación ni en Power BI ni usar el "
                       "modelo de lenguaje")
+            if pendiente:
+                result["conserva_contrapregunta"] = True
+                lineas = (*lineas, "la contrapregunta pendiente se conserva")
             result = self._traced(
                 "question", message, lambda: (self._think("Solicitud de datos sensibles", *lineas), result)[1])
+            if pendiente:
+                return result
             self._turn_interpretation = self._deferred_context_message = None
             self._remember_success(result)
             self._record_turn(text, result, via="texto")
