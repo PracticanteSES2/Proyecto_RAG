@@ -90,6 +90,11 @@ Diseño y decisiones: [`specs/006-api-backend/plan.md`](../specs/006-api-backend
 | `DIAGNOSTICO_HABILITADO` | `true` | `GET /diagnostico/servidor` |
 | `CAPACIDADES_EJEMPLOS` | — | JSON con ejemplos fijos para el estado vacío del chat |
 | `BACKEND_LOG_NIVEL` | `INFO` | Nivel de log |
+| `PROCEDENCIA_VERIFICAR` | `1` | Verificación automática de «¿De dónde sale este dato?» (`0` la apaga: sin insignia «Comprobado en el tablero» ni consulta extra) |
+| `PROCEDENCIA_VERIFICAR_TIMEOUT_S` | `5` | Tiempo límite de la única consulta DAX extra (escalar, solo lectura) de la verificación; si vence, la respuesta sale con `no_verificada` |
+| `PROCEDENCIA_VERIFICAR_CACHE_S` | `900` | Vida de una comprobación ya hecha (por proveedor, modelo, DAX y día): repetir la pregunta no vuelve a consultar; `0` la apaga. Los fallos no se guardan |
+| `VISUAL_METRICS_PATH` | `data/rag/visual_metrics_catalog.json` | Ruta alterna del catálogo de visuales que lee la procedencia (`src/catalogo/visuales.py`) |
+| `LIENZO_PAGINAS_PATH` | `data/catalog/lienzo_paginas.json` | Ruta alterna del lienzo real de las páginas (lo genera `python -m tools.sync_lienzo_paginas`; se relee solo al cambiar) |
 
 Las del motor (MedGemma/Ollama, Power BI, `MEDGEMMA_*`, `LLM_GATE_BACKEND`…) siguen siendo las de siempre.
 

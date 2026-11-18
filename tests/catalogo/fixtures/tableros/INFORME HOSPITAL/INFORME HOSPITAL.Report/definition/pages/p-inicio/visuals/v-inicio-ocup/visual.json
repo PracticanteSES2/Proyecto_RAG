@@ -1,0 +1,13 @@
+{
+  "name": "v-inicio-ocup",
+  "position": {
+    "x": 900,
+    "y": 100,
+    "z": 0,
+    "width": 300,
+    "height": 150
+  },
+  "visual": {
+    "visualType": "card"
+  }
+}

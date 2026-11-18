@@ -11,9 +11,9 @@ import re
 
 from src.comun.columnas_sensibles import es_nominal, sin_sensibles
 from src.semantic.resolucion.texto import (
+    GENERIC_PAGE_WORDS,
     _unique_strings,
     canonical_tokens,
-    GENERIC_PAGE_WORDS,
     normalize_text,
 )
 
@@ -226,13 +226,9 @@ class FiltrosTableroMixin:
         """Orden de preferencia de un visual como «la cifra del tablero»:
         tarjeta antes que gráfico, visible antes que oculto, página principal
         antes que las demás."""
-        kind = normalize_text((visual or {}).get("visual_type") or appearance.get("visual_type")).replace(" ", "")
-        page = normalize_text(appearance.get("page_display_name") or (visual or {}).get("page_display_name"))
-        return (
-            self._CANONICAL_VISUAL_RANK.get(kind, 3),
-            1 if (visual or {}).get("is_hidden") else 0,
-            0 if self._PRINCIPAL_PAGE_RE.search(page) else 1,
-        )
+        visual = visual or {}
+        return orden_de_visual(visual.get("visual_type") or appearance.get("visual_type"), visual.get("is_hidden"),
+                               appearance.get("page_display_name") or visual.get("page_display_name"))
 
     def _choose_board_filters(self, metric):
         """(cláusulas, aparición) de los filtros del tablero que corresponden a
@@ -482,3 +478,15 @@ class FiltrosTableroMixin:
         if text and text not in (plan.get("notes") or []):
             plan["notes"] = [*(plan.get("notes") or []), text]
         return plan
+
+
+def orden_de_visual(tipo, oculto, pagina) -> tuple:
+    """Orden de preferencia de un visual como «la cifra del tablero» (menor = mejor): tarjeta antes que
+    gráfico, visible antes que oculto, página principal antes que las demás. Lo comparten el planificador
+    (`_visual_rank`) y la procedencia del dato (`src/chatbot/procedencia_origen.py`)."""
+    kind = normalize_text(tipo).replace(" ", "")
+    return (
+        FiltrosTableroMixin._CANONICAL_VISUAL_RANK.get(kind, 3),
+        1 if oculto else 0,
+        0 if FiltrosTableroMixin._PRINCIPAL_PAGE_RE.search(normalize_text(pagina)) else 1,
+    )

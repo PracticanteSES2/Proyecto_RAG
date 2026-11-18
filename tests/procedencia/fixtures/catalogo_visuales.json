@@ -1,0 +1,510 @@
+{
+ "schema_version": "2",
+ "semantic_models": [
+  "MODELO HOSPITAL"
+ ],
+ "reports": [
+  {
+   "semantic_model": "MODELO HOSPITAL",
+   "report": "INFORME HOSPITAL",
+   "report_definition_dir": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition",
+   "report_filters": [],
+   "pages": [
+    {
+     "page_name": "p-inicio",
+     "page_display_name": "INICIO",
+     "filters": [],
+     "visuals": [
+      {
+       "page_name": "p-inicio",
+       "page_display_name": "INICIO",
+       "visual_id": "v-inicio-ocup",
+       "visual_type": "card",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 900,
+        "y": 100,
+        "z": 0,
+        "width": 300,
+        "height": 150,
+        "tabOrder": 0
+       },
+       "fields": [
+        {
+         "role": "Values",
+         "query_ref": "Medidas.%OCUPACION",
+         "native_query_ref": "% OCUPACIÓN",
+         "display_name": "% OCUPACIÓN",
+         "kind": "measure",
+         "table": "Medidas",
+         "measure": "%OCUPACION",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-inicio\\visuals\\v-inicio-ocup\\visual.json"
+      },
+      {
+       "page_name": "p-inicio",
+       "page_display_name": "INICIO",
+       "visual_id": "s-inicio-sede",
+       "visual_type": "slicer",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 200,
+        "height": 60,
+        "tabOrder": 0
+       },
+       "fields": [
+        {
+         "role": "Category",
+         "query_ref": "SEDES.SEDE",
+         "native_query_ref": "SEDE",
+         "display_name": "SEDE",
+         "kind": "column",
+         "table": "SEDES",
+         "column": "SEDE",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-inicio\\visuals\\s-inicio-sede\\visual.json"
+      },
+      {
+       "page_name": "p-inicio",
+       "page_display_name": "INICIO",
+       "visual_id": "v-inicio-linea",
+       "visual_type": "lineChart",
+       "visual_title": "OCUPACIÓN POR DÍA",
+       "is_hidden": false,
+       "position": {
+        "x": 0,
+        "y": 300,
+        "z": 0,
+        "width": 1200,
+        "height": 400,
+        "tabOrder": 0
+       },
+       "fields": [
+        {
+         "role": "Category",
+         "query_ref": "Calendario.Fecha",
+         "native_query_ref": "FECHA",
+         "display_name": "FECHA",
+         "kind": "column",
+         "table": "Calendario",
+         "column": "Fecha",
+         "model_valid": true
+        },
+        {
+         "role": "Values",
+         "query_ref": "Medidas.%OCUPACION",
+         "native_query_ref": "% OCUPACIÓN",
+         "display_name": "% OCUPACIÓN",
+         "kind": "measure",
+         "table": "Medidas",
+         "measure": "%OCUPACION",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-inicio\\visuals\\v-inicio-linea\\visual.json"
+      }
+     ]
+    },
+    {
+     "page_name": "p-camas",
+     "page_display_name": "GESTIÓN CAMAS",
+     "filters": [
+      {
+       "scope": "page",
+       "name": "f1",
+       "condition": {
+        "op": "not",
+        "arg": {
+         "op": "in",
+         "values": [
+          "BLOQUEAR",
+          "ATENCION DOMICILIARIA"
+         ]
+        }
+       },
+       "type": "Categorical",
+       "field": {
+        "kind": "column",
+        "table": "CAMAS",
+        "column": "HSUNOMBRE",
+        "model_valid": true
+       },
+       "values": [
+        "BLOQUEAR",
+        "ATENCION DOMICILIARIA"
+       ],
+       "has_condition": true
+      }
+     ],
+     "visuals": [
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "d-fondo",
+       "visual_type": "shape",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 1280,
+        "height": 720,
+        "tabOrder": 0
+       },
+       "fields": [],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\d-fondo\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "s-servicio",
+       "visual_type": "slicer",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 20,
+        "y": 20,
+        "z": 10,
+        "width": 220,
+        "height": 60,
+        "tabOrder": 10
+       },
+       "fields": [
+        {
+         "role": "Category",
+         "query_ref": "CAMAS.HSUNOMBRE",
+         "native_query_ref": "SERVICIO",
+         "display_name": "SERVICIO",
+         "kind": "column",
+         "table": "CAMAS",
+         "column": "HSUNOMBRE",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\s-servicio\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "s-fecha",
+       "visual_type": "slicer",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 260,
+        "y": 20,
+        "z": 11,
+        "width": 220,
+        "height": 60,
+        "tabOrder": 11
+       },
+       "fields": [
+        {
+         "role": "Category",
+         "query_ref": "Calendario.Fecha",
+         "native_query_ref": "FECHA",
+         "display_name": "FECHA",
+         "kind": "column",
+         "table": "Calendario",
+         "column": "Fecha",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\s-fecha\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "v-camas-ocup",
+       "visual_type": "card",
+       "visual_title": "OCUPACIÓN",
+       "is_hidden": false,
+       "position": {
+        "x": 980,
+        "y": 40,
+        "z": 20,
+        "width": 280,
+        "height": 140,
+        "tabOrder": 20
+       },
+       "fields": [
+        {
+         "role": "Values",
+         "query_ref": "Medidas.%OCUPACION",
+         "native_query_ref": "% OCUPACIÓN",
+         "display_name": "% OCUPACIÓN",
+         "kind": "measure",
+         "table": "Medidas",
+         "measure": "%OCUPACION",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\v-camas-ocup\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "v-camas-barras",
+       "visual_type": "clusteredBarChart",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 20,
+        "y": 200,
+        "z": 21,
+        "width": 800,
+        "height": 500,
+        "tabOrder": 21
+       },
+       "fields": [
+        {
+         "role": "Category",
+         "query_ref": "CAMAS.HSUNOMBRE",
+         "native_query_ref": "SERVICIO",
+         "display_name": "SERVICIO",
+         "kind": "column",
+         "table": "CAMAS",
+         "column": "HSUNOMBRE",
+         "model_valid": true
+        },
+        {
+         "role": "Values",
+         "query_ref": "Medidas.%OCUPACION",
+         "native_query_ref": "% OCUPACIÓN",
+         "display_name": "% OCUPACIÓN",
+         "kind": "measure",
+         "table": "Medidas",
+         "measure": "%OCUPACION",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\v-camas-barras\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "v-camas-tabla",
+       "visual_type": "tableEx",
+       "visual_title": "DETALLE DE CAMAS",
+       "is_hidden": false,
+       "position": {
+        "x": 840,
+        "y": 220,
+        "z": 22,
+        "width": 420,
+        "height": 480,
+        "tabOrder": 22
+       },
+       "fields": [
+        {
+         "role": "Category",
+         "query_ref": "CAMAS.HCACODIGO",
+         "native_query_ref": "CAMA",
+         "display_name": "CAMA",
+         "kind": "column",
+         "table": "CAMAS",
+         "column": "HCACODIGO",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\v-camas-tabla\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "b-volver",
+       "visual_type": "actionButton",
+       "visual_title": null,
+       "is_hidden": false,
+       "position": {
+        "x": 1200,
+        "y": 0,
+        "z": 30,
+        "width": 60,
+        "height": 30,
+        "tabOrder": 30
+       },
+       "fields": [],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\b-volver\\visual.json"
+      },
+      {
+       "page_name": "p-camas",
+       "page_display_name": "GESTIÓN CAMAS",
+       "visual_id": "v-oculto",
+       "visual_type": "card",
+       "visual_title": "OCULTA",
+       "is_hidden": true,
+       "position": {
+        "x": 5000,
+        "y": 5000,
+        "z": 40,
+        "width": 100,
+        "height": 100,
+        "tabOrder": 40
+       },
+       "fields": [
+        {
+         "role": "Values",
+         "query_ref": "Medidas.%OCUPACION",
+         "native_query_ref": "% OCUPACIÓN",
+         "display_name": "% OCUPACIÓN",
+         "kind": "measure",
+         "table": "Medidas",
+         "measure": "%OCUPACION",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-camas\\visuals\\v-oculto\\visual.json"
+      }
+     ]
+    },
+    {
+     "page_name": "p-doc",
+     "page_display_name": "PÁGINA DOCUMENTADA",
+     "filters": [],
+     "visuals": [
+      {
+       "page_name": "p-doc",
+       "page_display_name": "PÁGINA DOCUMENTADA",
+       "visual_id": "v-doc",
+       "visual_type": "card",
+       "visual_title": "OCUPACIÓN DOCUMENTADA",
+       "is_hidden": false,
+       "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 100,
+        "height": 100,
+        "tabOrder": 0
+       },
+       "fields": [
+        {
+         "role": "Values",
+         "query_ref": "Medidas.%OCUPACION",
+         "native_query_ref": "% OCUPACIÓN",
+         "display_name": "% OCUPACIÓN",
+         "kind": "measure",
+         "table": "Medidas",
+         "measure": "%OCUPACION",
+         "model_valid": true
+        }
+       ],
+       "metrics": [],
+       "filters": {
+        "inherited": {
+         "report": [],
+         "page": []
+        },
+        "visual": []
+       },
+       "source_file": "C:\\interno\\tableros\\INFORME HOSPITAL.Report\\definition\\pages\\p-doc\\visuals\\v-doc\\visual.json",
+       "inferred": true
+      }
+     ]
+    }
+   ],
+   "metrics": [],
+   "detail_tables": []
+  }
+ ],
+ "metrics": []
+}

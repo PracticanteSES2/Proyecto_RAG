@@ -303,6 +303,31 @@ def test_result_powerbi_success_with_filters():
     assert "Calendario/A_x00D1_O eq 2025" in _filter_of(link["url"])
 
 
+def test_result_link_opens_the_page_of_the_source_visual_not_the_resolved_page():
+    # «ocupación del hospital hoy»: se resuelve en INICIO, pero la cifra y sus filtros son de la tarjeta
+    # de otra página; el botón debe abrir esa.
+    result = {
+        "status": "success", "route": "powerbi", "semantic_model": "BRIEFING HOSPITALARIO",
+        "report": "BRIEFING HOSPITALARIO", "dashboard": "INICIO",
+        "query_plan": {"metric": {"board_filters_source": {
+            "page": "Ocupación por servicio", "visual_id": "v1", "visual_type": "card",
+            "report": "BRIEFING HOSPITALARIO"}}},
+    }
+    link = L.enlace_para_resultado(result, links=links())
+    assert link["pagina"] == "Ocupación por servicio" and link["url"].endswith("/ReportSection3c4d"), link
+    # Sin visual de origen en el plan, sigue valiendo la página resuelta.
+    sin_origen = {**result, "query_plan": {"metric": {}}}
+    assert L.enlace_para_resultado(sin_origen, links=links())["pagina"] == "INICIO"
+
+
+def test_result_link_accepts_the_page_chosen_by_the_caller():
+    result = {"status": "success", "route": "powerbi", "semantic_model": "BRIEFING HOSPITALARIO",
+              "report": "BRIEFING HOSPITALARIO", "dashboard": "INICIO"}
+    por_id = L.enlace_para_resultado(result, links=links(), pagina="ReportSection3c4d")
+    por_nombre = L.enlace_para_resultado(result, links=links(), pagina="OCUPACION POR SERVICIO")
+    assert por_id["url"] == por_nombre["url"] and por_id["nivel"] == "pagina", (por_id, por_nombre)
+
+
 def test_result_without_link():
     data = links()
     assert L.enlace_para_resultado({"status": "success", "route": "powerbi",

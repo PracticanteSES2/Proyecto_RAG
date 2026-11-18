@@ -238,11 +238,20 @@ def con_filtros(enlace: dict | None, filtros) -> dict | None:
 _POWERBI_STATUS = {"success", "empty_result"}
 
 
-def enlace_para_resultado(result: dict | None, links: dict | None = None) -> dict | None:
+def _pagina_de_origen(plan: dict):
+    """Página del visual del que sale la cifra (la tarjeta de GESTIÓN CAMAS aunque la pregunta se haya
+    resuelto en INICIO): es donde el usuario la puede comprobar."""
+    fuente = (plan.get("metric") or {}).get("board_filters_source")
+    return fuente.get("page") if isinstance(fuente, dict) else None
+
+
+def enlace_para_resultado(result: dict | None, links: dict | None = None, pagina=None) -> dict | None:
     """Enlace para una respuesta del motor, o None si no cita un tablero.
 
-    - Ruta «powerbi» (éxito o sin datos): modelo semántico, informe y página
-      (`dashboard`) del resultado, con los filtros simples en la URL.
+    - Ruta «powerbi» (éxito o sin datos): modelo semántico, informe y página del resultado, con los
+      filtros simples en la URL. La página es `pagina` si se da (la del visual de origen, id o nombre:
+      `src.chatbot.procedencia`); si no, la del visual cuyos filtros se aplicaron
+      (`board_filters_source`) y, a falta de ella, `dashboard`.
     - Ruta «rag»: la página detectada en la pregunta (`dashboard`) con el
       modelo de las fuentes que la citan; si no hay página detectada, solo
       cuando todas las fuentes vienen de un mismo modelo.
@@ -255,7 +264,7 @@ def enlace_para_resultado(result: dict | None, links: dict | None = None) -> dic
         enlace = enlace_para(
             result.get("semantic_model") or plan.get("semantic_model"),
             result.get("report") or plan.get("report"),
-            result.get("dashboard") or plan.get("dashboard"),
+            pagina or _pagina_de_origen(plan) or result.get("dashboard") or plan.get("dashboard"),
             links=links,
         )
         return con_filtros(enlace, result.get("filters") or plan.get("filters"))

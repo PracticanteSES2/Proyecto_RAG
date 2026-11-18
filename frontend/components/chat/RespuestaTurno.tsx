@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { EnlacePowerBI, Fuente } from "@/lib/api/tipos";
 import type { MensajeAsistente } from "@/lib/chat/reductor";
 import { IconoDocumento, IconoExterno, IconoTablero } from "@/components/ui/Iconos";
+import { PanelProcedencia } from "@/components/procedencia/PanelProcedencia";
 import { useRevelado } from "@/hooks/useRevelado";
 import { Contrapregunta } from "./Contrapregunta";
 import { Markdown } from "./Markdown";
@@ -127,6 +128,7 @@ export function RespuestaTurno({ mensaje, contrapreguntaActiva, ocupado, alElegi
           <div className="respuesta__extras">
             <EnlacesPowerBI enlaces={final.enlaces_powerbi} />
             <Fuentes fuentes={final.fuentes} />
+            {final.procedencia && <PanelProcedencia procedencia={final.procedencia} />}
           </div>
         )}
       </div>

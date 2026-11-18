@@ -6,6 +6,8 @@
  * y documentados en specs/007-frontend-chat/contracts/api-v1.md.
  */
 
+import type { Procedencia } from "./tiposProcedencia";
+
 // ---------------------------------------------------------------- REST
 
 export interface ConversacionCreada {
@@ -169,6 +171,7 @@ export interface EventoRespuesta {
   ruta: string;
   fuentes: Fuente[];
   enlaces_powerbi: EnlacePowerBI[];
+  procedencia?: Procedencia | null;
   contrapregunta?: Contrapregunta;
   degradada: boolean;
   aviso?: string;

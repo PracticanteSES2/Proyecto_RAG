@@ -13,7 +13,8 @@
  *   «respaldo»                 → espera larga SIN eventos `espera` (frases generadas por el cliente)
  *   «error»                    → evento `error`
  *   «429»                      → POST /turnos responde 429 (lo decide la ruta, ver `debeSaturar`)
- *   cualquier otra             → respuesta de Power BI con tabla, fuentes y enlace
+ *   cualquier otra             → respuesta de Power BI con tabla, fuentes, enlace y procedencia «aproximada»
+ *   (elegir una opción de la contrapregunta → procedencia «exacta» con minimapa y segmentador a usar)
  */
 import type { EventoTurno } from "@/lib/api/tipos";
 import {
@@ -31,8 +32,18 @@ import {
   type PasoGuion,
 } from "./contenido";
 import { guionStreaming } from "./guionStreaming";
+import { procedenciaEgresos, procedenciaOcupacion } from "./procedenciaDemo";
 
 export type { EntradaGuion, PasoGuion } from "./contenido";
+
+const ENLACE_OCUPACION = {
+  titulo: "Capacidad instalada · Ocupación",
+  url: "https://app.powerbi.com/groups/me/reports/demo/ReportSection2",
+};
+const ENLACE_EGRESOS = {
+  titulo: "Egresos hospitalarios · Resumen mensual",
+  url: "https://app.powerbi.com/groups/me/reports/demo/ReportSection1",
+};
 
 export function debeSaturar(mensaje: string): boolean {
   return normalizar(mensaje).includes("429");
@@ -127,12 +138,8 @@ export function guionPara(entrada: EntradaGuion): PasoGuion[] {
           fuentes: [
             { titulo: "Indicadores de capacidad instalada", tablero: "Capacidad instalada", pagina: "Ocupación" },
           ],
-          enlaces_powerbi: [
-            {
-              titulo: "Capacidad instalada · Ocupación",
-              url: "https://app.powerbi.com/groups/me/reports/demo/ReportSection2",
-            },
-          ],
+          enlaces_powerbi: [ENLACE_OCUPACION],
+          procedencia: procedenciaOcupacion(ENLACE_OCUPACION),
           diagnostico: diagnosticoDe(entrada, "powerbi", pasos),
         }),
       ],
@@ -210,12 +217,8 @@ export function guionPara(entrada: EntradaGuion): PasoGuion[] {
       respuestaBase(entrada, {
         texto_markdown: TABLA_EGRESOS,
         fuentes: [{ titulo: "Egresos hospitalarios", tablero: "Egresos hospitalarios", pagina: "Resumen mensual" }],
-        enlaces_powerbi: [
-          {
-            titulo: "Egresos hospitalarios · Resumen mensual",
-            url: "https://app.powerbi.com/groups/me/reports/demo/ReportSection1",
-          },
-        ],
+        enlaces_powerbi: [ENLACE_EGRESOS],
+        procedencia: procedenciaEgresos(ENLACE_EGRESOS),
         diagnostico: diagnosticoDe(entrada, "powerbi", pasos),
       }),
     ],

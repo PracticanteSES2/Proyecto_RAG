@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import PurePath
 
 LOG = logging.getLogger(__name__)
 
@@ -137,6 +136,28 @@ def enlaces_powerbi(result: dict) -> list[dict]:
     return [{"titulo": _titulo_enlace(enlace), "url": enlace["url"]}]
 
 
+def _procedencia_validada(result: dict, motor) -> dict | None:
+    from backend.app.schemas.procedencia import Procedencia
+    from src.chatbot.procedencia import procedencia_para_resultado
+    from src.chatbot.procedencia_verificacion import consultor_de
+
+    datos = procedencia_para_resultado(result, consultar=consultor_de(motor))
+    if not datos:
+        return None
+    enlace = datos.get("enlace")
+    con_url = bool(enlace and enlace.get("url"))
+    datos["enlace"] = {"titulo": _titulo_enlace(enlace), "url": enlace["url"]} if con_url else None
+    return Procedencia.model_validate(datos).model_dump(mode="json")
+
+
+def procedencia(result: dict, motor=None) -> dict | None:
+    """«¿De dónde sale este dato?» (tablero › página › visual, filtros, pasos, minimapa y verificación), o
+    None. Su `enlace` es el mismo botón «Abrir en Power BI»: una sola fuente de verdad para la página.
+    Sale validada contra el contrato; si algo falla (también la validación), la respuesta sale sin panel.
+    `motor`: el motor del turno (su proveedor ejecuta la consulta extra de la verificación, si hace falta)."""
+    return _seguro(_procedencia_validada, result, motor)
+
+
 def contrapregunta(result: dict) -> tuple[dict | None, list[dict]]:
     """(payload `contrapregunta`, opciones pendientes para el estado) — las
     pendientes guardan el id ORIGINAL (el motor puede usar ids no texto)."""
@@ -158,47 +179,54 @@ def contrapregunta(result: dict) -> tuple[dict | None, list[dict]]:
     return {"pregunta": clarification_prompt(result), "opciones": opciones}, pendientes
 
 
-def _nombre_archivo(valor) -> str | None:
-    if not valor:
-        return None
-    return PurePath(str(valor).replace("\\", "/")).stem or None
-
-
 def _titulo_compuesto(tablero, pagina):
     return f"{tablero} › {pagina}" if tablero and pagina else tablero
 
 
 def _fuente_documental(fuente: dict) -> tuple:
     """(titulo, tablero, pagina) de un fragmento de documentación recuperado."""
+    from src.chatbot.procedencia import nombre_documento
+
     tablero = fuente.get("dashboard")
     pagina = fuente.get("page") or fuente.get("page_display_name") or fuente.get("page_name")
-    archivo = _nombre_archivo(fuente.get("source_file") or fuente.get("relative_path"))
+    archivo = nombre_documento(fuente)
     titulo = fuente.get("title") or fuente.get("section_title") or _titulo_compuesto(tablero, pagina) or archivo
     return titulo, tablero, pagina
 
 
-def _fuente_dato(result: dict) -> tuple:
-    """(titulo, tablero, pagina) del informe de Power BI que respondió."""
+def _lugar_del_dato(result: dict, origen: dict | None) -> tuple:
+    """(informe, página) donde está la cifra: los de la procedencia (la página del visual de origen) y, sin
+    ella, los del resultado. Fuente, botón, panel y detalles nombran así la MISMA página."""
+    tramos = {t["tipo"]: t["texto"] for t in (origen or {}).get("ruta") or []}
+    if tramos.get("tablero") or tramos.get("pagina"):
+        return tramos.get("tablero"), tramos.get("pagina")
     informe, pagina = result.get("report"), result.get("dashboard")
     if str(pagina or "").casefold() == str(informe or "").casefold():
         pagina = None
+    return informe, pagina
+
+
+def _fuente_dato(result: dict, origen: dict | None = None) -> tuple:
+    """(titulo, tablero, pagina) del informe de Power BI que respondió."""
+    informe, pagina = _lugar_del_dato(result, origen)
     return _titulo_compuesto(informe, pagina) or pagina, informe or pagina, pagina
 
 
-def _candidatas(result: dict) -> list[tuple]:
+def _candidatas(result: dict, origen: dict | None) -> list[tuple]:
     status, route = result.get("status"), result.get("route")
     if route == "rag" and status == "success":
         crudas = result.get("sources") or result.get("rag_sources") or []
         return [_fuente_documental(f) for f in crudas if isinstance(f, dict)]
     if route == "powerbi" and status in ("success", "empty_result"):
-        return [_fuente_dato(result)]
+        return [_fuente_dato(result, origen)]
     return []
 
 
-def fuentes(result: dict) -> list[dict]:
-    """Fuentes legibles y sin repetir (sin rutas de archivo internas)."""
+def fuentes(result: dict, origen: dict | None = None) -> list[dict]:
+    """Fuentes legibles y sin repetir (sin rutas de archivo internas). `origen`: la procedencia ya
+    calculada; con ella la fuente de un dato nombra la página del visual de origen."""
     salida, vistos = [], set()
-    for titulo, tablero, pagina in _candidatas(result):
+    for titulo, tablero, pagina in _candidatas(result, origen):
         titulo = " ".join(str(titulo or "").split())
         clave = (titulo.casefold(), str(tablero or "").casefold(), str(pagina or "").casefold())
         if not titulo or clave in vistos or len(salida) >= MAX_FUENTES:
@@ -209,21 +237,34 @@ def fuentes(result: dict) -> list[dict]:
     return salida
 
 
-def _filtros_tablero(result: dict) -> list[str]:
-    filtros = ((result.get("query_plan") or {}).get("metric") or {}).get("visual_filters") or []
-    return [f"{f.get('table')}[{f.get('column')}]: {f.get('text')}" for f in filtros if isinstance(f, dict)]
+def _filtros_del_resultado(result: dict) -> list[dict]:
+    from src.chatbot.procedencia_filtros import filtros_del_tablero
+
+    return filtros_del_tablero((result.get("query_plan") or {}).get("metric") or {}, None)
 
 
-def detalles(result: dict) -> dict | None:
-    """«Detalles de la consulta» de Streamlit (solo respuestas exitosas que no son charla)."""
+def _filtros_tablero(result: dict, origen: dict | None) -> list[str]:
+    """Filtros que el tablero ya aplica, en lenguaje de negocio («Servicio: no es BLOQUEAR»): los mismos del
+    panel de procedencia. Los nombres técnicos `Tabla[Columna]` solo van en `diagnostico.plan_consulta`."""
+    if origen is not None:
+        filtros = [f for f in origen.get("filtros") or [] if f.get("origen") == "tablero"]
+    else:
+        filtros = _seguro(_filtros_del_resultado, result) or []
+    return [f"{f['etiqueta']}: {f['valor']}" for f in filtros]
+
+
+def detalles(result: dict, origen: dict | None = None) -> dict | None:
+    """«Detalles de la consulta» de Streamlit (solo respuestas exitosas que no son charla). `tablero` es la
+    página del visual de origen cuando hay procedencia."""
     if result.get("status") != "success" or result.get("route") == "conversacion":
         return None
+    pagina = _lugar_del_dato(result, origen)[1] if result.get("route") == "powerbi" else None
     datos = {
         "informe": result.get("report"),
-        "tablero": result.get("dashboard"),
+        "tablero": pagina or result.get("dashboard"),
         "modelo_semantico": result.get("semantic_model"),
         "metrica": result.get("metric"),
-        "filtros_tablero": _filtros_tablero(result),
+        "filtros_tablero": _filtros_tablero(result, origen),
         "sintesis": result.get("synthesis_mode"),
     }
     return {k: v for k, v in datos.items() if v not in (None, "", [])} or None
@@ -282,11 +323,19 @@ def aviso_degradacion(result: dict) -> dict | None:
 # Payload completo
 # ----------------------------------------------------------------------
 
-def construir_respuesta(result: dict, formatter, turno_id: str) -> tuple[dict, list[dict], str]:
-    """(payload `respuesta` sin `diagnostico`, opciones pendientes, texto)."""
+SIN_CALCULAR = object()
+
+
+def construir_respuesta(result: dict, formatter, turno_id: str,
+                        origen=SIN_CALCULAR) -> tuple[dict, list[dict], str]:
+    """(payload `respuesta` sin `diagnostico`, opciones pendientes, texto). `origen`: la procedencia si ya se
+    calculó con el motor del turno (`procedencia(result, motor)`, para la verificación automática); si no,
+    se calcula aquí sin consulta extra."""
     texto = texto_respuesta(result, formatter)
     pregunta, pendientes = contrapregunta(result)
     aviso = aviso_degradacion(result)
+    if origen is SIN_CALCULAR:
+        origen = procedencia(result)
     if result.get("status") == "needs_clarification":
         ruta = "contrapregunta"
     else:
@@ -296,10 +345,11 @@ def construir_respuesta(result: dict, formatter, turno_id: str) -> tuple[dict, l
         "texto_markdown": texto,
         "ruta": ruta,
         "estado": result.get("status"),
-        "fuentes": fuentes(result),
-        "enlaces_powerbi": enlaces_powerbi(result),
+        "fuentes": fuentes(result, origen),
+        "enlaces_powerbi": [origen["enlace"]] if origen and origen["enlace"] else enlaces_powerbi(result),
+        "procedencia": origen,
         "contrapregunta": pregunta,
-        "detalles": _jsonable(detalles(result)),
+        "detalles": _jsonable(detalles(result, origen)),
         "degradada": bool(aviso) or bool(result.get("powerbi_unavailable")),
         "aviso": (aviso or {}).get("texto"),
         "cacheada": False,

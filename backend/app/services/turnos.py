@@ -50,6 +50,8 @@ class CorridaMotor:
     formatter: object
     inicio: float
     fin: float
+    # «¿De dónde sale este dato?» ya calculada con el motor del turno (o None).
+    procedencia: dict | None = None
 
 
 def _opcion_elegida(meta: dict, opcion_id: str | None) -> dict | None:
@@ -155,8 +157,8 @@ class ProcesadorTurnos:
         if corrida is None:
             return
         try:
-            respuesta, pendientes, texto = presentacion.construir_respuesta(corrida.result, corrida.formatter,
-                                                                            turno["turno_id"])
+            respuesta, pendientes, texto = presentacion.construir_respuesta(
+                corrida.result, corrida.formatter, turno["turno_id"], origen=corrida.procedencia)
         except Exception:
             LOG.exception("No se pudo presentar la respuesta del turno %s", turno["turno_id"])
             self._error(turno, ctx.emisor, ERROR_MOTOR, ctx.texto_usuario)
@@ -193,13 +195,17 @@ class ProcesadorTurnos:
                 with Reloj(ctx.emisor, self.intervalo_tic_s), contexto_cola_llm(ctx.emisor.cola_llm):
                     result, estado_nuevo = self.sesiones.ejecutar(instancia, ctx.estado_previo, ctx.texto_usuario,
                                                                   ctx.opcion, on_token=ctx.emisor.token)
+                    fin = time.time()   # el tiempo del motor no incluye la verificación de la procedencia
+                    # Con la instancia aún tomada: la verificación usa su proveedor de Power BI (a lo sumo
+                    # una consulta escalar extra, con tiempo límite y caché). Nunca lanza.
+                    origen = presentacion.procedencia(result, instancia.engine)
             except Exception:
                 LOG.warning("Turno %s: el motor falló", ctx.turno["turno_id"], exc_info=True)
                 self._error(ctx.turno, ctx.emisor, ERROR_MOTOR, ctx.texto_usuario)
                 return None
             finally:
                 _quitar_oyente(oyente)
-            return CorridaMotor(result, estado_nuevo, instancia.formatter, inicio, time.time())
+            return CorridaMotor(result, estado_nuevo, instancia.formatter, inicio, fin, origen)
 
     def _responder(self, ctx: ContextoTurno, corrida: CorridaMotor, respuesta: dict, pendientes: list,
                    texto: str) -> dict:
