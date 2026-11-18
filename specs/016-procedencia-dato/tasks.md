@@ -17,5 +17,6 @@
 - [x] T13 Lienzo real: `src/catalogo/lienzo.py`, `tools/sync_lienzo_paginas.py`, fusión en `visuales.py`,
       visuales fuera del lienzo, página oculta (`tests/catalogo/test_lienzo_paginas.py`).
 - [x] T14 Verificación automática (`procedencia_verificacion.py`, `tests/procedencia/test_verificacion_automatica.py`,
-      API y extremo a extremo con el simulador).
+      API y extremo a extremo con el simulador). Caché por proveedor/modelo/DAX/día
+      (`PROCEDENCIA_VERIFICAR_CACHE_S`) y patrones prohibidos de `DAXValidator` en la consulta extra.
 - [ ] T15 (más adelante) enlaces a marcadores; verificar tablas y visuales con filtros propios.
