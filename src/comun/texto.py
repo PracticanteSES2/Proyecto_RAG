@@ -8,6 +8,8 @@ Antes de escribir otra variante, mira si una de estas sirve (docs/ARQUITECTURA.m
     llave("Nº de Camas_UCI")              -> "ndecamasuci"       solo [a-z0-9], sin espacios (comparar nombres)
     slug("Tablero Briefing")              -> "tablero_briefing"   [a-z0-9] unidos por «_» (carpetas, claves)
     sin_tildes("Atención ½")              -> "Atencion 1⁄2"       NFKD sin combinantes; NO cambia mayúsculas
+    espacios_simples("  dos
+  líneas ")  -> "dos líneas"         un espacio entre palabras; nada más cambia
 
 Las cuatro primeras aplican, en este orden: ``str(texto or "")`` → ``lower()`` → NFD → quitar las marcas de categoría
 ``Mn`` (la «ñ» queda «n»). Las variantes que quedan en el código y NO son equivalentes (NFKD con
@@ -70,3 +72,8 @@ def sin_tildes(texto) -> str:
     """
     texto = unicodedata.normalize("NFKD", str(texto or ""))
     return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def espacios_simples(texto) -> str:
+    """``str(texto or "")`` con un solo espacio entre palabras y sin espacios en los extremos."""
+    return " ".join(str(texto or "").split())

@@ -101,24 +101,11 @@ def _texto_dato(result: dict, formatter) -> str:
 
 
 def _texto_filtro_no_soportado(result: dict) -> str:
-    details = result.get("details", {}) or {}
-    reason = details.get("reason")
-    if result.get("powerbi_unavailable") or details.get("domain_error"):
-        return ("Identifiqué la métrica, pero no pude consultar Power BI para verificar el filtro "
-                "solicitado. Revisa que Power BI esté disponible e intenta de nuevo.")
-    if reason == "requested_value_not_found":
-        return "Identifiqué la métrica, pero no pude verificar el valor del filtro solicitado."
-    if reason == "date_dimension_not_found_in_report":
-        if details.get("explanation"):
-            return details["explanation"]
-        period = details.get("requested_period")
-        if period:
-            return ("Identifiqué la métrica, pero este tablero no tiene una fecha que permita "
-                    f"aplicar el período «{period}». Prueba con un año o un mes.")
-        return "Identifiqué la métrica, pero no encontré una fecha validada para aplicar ese período."
-    if reason == "requested_dimension_not_found_in_report" and details.get("explanation"):
-        return details["explanation"]
-    return "Identifiqué la métrica, pero no pude verificar la dimensión solicitada en este tablero."
+    """Rechazo del plan: nombra el indicador y qué no se pudo aplicar (dimensión, valor o periodo)."""
+    from src.chatbot.rechazos import texto_rechazo
+
+    return texto_rechazo(result)
+
 
 # ----------------------------------------------------------------------
 # Piezas del payload
