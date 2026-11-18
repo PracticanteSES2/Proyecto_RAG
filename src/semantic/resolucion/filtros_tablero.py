@@ -9,12 +9,21 @@ QueryPlanBuilder, métodos movidos sin cambios desde query_plan_builder.py.
 import json
 import re
 
+from src.comun.columnas_sensibles import es_nominal, sin_sensibles
 from src.semantic.resolucion.texto import (
     GENERIC_PAGE_WORDS,
     _unique_strings,
     canonical_tokens,
     normalize_text,
 )
+
+
+def _texto_del_filtro(table, column, condition, describe_condition):
+    """Texto de un filtro del tablero. Nombres de personas (FACTURADOR, ASESOR…): el filtro se aplica, sus
+    valores no se citan (specs/017)."""
+    if es_nominal(column, table):
+        return f"{column}: selección del tablero"
+    return describe_condition(condition, column)
 
 
 class FiltrosTableroMixin:
@@ -104,7 +113,8 @@ class FiltrosTableroMixin:
 
         clauses = []
         for scope in scopes:
-            for item in self._scope_filter_items(semantic_model, visual, scope):
+            # Sobre una columna sensible no se filtra (no se filtra por persona; specs/017).
+            for item in sin_sensibles(self._scope_filter_items(semantic_model, visual, scope)):
                 field = item.get("field") or {}
                 table, column = field.get("table"), field.get("column")
                 if field.get("kind") != "column" or not table or not column:
@@ -312,7 +322,7 @@ class FiltrosTableroMixin:
             enriched["dax_expression"] = "CALCULATE(" + expression + ", " + ", ".join(arguments) + ")"
             enriched["visual_filters"] = [
                 {"table": table, "column": column, "condition": condition, "scope": scope,
-                 "text": describe_condition(condition, column)}
+                 "text": _texto_del_filtro(table, column, condition, describe_condition)}
                 for table, column, condition, scope in chosen
             ]
             enriched["board_filters_source"] = {

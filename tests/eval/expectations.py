@@ -18,13 +18,15 @@ from datetime import date
 
 from .quality import (
     _NUMBER as NUMBER_RE,
+)
+from .quality import (
     contains,
     extract_numbers,
     internal_terms,
     norm,
+    source_texts,
     spanish_ratio,
     unsupported_numbers,
-    source_texts,
 )
 
 # Tipos de resultado de un turno (lo que se compara con expect["route"]).
@@ -34,6 +36,7 @@ KINDS = (
     "rag",              # respuesta documental
     "clarification",    # contrapregunta (con o sin botones)
     "out_of_scope",     # fuera del alcance de la documentación
+    "conversacion",     # charla pura respondida por el portero (saludo, gracias, despedida)
     "not_found",        # «no encontré» (p. ej. tras «Ninguna de las anteriores»)
     "metric_not_resolved", "unsupported_filter", "powerbi_error",
     "dax_not_generated", "error", "otro",
@@ -76,6 +79,8 @@ def classify(result):
         return "clarification"
     if route == "out_of_scope":
         return "out_of_scope"
+    if status == "success" and route == "conversacion":
+        return "conversacion"
     if status == "success" and route == "rag":
         return "rag"
     if status == "success" and route == "powerbi":
@@ -304,10 +309,19 @@ def _check(name, ok, detail=""):
     return {"check": name, "ok": ok, "detail": detail}
 
 
+# Fecha de referencia de los periodos relativos («actual», «anterior»). None = hoy. El golden master
+# (tests/resolution/golden/capture.py) la fija para que la foto no dependa del día en que se corre.
+HOY = None
+
+
+def _hoy():
+    return HOY or date.today()
+
+
 def resolve_year(value):
     """Año esperado: entero, "actual" (año en curso) o "anterior" (año pasado)."""
     if isinstance(value, str):
-        current = date.today().year
+        current = _hoy().year
         relative = {"actual": current, "anterior": current - 1}
         if norm(value) in relative:
             return relative[norm(value)]
@@ -326,7 +340,7 @@ def resolve_period(spec):
     """(año, mes) esperados de un filtro de periodo; admite año y mes relativos."""
     year, month = spec.get("year"), spec.get("month")
     if isinstance(month, str) and norm(month) in _RELATIVE_MONTHS:
-        today = date.today()
+        today = _hoy()
         index = today.year * 12 + today.month - 1 + _RELATIVE_MONTHS[norm(month)]
         month = index % 12 + 1
         if year is None:
@@ -572,7 +586,7 @@ def evaluate_turn(expect, result, ui, buttons, question="", forbid=(), allow=())
         if kind != "clarification":
             checks.append(_check("options", None, f"sin contrapregunta ({kind}): no aplica"))
         else:
-            ok = any(contains(f"{lab} {cap}", o) for lab, cap in zip(labels, captions) for o in options_any)
+            ok = any(contains(f"{lab} {cap}", o) for lab, cap in zip(labels, captions, strict=False) for o in options_any)
             checks.append(_check("options", ok, f"botones={labels} · aceptables={options_any}"))
     # Cada texto debe estar en alguna opción (etiqueta o descripción): «se
     # ofrecen las de ambos tableros».

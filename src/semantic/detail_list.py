@@ -36,6 +36,7 @@ import os
 import re
 
 from src.semantic.answer_shape import detail_request
+from src.comun.columnas_sensibles import CREDENCIAL, clase_sensible
 from src.comun.texto import plegar
 from src.dax.validacion_detalle import (  # noqa: F401  (reexportados: tests/detalle, DAXValidator)
     FORBIDDEN_PATTERNS,
@@ -135,20 +136,23 @@ def is_private_column(column, header=None, table=None):
 
     Documento, cédula, nombres de paciente o usuario, teléfono, dirección,
     número de ingreso... Mostrarla es decisión del propietario: solo con
-    POWERBI_DETAIL_ALLOWED_COLUMNS.
+    POWERBI_DETAIL_ALLOWED_COLUMNS. Una credencial (src/comun/columnas_sensibles.py)
+    no se lista nunca: esa variable no la habilita.
     """
-    if _allowed(table, column):
-        return False
+    # clase_sensible ya descuenta lo que el propietario habilitó (salvo las credenciales).
+    if clase_sensible(column, table) or clase_sensible(header, table) == CREDENCIAL:
+        return True
+    return not _allowed(table, column) and _private_by_name(column, header)
+
+
+def _private_by_name(column, header):
+    """Política anterior de los listados: partes de nombre de PRIVATE_DETAIL_COLUMN_PARTS y de
+    POWERBI_DETAIL_PRIVATE_COLUMNS, o un nombre completo de PRIVATE_DETAIL_COLUMN_NAMES."""
     parts = tuple(PRIVATE_DETAIL_COLUMN_PARTS) + tuple(
         compact(item) for item in _env_list("POWERBI_DETAIL_PRIVATE_COLUMNS")
     )
-    for name in (column, header):
-        key = compact(name)
-        if not key:
-            continue
-        if key in PRIVATE_DETAIL_COLUMN_NAMES or any(part and part in key for part in parts):
-            return True
-    return False
+    keys = [key for key in (compact(column), compact(header)) if key]
+    return any(key in PRIVATE_DETAIL_COLUMN_NAMES or any(part and part in key for part in parts) for key in keys)
 
 
 def is_technical_column(column, header=None):

@@ -10,6 +10,7 @@ movidos sin cambios.
 import json
 import re
 
+from src.comun.columnas_sensibles import sin_sensibles
 from src.providers.domain_cache import identifier_column
 from src.semantic import plan_budget
 from src.semantic.resolucion.texto import (
@@ -37,7 +38,6 @@ from src.semantic.resolucion.texto import (
 
 class FiltrosMixin:
 
-
     # ---------------- valores categóricos documentados ----------------
     def _documented_values_index(self):
         """{modelo normalizado: [(tabla normalizada o None, columna, [valores])]}
@@ -61,7 +61,7 @@ class FiltrosMixin:
             if not isinstance(payload, dict):
                 continue
             model = normalize_text(payload.get("semantic_model"))
-            for item in payload.get("columns") or []:
+            for item in sin_sensibles(payload.get("columns")):
                 if not isinstance(item, dict) or not item.get("column"):
                     continue
                 values = [str(value) for value in item.get("values") or [] if value not in (None, "")]

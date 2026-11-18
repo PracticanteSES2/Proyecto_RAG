@@ -88,6 +88,7 @@ import re
 import threading
 import time
 
+from src.comun.columnas_sensibles import columnas_consultables, es_sensible
 from src.comun.texto import llave, plegar
 
 logger = logging.getLogger(__name__)
@@ -144,21 +145,17 @@ def _env_flag(name, default):
     return str(raw).strip().lower() in ("1", "true", "si", "sí", "yes", "on")
 
 
-def _compact(name):
-    return llave(name)
-
-
 def identifier_column(column):
     """¿Identificador o dato de persona (documento, ingreso, OID, consecutivo,
     historia, nombre/apellido de paciente, teléfono...)? Siempre de alta
     cardinalidad: no entra a un lote y no puede ser un calificativo."""
-    compact = _compact(column)
+    compact = llave(column)
     return any(part in compact for part in _IDENTIFIER_PARTS) or bool(_IDENTIFIER_RE.search(str(column or "")))
 
 
 def likely_high_cardinality(column):
     """Identificadores, personas, códigos y textos de fecha/hora (por el nombre)."""
-    compact = _compact(column)
+    compact = llave(column)
     return (identifier_column(column) or code_column(column)
             or any(part in compact for part in _DATE_TEXT_PARTS))
 
@@ -619,6 +616,8 @@ class DomainCache:
         return values
 
     def _fetch_one(self, semantic_model, table, column, limit=DEFAULT_LIMIT, timeout=True):
+        if es_sensible(column, table):   # credencial o dato personal: nunca se sondea (specs/017)
+            return []
         key = self.key(semantic_model, table, column)
         result, _, timed_out = self._execute(single_domain_dax(table, column, limit), semantic_model,
                                              timeout=timeout, columns=[(table, column)])
@@ -728,11 +727,11 @@ class DomainCache:
         cuando se pidan con get(). `max_batches`: cuántos lotes traer (None =
         todos; 1 = solo el siguiente, para buscar de forma incremental). `lead`:
         solo si la PRIMERA columna entra a un lote (si no, el llamador la
-        consulta sola y vuelve a pedir el siguiente lote al avanzar). No
-        devuelve nada: los valores se leen después con get()."""
+        consulta sola y vuelve a pedir el siguiente lote al avanzar). Nada: los valores se leen con get()."""
         if self.batch_size <= 1 or not semantic_model or self._batch_failures >= 2:
             return
         limit = int(limit or DEFAULT_LIMIT)
+        columns = columnas_consultables(columns)   # sin credenciales ni datos personales (specs/017)
         first = self.key(semantic_model, columns[0][0], columns[0][1]) if columns else None
         with self._lock:
             pending, seen = [], set()
