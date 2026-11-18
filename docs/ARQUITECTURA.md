@@ -175,6 +175,7 @@ se borra con la paridad).
 | Generación/validación DAX | `src/dax/` |
 | Acceso a Power BI o a un LLM | `src/providers/` · `src/llm/` |
 | Construcción offline de catálogos/índices | hoy `src/semantic/*_builder.py`; desde la fase 4 `src/catalogo/` |
+| Lectura en caliente de un catálogo generado (con caché por fecha del archivo) | `src/catalogo/<catálogo>.py` (p. ej. `visuales.py`, `lienzo.py`): lo usan el motor y el chat; no construye nada |
 | Una utilidad genérica (texto, JSON, rutas, logging, entorno) | **primero buscarla** en `src/comun/` y en la tabla de la sección 11; si no existe, en `src/comun/<tema>.py` |
 | Un script de mantenimiento reutilizable | `tools/<verbo>_<objeto>.py` (con `--help` y docstring de uso) |
 | Un sondeo o prueba manual de un solo uso | el scratchpad del agente; si debe quedar, `tools/manual/` |

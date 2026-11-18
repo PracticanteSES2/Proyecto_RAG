@@ -35,7 +35,11 @@ otra página (caso real: «ocupación del hospital hoy» → enlace a INICIO, ta
   apagada (`PROCEDENCIA_VERIFICAR=0`) o en respuestas documentales. `coincide` cambia la insignia a
   «Comprobado en el tablero»; con `difiere` el último paso explica las dos cifras. A lo sumo UNA consulta DAX
   extra por respuesta, escalar, de solo lectura, con tiempo límite y por los mismos guardianes del motor; si
-  falla o vence, `no_verificada` y la respuesta sale igual. Las respuestas en caché no vuelven a comprobar.
+  falla o vence, `no_verificada` y la respuesta sale igual. Las respuestas en caché no vuelven a comprobar:
+  guardan la `verificacion` de cuando se calcularon (vale mientras no cambie la huella de versión de los
+  datos). Si la pregunta reemplazó un filtro del tablero, la expresión del plan ya no trae el del visual: no
+  se compara (`no_verificada`, sin consulta). El tiempo límite solo cubre la ejecución (`CommandTimeout`); la
+  espera de la conexión no está acotada ni cuenta como tiempo vencido, y no se suma al `motor_s` del turno.
 - RF9 Fuente, botón, panel y «Detalles» nombran la MISMA página (la del visual de origen). Los filtros del
   tablero de «Detalles» van en lenguaje de negocio; los nombres técnicos solo en `diagnostico`.
 - RF10 Si la página está oculta en el informe publicado, el primer paso lo avisa (se llega con el enlace o con
