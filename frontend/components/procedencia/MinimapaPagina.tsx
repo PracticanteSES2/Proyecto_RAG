@@ -68,8 +68,8 @@ export function MinimapaPagina({ minimapa }: { minimapa: Minimapa }) {
         preserveAspectRatio="xMidYMid meet"
         className="block max-h-80 w-full max-w-md rounded-md border border-border bg-surface"
       >
-        {minimapa.visuales.map((visual, i) => (
-          <Pieza key={`${i}-${visual.id}`} visual={visual} escala={escala} />
+        {minimapa.visuales.map((visual) => (
+          <Pieza key={visual.id}visual={visual} escala={escala} />
         ))}
       </svg>
       <figcaption className="mt-1.5 text-xs text-fg-muted">
