@@ -82,6 +82,29 @@ python -X utf8 -m tools.documentar_tableros refrescar --todos   # tras cambiar e
 - Lo que no consta queda «por confirmar» y se pregunta en `docs_tableros/POR_CONFIRMAR.md`. Cuando llegue el PBIP del tablero,
   `pbip.esqueleto` y `diccionario cobertura` completan visuales, filtros y «Se usa en».
 
+### Integración en el checkout principal (RAG sí; registro de fuentes todavía no)
+
+Solo RAG, como `tablero_financiera` (medido con el banco `tests.eval.run --harness realistic --llm fake` el 2026-11-18:
+las preguntas de datos no cambian de ruta; 128/164 frente a 130/164 por dos preguntas documentales que ahora recuperan el
+diccionario generado de DASHBOARD GESTION):
+
+```powershell
+# grupos de docs_tableros sin data/raw (los 27 nuevos y tablero_financiera, que ya está indexado: se rehace igual)
+$grupos = Get-ChildItem docs_tableros -Directory | Where-Object { -not (Test-Path "data/raw/$($_.Name)") } | ForEach-Object Name
+python -X utf8 -c "import sys; from src.catalogo.indexacion import reindexar_grupo as r; [print(g, r(g, verbose=False)['errores']) for g in sys.argv[1:]]" @grupos
+```
+
+Registro como fuentes consultables (`data/catalog/source_registry.json`): PROPUESTO, NO APLICAR aún. En la misma
+medición bajó a 125/164: las preguntas de triage pasan a contrapregunta (TRIAGES también en control gineco, Nueva EPS y
+briefing de urgencias) y «NUEVA EPS» empata con el alias «EPS» (`master_metric_resolver._dashboard_match_score`). Cuando
+eso se resuelva, el cambio es dejar el manifest de cada grupo en `data/raw/<grupo>/` y reconstruir catálogos y registro:
+
+```powershell
+$nuevos = Get-ChildItem docs_tableros -Directory | Where-Object { -not (Test-Path "data/raw/$($_.Name)") }   # incluye tablero_financiera
+foreach ($g in $nuevos) { New-Item -ItemType Directory -Force "data/raw/$($g.Name)" | Out-Null; Copy-Item "$($g.FullName)/manifest.json" "data/raw/$($g.Name)/manifest.json" }
+python -X utf8 -m src.semantic.powerbi_catalog_manager      # catálogos técnicos + source_registry.json (status ready)
+```
+
 ## Ingesta en el RAG (`ingesta.py`, `src/ingestion/document_parser.py`)
 
 - Un grupo con páginas en `<raíz md>/<grupo>/md/*.md` se ingiere desde el .md y sus .docx
