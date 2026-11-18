@@ -14,9 +14,10 @@ Reproducible cualquier día: corre con la FECHA FIJA de foto/meta.json (simulado
 relativos y evaluador), no con la fecha real.
 
 Requiere el data/ real (catálogos, Qdrant y embeddings) del checkout principal, que no está
-versionado. La foto solo vale contra el data/ con que se tomó (huella en foto/meta.json): si el
-data/ local es otro, la prueba se OMITE con un mensaje (no dice «OK») y con GOLDEN_ESTRICTO=1
-falla. En ese caso la red de seguridad de un cambio es comparar contra una foto propia:
+versionado. Sin data/ la prueba se OMITE con un mensaje (no dice «OK»; con GOLDEN_ESTRICTO=1
+falla). La foto solo vale contra el data/ con que se tomó (huella en foto/meta.json): si el data/
+local es otro, la prueba corre igual y, si hay diferencias, el fallo lo advierte. En ese caso la
+red de seguridad de un cambio es comparar contra una foto propia:
 
     git stash / worktree en el commit base
     python -X utf8 -m tests.resolution.golden.capture --out <tmp>/base
@@ -70,11 +71,13 @@ def comprobar_golden():
     assert expected, f"no hay foto en {capture.DEFAULT_FOTO}"
     meta = capture.load_meta(capture.DEFAULT_FOTO)
     huella = capture.huella_datos()
+    otros_datos = ""
     if meta.get("datos") and meta["datos"] != huella:
-        return _omitir(
-            f"el data/ local (huella {huella}) no es el de la foto (huella {meta['datos']}, tomada en "
-            f"{meta.get('commit')}): las diferencias no serían del código. Compara contra una foto propia "
-            "del commit base (ver el encabezado de tests/resolution/test_golden.py).")
+        # Se corre igual (omitir escondería regresiones): si hay diferencias, el mensaje lo advierte.
+        otros_datos = (f" · OJO: el data/ local (huella {huella}) no es el de la foto (huella {meta['datos']}, "
+                       f"tomada en {meta.get('commit')}): las diferencias pueden venir de los datos y no del "
+                       "código; compara contra una foto propia del commit base (ver el encabezado)")
+        print(f"AVISO golden master{otros_datos}")
     hoy = capture.resolve_hoy(os.getenv("GOLDEN_HOY"), capture.DEFAULT_FOTO)
     pendientes = capture.load_pendientes(capture.DEFAULT_FOTO)
     started = time.perf_counter()
@@ -90,7 +93,7 @@ def comprobar_golden():
         print(f"AVISO: {case} ya coincide con la foto: quítalo de {capture.DEFAULT_FOTO / capture.PENDIENTES}")
     for diff in diffs:
         print("DIF", diff)
-    assert not diffs, f"{len(diffs)} diferencia(s) con la foto"
+    assert not diffs, f"{len(diffs)} diferencia(s) con la foto{otros_datos}"
     return True
 
 

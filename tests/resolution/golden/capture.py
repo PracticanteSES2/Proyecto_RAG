@@ -20,7 +20,7 @@ planificador (periodos relativos: «este mes», «ayer») y al evaluador del ban
 reutiliza la fecha de la foto de referencia (`--compare`) o la de la foto que se sobrescribe.
 
 meta.json guarda además la huella del data/ local (no versionado) con que se tomó: una foto solo
-vale contra ESE data/ (tests.resolution.test_golden lo comprueba antes de correr).
+vale contra ESE data/ (tests.resolution.test_golden lo advierte si hay diferencias).
 
 foto/pendientes.json: casos con una regresión conocida y todavía sin arreglar. Conservan en la foto
 el comportamiento CORRECTO; sus diferencias se informan como «PENDIENTE» y no fallan. Al regenerar
@@ -29,8 +29,9 @@ la foto esos casos no se tocan (quien arregla la regresión quita el caso de pen
     python -X utf8 -m tests.resolution.golden.capture --out tests/resolution/golden/foto --solo BH01,H02
         # con --solo o --banco la foto existente se ACTUALIZA solo en esos casos (no se pierde el resto)
 
-SIM_CACHE_DIR: si no está definida se usa %TEMP%/proyecto_rag_golden (caché propia: Qdrant local no
-admite dos procesos sobre la misma carpeta).
+SIM_CACHE_DIR: si no está definida se usa %TEMP%/proyecto_rag_golden/<checkout> (una caché por
+worktree: Qdrant local no admite dos procesos sobre la misma carpeta). Dos corridas a la vez en el
+MISMO worktree necesitan cada una su SIM_CACHE_DIR.
 """
 import argparse
 import datetime as dt
@@ -54,11 +55,19 @@ REPO_ROOT = HERE.parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-os.environ.setdefault("SIM_CACHE_DIR", str(Path(tempfile.gettempdir()) / "proyecto_rag_golden"))
-os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
-# El presupuesto de tiempo del plan (90 s) convierte un turno lento en contrapregunta: con la máquina
-# cargada (varios agentes a la vez) eso sería una diferencia falsa. Aquí solo protege de un cuelgue.
-os.environ.setdefault("PLAN_TIME_BUDGET_S", "900")
+
+
+def preparar_entorno():
+    """Variables de la corrida (solo al capturar: importar este módulo no cambia el entorno)."""
+    # Una caché por checkout/worktree: Qdrant local no admite dos procesos en la misma carpeta y varios
+    # worktrees corren el golden a la vez (con una carpeta común el segundo fallaba con «already accessed»).
+    os.environ.setdefault("SIM_CACHE_DIR", str(Path(tempfile.gettempdir()) / "proyecto_rag_golden"
+                                               / hashlib.sha1(str(REPO_ROOT).casefold().encode()).hexdigest()[:8]))
+    os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    # El presupuesto de tiempo del plan (90 s) convierte un turno lento en contrapregunta: con la máquina
+    # cargada (varios agentes a la vez) eso sería una diferencia falsa. Aquí solo protege de un cuelgue.
+    os.environ.setdefault("PLAN_TIME_BUDGET_S", "900")
+
 
 BANCOS = {
     "eval": REPO_ROOT / "tests" / "eval" / "questions.json",
@@ -119,7 +128,8 @@ def huella_datos(data_root=None, tableros_root="auto"):
     digest = hashlib.sha1()
     for name in DATA_DIRS:
         base = data_root / name
-        for path in sorted(p for p in base.rglob("*") if p.is_file() and p.name != ".lock") if base.exists() else ():
+        files = sorted(p for p in base.rglob("*") if p.is_file() and p.name != ".lock") if base.exists() else ()
+        for path in files:
             digest.update(f"{path.relative_to(data_root).as_posix()}|".encode())
             digest.update(hashlib.sha1(path.read_bytes()).digest())
     if tableros_root == "auto":
@@ -244,12 +254,12 @@ def _buttons(result):
 
 def run_eval_case(case, system, recorder):
     """Igual que tests.eval.run.run_case (misma lógica de botones), guardando cada turno."""
-    from tests.eval import run as evalrun
     from tests.eval import expectations as ex
+    from tests.eval import run as evalrun
     engine, cm, formatter = system[0], system[1], system[2]
     recorder.new_conversation(engine, cm)
     turns, buttons, aborted, passed_all = [], [], None, True
-    for index, turn in enumerate(case["turns"], 1):
+    for _index, turn in enumerate(case["turns"], 1):
         if aborted:
             turns.append({"input": turn.get("user") or f"[botón] {turn.get('button')}", "skipped": aborted})
             passed_all = False
@@ -369,6 +379,7 @@ def capture(bancos=("eval", "real", "holdout"), solo=(), progress=True, hoy=None
     """Corre los bancos y devuelve {banco: [casos]}. hoy (date o «AAAA-MM-DD»): fecha fija del
     simulador, del planificador y del evaluador; None = la fecha real (no reproducible otro día)."""
     from tests.eval import expectations
+    preparar_entorno()
     hoy = as_fecha(hoy)
     previous = expectations.HOY
     expectations.HOY = hoy
@@ -511,7 +522,7 @@ def compare(expected, actual, bancos=None, fields=None):
             et, at = e.get("turns") or [], a.get("turns") or []
             if not soft and len(et) != len(at):
                 diffs.append(f"{name}/{case_id}: {len(et)} turnos -> {len(at)}")
-            for i, (te, ta) in enumerate(zip(et, at), 1):
+            for i, (te, ta) in enumerate(zip(et, at, strict=False), 1):
                 for field in fields:
                     if te.get(field) != ta.get(field):
                         diffs.append(f"{name}/{case_id} t{i} {field}: {_short(te.get(field))} -> "
