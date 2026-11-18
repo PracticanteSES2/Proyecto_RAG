@@ -41,9 +41,9 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from . import formato as F
-from . import pbip, repositorio as R, sensibles
+from . import formato as F, pbip, repositorio as R
 from .uso import texto_uso, uso_de_campos
+from src.comun.columnas_sensibles import es_credencial
 from src.comun.registro import consola_utf8
 
 POR_CONFIRMAR = "Por confirmar"
@@ -661,7 +661,7 @@ def construir_plan(modelo: dict, md_paginas=None) -> _Plan:
         tablas = [t for t in todas if relevante(t)]
     columnas_por_tabla: dict[str, list[str]] = {}
     for (tabla, col), c in modelo["columnas"].items():
-        if not c.get("oculta") and not sensibles.es_credencial(col):  # las credenciales no se listan
+        if not c.get("oculta") and not es_credencial(col, tabla):  # las credenciales no se listan
             columnas_por_tabla.setdefault(tabla, []).append(col)
     for tabla in sorted(tablas, key=str.casefold):
         t = modelo["tablas"][tabla]

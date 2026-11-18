@@ -47,7 +47,6 @@ Secciones y orden (las vacías se omiten, salvo Propósito e Historial):
 | `pbip.py` | extraer_hechos / comparar / esqueleto (+ guardar_instantanea / cambios_desde_instantanea; acepta PBIP o .pbix PBIR) | agente pbip (hecho) |
 | `esqueleto_modelo.py` | faltantes / generar / escribir: documentación inicial de un tablero SIN PBIP (+ `dax_texto.describir`) | agente docs-faltantes (hecho) |
 | `refresco_modelo.py` | refrescar: rehace lo generado y sin revisar de un grupo ya escrito sin PBIP | agente docs-faltantes (hecho) |
-| `sensibles.py` | es_credencial / es_dato_personal: columnas sensibles por su nombre (también las usa `diccionario`) | agente docs-faltantes (hecho) |
 | `src/ingestion` | leer `md/` y producir el JSON normalizado del RAG | agente ingesta |
 | `pages/` (Streamlit) | ver documentación, proponer cambio, aprobar, reindexar | agente interfaz |
 
@@ -69,8 +68,8 @@ python -X utf8 -m tools.documentar_tableros refrescar --todos   # tras cambiar e
   literal de su fórmula (`dax_texto.describir`: agregaciones, divisiones, sumas, CALCULATE, DIVIDE; lo demás se resume por
   funciones y tablas) y Observaciones: sin PBIP, qué se puede consultar o «Sin medidas», columnas de credenciales (solo que
   existen; no se listan entre las columnas de la tabla) y columnas que por su nombre identifican o contactan a un paciente u
-  otra persona (`sensibles.es_dato_personal`). Los nombres de colaboradores (médico, cirujano, asesor) NO se marcan: se
-  permiten en agrupaciones y rankings. Nada de esto lo bloquea el motor; la documentación no promete que no sea consultable.
+  otra persona, con el mismo criterio con que el motor las bloquea (`src.comun.columnas_sensibles.clase_sensible`). Los
+  nombres de colaboradores (médico, cirujano, asesor) NO se marcan: se permiten en agrupaciones y rankings.
 - **Páginas**: solo lo que consta (nombre, posición, `id_pagina`); sin Indicadores ni Visuales y sin citar `[Medida]`, para no
   atribuirle a una página medidas que no se sabe si usa. «Coincidencia por nombre» lista tablas y medidas con palabras en común.
   Una página llamada «General» se documenta como `PÁGINA GENERAL` con `pagina_pbip: General`.

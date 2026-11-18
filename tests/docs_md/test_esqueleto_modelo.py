@@ -10,12 +10,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from src.comun import columnas_sensibles as C
 from src.docs_md import diccionario as D
 from src.docs_md import esqueleto_modelo as E
 from src.docs_md import formato as F
 from src.docs_md import refresco_modelo
 from src.docs_md import repositorio as R
-from src.docs_md import sensibles as S
 
 TABLAS = "[ID],[Name],[Description],[IsHidden],[StorageMode],[Expression]\n1,CAMAS,,False,Import,\n2,usuario,,False,DirectQuery,\n"
 COLUMNAS = (
@@ -144,7 +144,11 @@ class EsqueletoModeloTest(unittest.TestCase):
         self.assertEqual(E.faltantes(self.raiz, self.docs), [])
 
     def test_refrescar_corrige_lo_generado_y_respeta_lo_redactado(self):
-        with mock.patch.object(S, "_CREDENCIAL", re.compile(r"(?!)")),                 mock.patch.object(S, "_PERSONAL", re.compile(r"nombres|correo")):
+        def clase_anterior(col, tabla=None):
+            return C.PERSONAL if re.search(r"nombres|correo", col) else None
+
+        with mock.patch.object(E, "es_credencial", lambda *_: False), mock.patch.object(D, "es_credencial", lambda *_: False), \
+                mock.patch.object(E, "clase_sensible", clase_anterior):
             E.escribir(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-12")  # como lo dejaba la versión anterior
         general = R.leer_pagina("tablero_camas", "GENERAL", self.docs)
         self.assertIn("usu_clave", general.buscar("Fuentes de datos", "usuario").texto)
@@ -190,24 +194,53 @@ class EsqueletoModeloTest(unittest.TestCase):
 
 
 class ColumnasSensiblesTest(unittest.TestCase):
-    """Columnas reales de los modelos del área de trabajo."""
+    """La documentación marca las mismas columnas que el motor bloquea (src.comun.columnas_sensibles), con
+    columnas reales de los modelos del área de trabajo."""
 
-    def test_datos_personales_solo_de_paciente_contacto_e_identificacion(self):
-        for col in ("NOMBRE_PACIENTE", "PACPRINOM", "PACSEGAPE", "GPANOMCOM", "Paciente", "DOCUMENTO", "usu_documento",
-                    "NUMDOCPACIENTE", "CEDULA", "GDPCEDULA", "IDENTIFICACION", "EmailPaciente", "usu_correo", "PACTELEFONO",
-                    "Celular", "Direccion", "GPAFECNAC", "FECHA DE NACIMIENTO", "Firma", "NOMBRE DEL ACUDIENTE"):
-            self.assertTrue(S.es_dato_personal(col), col)
+    COLUMNAS = {
+        "CIRUGIAS": ("PRIMER_NOMBRE", "PRIMER_APELLIDO", "CIRUJANO", "FECHADOCUMENTO"),
+        "CONSULTA_URGENCIAS": ("NOM1", "NOMBRE_MEDICO"),
+        "USUARIOS": ("USUPLATLOGIN", "usu_password", "usu_correo", "COLABORADOR"),
+    }
 
-    def test_no_son_datos_personales_los_colaboradores_ni_los_atributos(self):
-        for col in ("FECHADOCUMENTO", "ESTADODOCUMENTO", "TIPODOCUMENTO", "NOMBRE_CAP", "Nombre", "ExamenMedico",
-                    "Envío Médicos y Coordinaciones", "NOMBRE_MEDICO", "CIRUJANO", "COLABORADOR", "genMedico", "MEDICO",
-                    "NOMBRE_COLABORADOR", "usu_nombres", "CONFIRMADO", "TIPO_PACIENTE", "Paciente En Salida", "VLRPACIENTE"):
-            self.assertFalse(S.es_dato_personal(col), col)
+    def setUp(self):
+        raiz = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, raiz, ignore_errors=True)
+        _catalogo(raiz, ["INICIO"])
+        carpeta = raiz / "data" / "model_metadata" / "tablero_camas"
+        tablas = "[ID],[Name],[Description],[IsHidden],[StorageMode],[Expression]\n" + "".join(
+            f"{i},{t},,False,Import,\n" for i, t in enumerate(self.COLUMNAS, 1))
+        columnas = COLUMNAS.splitlines()[0] + "\n" + "".join(
+            f"{i},{c},{t},String,,False,Data,,,\n"
+            for i, (t, c) in enumerate(((t, c) for t, cols in self.COLUMNAS.items() for c in cols), 1))
+        (carpeta / "tables.csv").write_text(tablas, encoding="utf-8")
+        (carpeta / "columns.csv").write_text(columnas, encoding="utf-8")
+        (carpeta / "measures.csv").write_text(MEDIDAS.splitlines()[0] + "\n", encoding="utf-8")
+        self.general = E.generar(E.modelos_del_catalogo(raiz)[0], raiz, fecha="2026-11-18")["documentos"][0]
 
-    def test_credenciales(self):
-        for col in ("usu_clave", "usu_password", "USURECPWDCOD", "USUULTCLAVE"):
-            self.assertTrue(S.es_credencial(col), col)
-        self.assertFalse(S.es_credencial("CODIGO"))
+    def test_misma_clasificacion_que_el_motor(self):
+        personales = self.general.buscar("Observaciones", "Datos personales").texto
+        credenciales = self.general.buscar("Observaciones", "Credenciales").texto
+        for tabla, cols in self.COLUMNAS.items():
+            for col in cols:
+                ref = f"{tabla}[{col}]"
+                clase = C.clase_sensible(col, tabla)
+                self.assertEqual(ref in personales, clase == C.PERSONAL, ref)
+                self.assertEqual(ref in credenciales, clase == C.CREDENCIAL, ref)
+
+    def test_nombres_de_pacientes_si_y_de_colaboradores_no(self):
+        personales = self.general.buscar("Observaciones", "Datos personales").texto
+        for ref in ("CIRUGIAS[PRIMER_NOMBRE]", "CONSULTA_URGENCIAS[NOM1]", "USUARIOS[usu_correo]"):
+            self.assertIn(ref, personales)
+        for ref in ("CIRUJANO", "NOMBRE_MEDICO", "COLABORADOR", "FECHADOCUMENTO"):
+            self.assertNotIn(ref, personales)
+
+    def test_credenciales_no_se_listan_entre_las_columnas(self):
+        self.assertIn("USUARIOS[USUPLATLOGIN]", self.general.buscar("Observaciones", "Credenciales").texto)
+        fuentes = self.general.buscar("Fuentes de datos", "USUARIOS").texto
+        self.assertNotIn("USUPLATLOGIN", fuentes)
+        self.assertNotIn("usu_password", fuentes)
+        self.assertIn("COLABORADOR", fuentes)
 
 
 if __name__ == "__main__":

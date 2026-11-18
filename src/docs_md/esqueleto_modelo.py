@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from src.comun.columnas_sensibles import CREDENCIAL, PERSONAL, clase_sensible, es_credencial
 from src.comun.json_io import escribir_json, leer_json
 from src.comun.texto import plegar
 
@@ -31,7 +32,6 @@ from . import diccionario as D
 from . import formato as F
 from . import repositorio as R
 from .dax_texto import describir
-from .sensibles import es_credencial, es_dato_personal
 
 MAX_COLUMNAS = 40
 MAX_NOMBRES = 25
@@ -141,7 +141,7 @@ def coincidencias(pagina: str, nombres: list[str]) -> list[str]:
 def _columnas_por_tabla(modelo: dict) -> dict[str, list[tuple[str, dict]]]:
     salida: dict[str, list] = {t: [] for t in modelo["tablas"]}
     for (tabla, col), c in modelo["columnas"].items():
-        if not es_credencial(col):  # las credenciales constan solo en Observaciones
+        if not es_credencial(col, tabla):  # las credenciales constan solo en Observaciones
             salida.setdefault(tabla, []).append((col, c))
     return salida
 
@@ -192,8 +192,9 @@ def _definiciones(modelo: dict) -> list[F.Entrada]:
     return entradas
 
 
-def _sensibles(modelo: dict, es_sensible) -> list[str]:
-    return [f"{t}[{c}]" for (t, c) in modelo["columnas"] if es_sensible(c)]
+def _sensibles(modelo: dict, clase: str) -> list[str]:
+    """Columnas de la clase dada según el mismo criterio con que el motor las bloquea (src.comun.columnas_sensibles)."""
+    return [f"{t}[{c}]" for (t, c) in modelo["columnas"] if clase_sensible(c, t) == clase]
 
 
 def _observaciones(modelo: dict, info: dict) -> list[F.Entrada]:
@@ -237,13 +238,13 @@ def _observaciones(modelo: dict, info: dict) -> list[F.Entrada]:
 
 def _observaciones_sensibles(modelo: dict) -> list[F.Entrada]:
     obs = []
-    credenciales = _sensibles(modelo, es_credencial)
+    credenciales = _sensibles(modelo, CREDENCIAL)
     if credenciales:
         obs.append(F.Entrada(
             "Credenciales",
             f"El modelo trae columnas de credenciales ({_lista(credenciales, MAX_NOMBRES)}). Solo se deja constancia de que "
             "existen: no se listan entre las columnas de sus tablas y sus valores no se documentan."))
-    personales = _sensibles(modelo, es_dato_personal)
+    personales = _sensibles(modelo, PERSONAL)
     if personales:
         obs.append(F.Entrada(
             "Datos personales",
