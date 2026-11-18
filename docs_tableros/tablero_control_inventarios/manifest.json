@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO CONTROL INVENTARIOS",
+  "semantic_model": "Tablero control inventarios",
+  "semantic_model_key": "tablero_control_inventarios",
+  "source_group": "tablero_control_inventarios",
+  "default_dashboard": "TABLERO CONTROL INVENTARIOS",
+  "aliases": [
+    "TABLERO CONTROL INVENTARIOS",
+    "CONTROL INVENTARIOS"
+  ],
+  "document_type": "dashboard_documentation"
+}

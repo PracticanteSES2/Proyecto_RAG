@@ -1,0 +1,9 @@
+{
+  "pendientes": [
+    {
+      "caso": "holdout/H48",
+      "motivo": "La documentación de TABLERO GESTION HUMANA (página CUMPLEAÑOS) mete «cumpleanos» en el vocabulario del dominio y portero_alcance anula el marcador de redacción («me ayudas a escribir un mensaje de feliz cumpleaños…» va a RAG). Arreglo en el portero (zona reservada a su equipo): en la categoría redaccion, las palabras del objeto del texto a escribir no deben anular el marcador salvo que haya intención de dato (cuántos, cifra, indicador).",
+      "commit": "07711f4"
+    }
+  ]
+}

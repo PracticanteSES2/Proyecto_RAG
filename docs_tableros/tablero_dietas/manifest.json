@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO DIETAS",
+  "semantic_model": "TABLERO DIETAS",
+  "semantic_model_key": "tablero_dietas",
+  "source_group": "tablero_dietas",
+  "default_dashboard": "TABLERO DIETAS",
+  "aliases": [
+    "TABLERO DIETAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

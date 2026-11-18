@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO CAPACITACIONES",
+  "semantic_model": "Tablero Capacitaciones",
+  "semantic_model_key": "tablero_capacitaciones",
+  "source_group": "tablero_capacitaciones",
+  "default_dashboard": "TABLERO CAPACITACIONES",
+  "aliases": [
+    "TABLERO CAPACITACIONES"
+  ],
+  "document_type": "dashboard_documentation"
+}

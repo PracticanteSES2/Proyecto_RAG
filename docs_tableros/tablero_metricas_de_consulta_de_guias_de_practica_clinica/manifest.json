@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "METRICAS DE CONSULTA DE GUIAS DE PRACTICA CLINICA",
+  "semantic_model": "Metricas de Consulta de Guias de practica clinica",
+  "semantic_model_key": "metricas_de_consulta_de_guias_de_practica_clinica",
+  "source_group": "tablero_metricas_de_consulta_de_guias_de_practica_clinica",
+  "default_dashboard": "METRICAS DE CONSULTA DE GUIAS DE PRACTICA CLINICA",
+  "aliases": [
+    "METRICAS DE CONSULTA DE GUIAS DE PRACTICA CLINICA"
+  ],
+  "document_type": "dashboard_documentation"
+}

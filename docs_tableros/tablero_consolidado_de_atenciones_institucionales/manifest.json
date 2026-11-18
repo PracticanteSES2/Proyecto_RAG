@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "CONSOLIDADO DE ATENCIONES INSTITUCIONALES",
+  "semantic_model": "CONSOLIDADO DE ATENCIONES INSTITUCIONALES",
+  "semantic_model_key": "consolidado_de_atenciones_institucionales",
+  "source_group": "tablero_consolidado_de_atenciones_institucionales",
+  "default_dashboard": "CONSOLIDADO DE ATENCIONES INSTITUCIONALES",
+  "aliases": [
+    "CONSOLIDADO DE ATENCIONES INSTITUCIONALES"
+  ],
+  "document_type": "dashboard_documentation"
+}

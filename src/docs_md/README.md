@@ -45,8 +45,65 @@ Secciones y orden (las vacías se omiten, salvo Propósito e Historial):
 | `indexacion.py` (ahora `src/catalogo/indexacion.py`) | reindexar_grupo(source_group, qdrant_client=None, *, project_root=None, md_root=None, embedder=None, incremental=True) -> dict; cliente_qdrant_de_la_app() | agente ingesta (hecho) |
 | `diccionario.py` | generar_esqueleto / cobertura / comparar_con_modelo (+ `uso.py`) | diccionario (hecho) |
 | `pbip.py` | extraer_hechos / comparar / esqueleto (+ guardar_instantanea / cambios_desde_instantanea; acepta PBIP o .pbix PBIR) | agente pbip (hecho) |
+| `esqueleto_modelo.py` | faltantes / generar / escribir: documentación inicial de un tablero SIN PBIP (+ `dax_texto.describir`) | agente docs-faltantes (hecho) |
+| `refresco_modelo.py` | refrescar: rehace lo generado y sin revisar de un grupo ya escrito sin PBIP | agente docs-faltantes (hecho) |
 | `src/ingestion` | leer `md/` y producir el JSON normalizado del RAG | agente ingesta |
 | `pages/` (Streamlit) | ver documentación, proponer cambio, aprobar, reindexar | agente interfaz |
+
+## Tableros sin PBIP (`esqueleto_modelo.py`, `dax_texto.py`, `tools/documentar_tableros.py`)
+
+Para que ningún modelo del área de trabajo quede sin carpeta en `docs_tableros/` (`tests/docs_md/test_cobertura_tableros.py`).
+Fuentes, solo lectura: `data/catalog/report_links.json` (páginas), `data/catalog/model_registry.json` (clave) y
+`data/model_metadata/<clave>/*.csv`. No consulta Power BI y nunca pisa un archivo existente.
+
+```
+python -X utf8 -m tools.documentar_tableros listar
+python -X utf8 -m tools.documentar_tableros generar --faltantes --escribir [--textos textos.json]
+python -X utf8 -m tools.documentar_tableros refrescar --todos   # tras cambiar el generador o resincronizar el modelo
+```
+
+- **Grupo**: la clave del modelo, con `tablero_` delante si no lo trae. El manifest no lleva `pbir_path` ni alias de una sola palabra.
+- **`_general.md`**: Propósito (resumen de `--textos`, si lo hay, y lo que consta: páginas, tablas, medidas), una entrada de
+  Fuentes de datos por tabla (modo, columnas, medidas que guarda), una de Definiciones por medida («Medida X») con la lectura
+  literal de su fórmula (`dax_texto.describir`: agregaciones, divisiones, sumas, CALCULATE, DIVIDE; lo demás se resume por
+  funciones y tablas) y Observaciones: sin PBIP, qué se puede consultar o «Sin medidas», columnas de credenciales (solo que
+  existen; no se listan entre las columnas de la tabla) y columnas que por su nombre identifican o contactan a un paciente u
+  otra persona, con el mismo criterio con que el motor las bloquea (`src.comun.columnas_sensibles.clase_sensible`). Los
+  nombres de colaboradores (médico, cirujano, asesor) NO se marcan: se permiten en agrupaciones y rankings.
+- **Páginas**: solo lo que consta (nombre, posición, `id_pagina`); sin Indicadores ni Visuales y sin citar `[Medida]`, para no
+  atribuirle a una página medidas que no se sabe si usa. «Coincidencia por nombre» lista tablas y medidas con palabras en común.
+  Una página llamada «General» se documenta como `PÁGINA GENERAL` con `pagina_pbip: General`.
+- **Diccionario**: lo escribe `diccionario.escribir_esqueleto`, que hereda las descripciones de `_general.md`; por eso la
+  frase de cada medida va antes de «Medida [X]» y sin corchetes.
+- **Refresco** (`refresco_modelo.refrescar`): como `escribir` no pisa nada, para aplicar un generador nuevo a lo ya escrito
+  se rehace solo lo que conserva su marca sin revisar («Qué representa cada fila: por confirmar.», «Significado de negocio
+  por confirmar.», «Granularidad: Por confirmar.») y las observaciones que solo escribe el generador; el Propósito y lo
+  revisado quedan igual, se sube la versión y se anota el historial. Los grupos documentados desde un PBIP se omiten.
+- Lo que no consta queda «por confirmar» y se pregunta en `docs_tableros/POR_CONFIRMAR.md`. Cuando llegue el PBIP del tablero,
+  `pbip.esqueleto` y `diccionario cobertura` completan visuales, filtros y «Se usa en».
+
+### Integración en el checkout principal (RAG sí; registro de fuentes todavía no)
+
+Solo RAG, como `tablero_financiera` (medido con el banco `tests.eval.run --harness realistic --llm fake` el 2026-11-18:
+las preguntas de datos no cambian de ruta; 128/164 frente a 130/164 por dos preguntas documentales que ahora recuperan el
+diccionario generado de DASHBOARD GESTION):
+
+```powershell
+# grupos de docs_tableros sin data/raw (los 27 nuevos y tablero_financiera, que ya está indexado: se rehace igual)
+$grupos = Get-ChildItem docs_tableros -Directory | Where-Object { -not (Test-Path "data/raw/$($_.Name)") } | ForEach-Object Name
+python -X utf8 -c "import sys; from src.catalogo.indexacion import reindexar_grupo as r; [print(g, r(g, verbose=False)['errores']) for g in sys.argv[1:]]" @grupos
+```
+
+Registro como fuentes consultables (`data/catalog/source_registry.json`): PROPUESTO, NO APLICAR aún. En la misma
+medición bajó a 125/164: las preguntas de triage pasan a contrapregunta (TRIAGES también en control gineco, Nueva EPS y
+briefing de urgencias) y «NUEVA EPS» empata con el alias «EPS» (`master_metric_resolver._dashboard_match_score`). Cuando
+eso se resuelva, el cambio es dejar el manifest de cada grupo en `data/raw/<grupo>/` y reconstruir catálogos y registro:
+
+```powershell
+$nuevos = Get-ChildItem docs_tableros -Directory | Where-Object { -not (Test-Path "data/raw/$($_.Name)") }   # incluye tablero_financiera
+foreach ($g in $nuevos) { New-Item -ItemType Directory -Force "data/raw/$($g.Name)" | Out-Null; Copy-Item "$($g.FullName)/manifest.json" "data/raw/$($g.Name)/manifest.json" }
+python -X utf8 -m src.semantic.powerbi_catalog_manager      # catálogos técnicos + source_registry.json (status ready)
+```
 
 ## Ingesta en el RAG (`ingesta.py`, `src/ingestion/document_parser.py`)
 

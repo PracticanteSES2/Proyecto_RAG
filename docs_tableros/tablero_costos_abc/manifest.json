@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO COSTOS ABC",
+  "semantic_model": "TABLERO COSTOS ABC",
+  "semantic_model_key": "tablero_costos_abc",
+  "source_group": "tablero_costos_abc",
+  "default_dashboard": "TABLERO COSTOS ABC",
+  "aliases": [
+    "TABLERO COSTOS ABC",
+    "COSTOS ABC"
+  ],
+  "document_type": "dashboard_documentation"
+}

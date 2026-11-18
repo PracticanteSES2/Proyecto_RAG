@@ -1,0 +1,12 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO ENCUESTAS",
+  "semantic_model": "TABLERO ENCUESTAS",
+  "semantic_model_key": "tablero_encuestas",
+  "source_group": "tablero_encuestas",
+  "default_dashboard": "TABLERO ENCUESTAS",
+  "aliases": [
+    "TABLERO ENCUESTAS"
+  ],
+  "document_type": "dashboard_documentation"
+}

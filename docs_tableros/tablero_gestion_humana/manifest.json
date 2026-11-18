@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO GESTION HUMANA",
+  "semantic_model": "TABLERO GESTION HUMANA",
+  "semantic_model_key": "tablero_gestion_humana",
+  "source_group": "tablero_gestion_humana",
+  "default_dashboard": "TABLERO GESTION HUMANA",
+  "aliases": [
+    "TABLERO GESTION HUMANA",
+    "GESTION HUMANA"
+  ],
+  "document_type": "dashboard_documentation"
+}

@@ -14,6 +14,7 @@ Cómo leerla:
 - Menciones «Por confirmar» en los .md: 644 → 466 (en los diccionarios: 156 → 85). Corte: 2026-11-03.
 - Preguntas para el propietario: 145, de ellas 44 con impacto en tarjetas o indicadores.
 - Consultas DAX de solo lectura: 53 en `tools/consultas_por_confirmar.json`; se ejecutaron 52 contra el modelo publicado el 2026-11-03 y sus conclusiones ya están en los .md. La referencia-01 no se ejecutó porque agrupa por una columna que puede traer nombres de personas.
+- Tableros agregados el 2026-11-12: 27, documentados solo desde el catálogo de páginas y el modelo publicado (sin PBIP ni documentación del propietario). Suman 1777 menciones «Por confirmar» y 96 preguntas (64 con impacto en tarjetas o indicadores); no entran en los conteos de arriba.
 
 | Tablero | Menciones que quedan | Preguntas |
 |---|---|---|
@@ -33,6 +34,33 @@ Cómo leerla:
 | TABLERO FARMACIA | 8 | 6 | 
 | TABLERO RECEPCION TECNICA | 7 | 5 | 
 | TABLERO ANTIBIOTICOS | 3 | 3 | 
+| DASHBOARD GESTION | 464 | 8 | 
+| TABLERO ENCUESTAS | 173 | 4 | 
+| TABLERO TIEMPOS EGRESO | 127 | 3 | 
+| TABLERO FACTURACION URGENCIAS | 120 | 5 | 
+| TABLERO CONTROL GINECO | 106 | 3 | 
+| TABLERO CONTROL INVENTARIOS | 87 | 3 | 
+| TABLERO CONSULTA EXTERNA | 81 | 4 | 
+| CONSOLIDADO DE ATENCIONES INSTITUCIONALES | 74 | 4 | 
+| TABLERO GESTION HUMANA | 67 | 3 | 
+| TABLERO CAPACITACIONES | 58 | 3 | 
+| CASOS SIGIBIOMEDICA | 44 | 4 | 
+| TABLERO MEDIDAS DE CONCILIACION | 42 | 4 | 
+| SES TE DA MAS | 40 | 3 | 
+| TABLERO NUEVA EPS | 38 | 3 | 
+| TABLERO DIGITURNO | 35 | 4 | 
+| TABLERO DIETAS | 29 | 3 | 
+| TABLERO SERVICIOS | 25 | 3 | 
+| TABLERO CARTERA | 24 | 3 | 
+| TABLERO UNIDAD COORDINADA DE FRACTURAS | 22 | 3 | 
+| TABLERO COSTOS ABC | 20 | 4 | 
+| INFORMES EJECUTIVOS 2026 | 19 | 4 | 
+| TABLERO BRIEFING URGENCIAS | 19 | 3 | 
+| TABLERO EDUCACION INVESTIGACION | 17 | 3 | 
+| TABLERO GESTION CAMAS | 13 | 3 | 
+| PRESUPUESTO | 12 | 3 | 
+| METRICAS DE CONSULTA DE GUIAS DE PRACTICA CLINICA | 11 | 3 | 
+| ANALISIS DE VALOR E INSUMOS POR CUPS | 10 | 3 | 
 
 ## Una petición para varios tableros: PBIP completos
 
@@ -44,6 +72,7 @@ Varios PBIP de `tableros/` llegan sin la definición de los visuales (carpetas `
 - **TABLERO LAVANDERIA**: ¿Puede compartir el PBIP con los visuales de la página? El actual no trae visuales, así que los totales (suma de Peso) y el porcentaje de participación se documentaron desde la documentación del propietario.
 - **TABLERO PERFIL DE MORBILIDAD**: ¿Puede compartir el PBIP completo del TABLERO PERFIL DE MORBILIDAD? El local trae las páginas sin visuales; sin él no se documentan los visuales ni las tablas (AMBULATORIO, PERIOPERATORIA o MATRIZ 2024) de las 7 páginas ocultas ambulatorias y perioperatorias.
 - **TABLERO REFERENCIA**: ¿Puede compartir el PBIP completo de TABLERO REFERENCIA? El local no trae visuales: faltan los filtros reales (la documentación dice EPS, rango de edad y fechas; la captura, EPS/ESTADO, DOCUMENTO y fechas), los visuales de SEGUIMIENTOS REMISION y de qué tabla toma cada visual de DETALLE REMISION.
+- **Los 27 tableros agregados el 2026-11-12** (desde ANALISIS DE VALOR E INSUMOS POR CUPS hasta TABLERO UNIDAD COORDINADA DE FRACTURAS, ver sus secciones al final): no hay PBIP ni .pbix local de ninguno. ¿Puede exportar el PBIP de cada uno desde Power BI Desktop y dejarlo en `tableros/`? Con él se documentan sin el propietario los visuales, filtros, segmentadores y la medida de cada tarjeta, y se resuelve la pregunta «¿qué muestra cada página?» de todos ellos.
 
 ## TABLERO DE ATENCIONES INSTITUCIONALES
 
@@ -352,3 +381,315 @@ Varios PBIP de `tableros/` llegan sin la definición de los visuales (carpetas `
 ### Páginas, navegación y mantenimiento
 
 2. **LAV-2** ¿Los segmentadores Año y Mes filtran por Fecha (encabezado) o por FechaRegistro (pesaje)? Casi no cambia el resultado: menos del 1 % de los pesajes cae en otro mes. — dónde: `_diccionario.md › Columnas clave › LAVANDERIA[Fecha]; pagina_1.md › Observaciones › Fecha de los filtros`.
+
+## ANALISIS DE VALOR E INSUMOS POR CUPS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **CUPS-1** ¿Es correcta esta descripción del tablero: «Detalle de servicios por CUPS con cantidad y valor»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **CUPS-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **CUPS-3** ¿Qué muestra la página Página 1? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `pagina_1.md › Propósito`.
+
+## TABLERO BRIEFING URGENCIAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **BRU-1** ¿Es correcta esta descripción del tablero: «Camas de urgencias y órdenes de hospitalización y de salida»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **BRU-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **BRU-3** ¿Qué muestra cada una de las 2 páginas (DATOS, ORDENES)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO CAPACITACIONES
+
+### Afecta una tarjeta o un indicador visible
+
+1. **CAP-1** ¿Es correcta esta descripción del tablero: «Capacitaciones y asistentes por área, estrategia, objetivo y tema»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **CAP-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **CAP-3** ¿Qué muestra cada una de las 8 páginas (ASISTENTES, CAPACITACIONES X AREA, CAPACITACIONES X ESTRATEGIA, CAPACITACIONES X OBJETIVO, CAPACITACIONES X TEMA, CAPACITADOS X ESTRATEGIA, DETALLE, RESUMEN)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO CARTERA
+
+### Afecta una tarjeta o un indicador visible
+
+1. **CAR-1** ¿Es correcta esta descripción del tablero: «Cartera por edades y tendencia de la cartera»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **CAR-2** De las 2 medidas ([PRP_RADICADO], [%recuperacion]) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **CAR-3** ¿Qué muestra cada una de las 2 páginas (CARTERA X EDADES, TENDENCIA CARTERA)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## CASOS SIGIBIOMEDICA
+
+### Afecta una tarjeta o un indicador visible
+
+1. **SIGI-1** ¿Es correcta esta descripción del tablero: «Casos o solicitudes de servicio de SIGIBIOMEDICA y su calificación»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **SIGI-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **SIGI-3** El modelo publicado trae columnas de credenciales (usu_clave y usu_password en las tablas usuario y usuariosolicitante). ¿Se pueden quitar del modelo? El chat no las consulta ni las documenta. — dónde: `_general.md › Observaciones › Credenciales`.
+4. **SIGI-4** ¿Qué muestra cada una de las 2 páginas (PÁGINA GENERAL, Satisfaccion)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## CONSOLIDADO DE ATENCIONES INSTITUCIONALES
+
+### Afecta una tarjeta o un indicador visible
+
+1. **CON-1** ¿Es correcta esta descripción del tablero: «Totales y promedios mensuales de atenciones por tipo»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **CON-2** De las 20 medidas ([Promedio_triages], [TOTAL_TRIAGES], [Promedio_Consultas], [TOTAL_URG], [Promedio_Consultas_gineco], [TOTAL_GIN] y 14 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **CON-3** Las medidas de promedio ([Promedio_triages], [PROM_CX], …) promedian el conteo mensual de los meses anteriores al actual del año en curso. ¿Es el «promedio mensual del año» que muestra el informe? En enero no habría meses que promediar. — dónde: `_general.md › Definiciones › Medida Promedio_triages`.
+
+### Páginas, navegación y mantenimiento
+
+4. **CON-4** ¿Qué muestra la página ATENCIONES? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `atenciones.md › Propósito`.
+
+## TABLERO CONSULTA EXTERNA
+
+### Afecta una tarjeta o un indicador visible
+
+1. **CEX-1** ¿Es correcta esta descripción del tablero: «Consulta externa: tiempos de atención, médicos con agenda, call center y agenda de especialistas»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **CEX-2** De las 19 medidas ([PROMEDIO_ATENCION_FACTURACION], [TOTAL_ATENCIONES], [TIEMPO_PROMEDIO_LAB], [TOTAL_ATENCION], [PROMEDIO_ATENCION], [PromedioMinutosPorAtencion] y 13 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **CEX-3** [TIEMPO_PROMEDIO_LAB] devuelve siempre vacío (BLANK). ¿Fue reemplazada por [TIEMPO_ATENCION_LABORATORIO] y se puede retirar? — dónde: `_general.md › Definiciones › Medida TIEMPO_PROMEDIO_LAB`.
+
+### Páginas, navegación y mantenimiento
+
+4. **CEX-4** ¿Qué muestra cada una de las 4 páginas (AGENDA ESPECIALISTAS, CALL CENTER, INDICADORES, MEDICOS CON AGENDA)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO CONTROL GINECO
+
+### Afecta una tarjeta o un indicador visible
+
+1. **GIN-1** ¿Es correcta esta descripción del tablero: «Control de ginecobstetricia: triages, ingresos, consultas, salas, partos, valoraciones y egresos»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **GIN-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **GIN-3** ¿Qué muestra cada una de las 18 páginas (CONSULTAS_DIA, CUIDADO CRITICO HISTORICO, DATOS HISTORICOS, EGRESOS, EGRESOS_HIST, HISTORICO VALORACIONES, INGRESOS_DIA, INGRESOS HISTORICO y 10 más)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO CONTROL INVENTARIOS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **INV-1** ¿Es correcta esta descripción del tablero: «Inventario de equipos, accesorios y software: ubicación, mantenimiento, garantía y préstamo»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **INV-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **INV-3** ¿Qué muestra cada una de las 15 páginas (ACCESORIOS, ACCESORIOS POR UBICACION, EQUIPOS, EQUIPOS POR UBICACION, GARANTIA ACCESORIOS, GARANTIA EQUIPOS, HISTORIAL, MANTENIMIENTO ACCESORIOS y 7 más)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO COSTOS ABC
+
+### Afecta una tarjeta o un indicador visible
+
+1. **ABC-1** ¿Es correcta esta descripción del tablero: «Costos por actividad»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **ABC-2** De las 2 medidas ([COSTOS_2024], [COSTOS_2025]) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **ABC-3** [COSTOS_2024] y [COSTOS_2025] cuentan valores distintos de INFORME_COSTOS[CODACTI] por año: cuentan actividades, no suman costos. ¿Es lo que se quiere mostrar y habrá medida para 2026? — dónde: `_general.md › Definiciones › Medida COSTOS_2024`.
+
+### Páginas, navegación y mantenimiento
+
+4. **ABC-4** ¿Qué muestra la página Página 1? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `pagina_1.md › Propósito`.
+
+## DASHBOARD GESTION
+
+### Afecta una tarjeta o un indicador visible
+
+1. **GES-1** ¿Es correcta esta descripción del tablero: «Gestión hospitalaria: ocupación, estancia, giro cama, camas, referencia, remisiones y autorizaciones»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **GES-2** De las 23 medidas ([%OCUPACIONHOS], [TOTAL_OCUPADAS], [PROMEDIO], [GIRO], [Egresos UCI], [PROM UCI] y 17 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **GES-3** [VALOR_INICIAL] (0), [VALOR_FINAL] (1000) y [VALOR_OBJETIVO] (120) son valores fijos guardados en FACT_SOLICITUD_CAMAS. ¿Son el mínimo, el máximo y la meta de un medidor? ¿De cuál indicador y en qué unidad? — dónde: `_general.md › Definiciones › Medida VALOR_OBJETIVO`.
+4. **GES-4** [TotalN] combina las columnas A1, A2, B1, B2, C, D y E de NEDOCS con coeficientes fijos (85,8; 600; 5,64; 0,93; 13,4; menos 20). ¿Es el puntaje NEDOCS de saturación de urgencias y qué representa cada columna? — dónde: `_general.md › Definiciones › Medida TotalN`.
+5. **GES-5** Hay tres medidas de giro cama ([GIRO], [GIRO_CAMA], [GIRO_CAMA_IND]) y cuatro de promedio de estancia ([PROMEDIO], [PROM_EST], [PROM_ESTANCIA], [PROMEDIO_ESTANCIA_IND]) con tablas distintas. ¿Cuál usa cada página y cuál es la oficial? — dónde: `_general.md › Definiciones`.
+
+### Páginas, navegación y mantenimiento
+
+6. **GES-6** Las tablas PRUEBA RECAMBIO y PRUEBA_ESTADOS_CAMA tienen nombre de prueba, pero [%OCUPACIONALC] usa PRUEBA_ESTADOS_CAMA. ¿Están en uso o se pueden retirar? — dónde: `_general.md › Fuentes de datos › PRUEBA_ESTADOS_CAMA`.
+7. **GES-7** El modelo publicado trae columnas de credenciales (DIM_USUARIOS[usu_clave]). ¿Se pueden quitar del modelo? El chat no las consulta ni las documenta. — dónde: `_general.md › Observaciones › Credenciales`.
+8. **GES-8** ¿Qué muestra cada una de las 65 páginas (CAMAS DISPONIBLES, CAMAS DISPONIBLES DIRECT, CENTRAL AUTORIZACIONES, CIRUGÍAS AGENDADAS, CIRUGIAS PPP, COMPARATIVO ESTANCIA, COMPARATIVO ESTANCIA UCI, COMPARATIVO GIRO CAMA y 57 más)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO DIETAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **DIE-1** ¿Es correcta esta descripción del tablero: «Dietas por turno y liquidación de dietas»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **DIE-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **DIE-3** ¿Qué muestra cada una de las 4 páginas (DIETAS X TURNO, Duplicado de LIQUIDACION DIETAS, INICIO, LIQUIDACION DIETAS)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO DIGITURNO
+
+### Afecta una tarjeta o un indicador visible
+
+1. **DIG-1** ¿Es correcta esta descripción del tablero: «Turnos del digiturno: atenciones del día, histórico, no atendidos y tiempos»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **DIG-2** De las 4 medidas ([TIEMPO_REAL_MAYOR], [ATENCIONES_2024], [ATENCIONES_2025], [TIEMPO_REAL_ATENCION]) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **DIG-3** [ATENCIONES_2024] y [ATENCIONES_2025] promedian HISTORICO[MINUTOS] (un tiempo), aunque se llaman «atenciones». ¿Son tiempos promedio de atención en minutos? ¿Habrá medida para 2026? — dónde: `_general.md › Definiciones › Medida ATENCIONES_2024`.
+
+### Páginas, navegación y mantenimiento
+
+4. **DIG-4** ¿Qué muestra cada una de las 5 páginas (ATENCIONES DIA, COMPARATIVO MESES, DETALLE NO ATENDIDOS, HISTORICO, PROMEDIO TIEMPO POR TRAMO HORARIO)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO EDUCACION INVESTIGACION
+
+### Afecta una tarjeta o un indicador visible
+
+1. **EDU-1** ¿Es correcta esta descripción del tablero: «Estudiantes y su historial de rotación»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **EDU-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **EDU-3** ¿Qué muestra cada una de las 2 páginas (DETALLE, INICIO)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO ENCUESTAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **ENC-1** ¿Es correcta esta descripción del tablero: «Encuestas de satisfacción: NPS, cumplimiento, satisfacción y recomendación»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **ENC-2** De las 38 medidas ([%CUMPLIMIENTO_1_9], [%CUMPLIMIENTO_2_9], [%CUMPLIMIENTO_3_9], [%CUMPLIMIENTO_4_9], [%CUMPLIMIENTO_1_10], [%CUMPLIMIENTO_2_10] y 32 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **ENC-3** Las medidas %CUMPLIMIENTO_n_9, _10 y _11 no dicen a qué pregunta ni a qué encuesta corresponde cada número, y algunas se calculan como 1 menos la proporción. ¿Qué pregunta mide cada una y qué son los sufijos 9, 10 y 11? — dónde: `_general.md › Definiciones`.
+
+### Páginas, navegación y mantenimiento
+
+4. **ENC-4** ¿Qué muestra cada una de las 11 páginas (CANTIDADES GLOBAL, CANTIDADES URGENCIAS, DETALLE RESPUESTAS, ENCUESTA ANTIGUA, ENCUESTAS, GLOBAL, INICIO, NPS GENERAL y 3 más)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO FACTURACION URGENCIAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **FUR-1** ¿Es correcta esta descripción del tablero: «Facturación de urgencias: ingresos facturados, pendientes y anulados y tiempos de facturación»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **FUR-2** De las 22 medidas ([PRP_FACTU], [PRP_ANULADOS], [FACTURADOS_2024], [FACTURADOS_2025], [ANULADOS_2024], [ANULADOS_2025] y 16 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **FUR-3** Varias medidas llevan el año fijo en el nombre y en la fórmula (…_2024, …_2025). ¿Hay o habrá equivalentes para 2026, o el comparativo es solo 2024 contra 2025? — dónde: `_general.md › Definiciones`.
+
+### Páginas, navegación y mantenimiento
+
+4. **FUR-4** El modelo publicado trae columnas de credenciales (USUARIOS[USUCLAVE], USUARIOS[USUULTCLAVE] y USUARIOS[USURECPWDCOD]). ¿Se pueden quitar del modelo? El chat no las consulta ni las documenta. — dónde: `_general.md › Observaciones › Credenciales`.
+5. **FUR-5** ¿Qué muestra cada una de las 12 páginas (COMPARATIVO INGRESOS ANUALES, Duplicado de INICIO, FACTURAS ANULADAS, INGRESOS ANULADOS, INGRESOS FACTURADOS, INGRESOS PENDIENTES DE FACTURACION, INICIO, PACIENTES EN URGENCIAS y 4 más)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO GESTION CAMAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **GCA-1** ¿Es correcta esta descripción del tablero: «Marcación QR del día en la gestión de camas»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **GCA-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **GCA-3** ¿Qué muestra la página MARCACIÓN QR DIA? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `marcacion_qr_dia.md › Propósito`.
+
+## TABLERO GESTION HUMANA
+
+### Afecta una tarjeta o un indicador visible
+
+1. **GHU-1** ¿Es correcta esta descripción del tablero: «Gestión humana: colaboradores, cumpleaños, hijos, certificaciones, documentos, pólizas y vacunas»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **GHU-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **GHU-3** ¿Qué muestra cada una de las 8 páginas (CERTIFICACIONES, COLABORADORES, CONTROL DOCUMENTAL, CUMPLEAÑOS, HIJOS, PÁGINA GENERAL, POLIZAS, VACUNAS)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## INFORMES EJECUTIVOS 2026
+
+### Afecta una tarjeta o un indicador visible
+
+1. **INF-1** ¿Es correcta esta descripción del tablero: «Distribución y clasificación de eventos»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **INF-2** De las 2 medidas ([Medida], [N. Eventos]) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **INF-3** La medida [Medida] devuelve siempre vacío (BLANK). ¿Se puede retirar del modelo? — dónde: `_general.md › Definiciones › Medida Medida`.
+4. **INF-4** ¿Qué muestra cada una de las 2 páginas (CONSOLIDADO, DISTRIBUCION Y CLASIFICACION)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO MEDIDAS DE CONCILIACION
+
+### Afecta una tarjeta o un indicador visible
+
+1. **MCO-1** ¿Es correcta esta descripción del tablero: «Medidas de conciliación: casos, respuestas y tiempos de respuesta»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **MCO-2** De las 11 medidas ([%efectividad], [CASOS_SIN_RESPUESTA], [CASOS_RESPONDIDOS], [TIEMPO_MAX_SIN_RESPUESTA], [PROMEDIO_TIEMPO_RESPUESTA], [SIN_RESPUESTA_EFRI] y 5 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+3. **MCO-3** [TOTAL_EFRI] filtra GESTIONES_EFR[UsuRegOid] por un identificador fijo de usuario. ¿Qué significa EFRI y qué usuario o proceso es ese identificador? — dónde: `_general.md › Definiciones › Medida TOTAL_EFRI`.
+
+### Páginas, navegación y mantenimiento
+
+4. **MCO-4** ¿Qué muestra cada una de las 2 páginas (GESTIONES, INICIO)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## METRICAS DE CONSULTA DE GUIAS DE PRACTICA CLINICA
+
+### Afecta una tarjeta o un indicador visible
+
+1. **GPC-1** ¿Es correcta esta descripción del tablero: «Consultas a las guías de práctica clínica»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **GPC-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **GPC-3** ¿Qué muestra la página Página 1? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `pagina_1.md › Propósito`.
+
+## TABLERO NUEVA EPS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **NEP-1** ¿Es correcta esta descripción del tablero: «Atenciones de Nueva EPS: triages, urgencias, cirugías, partos, referencia y ocupación»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **NEP-2** De las 2 medidas ([RELACION_PARTOS_VAGINALES_CESAREA], [%OCUPACIONALC]) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **NEP-3** ¿Qué muestra la página TRIAGES ATENDIDOS? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `triages_atendidos.md › Propósito`.
+
+## PRESUPUESTO
+
+### Afecta una tarjeta o un indicador visible
+
+1. **PRE-1** ¿Es correcta esta descripción del tablero: «Presupuesto»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **PRE-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **PRE-3** ¿Qué muestra la página Página 1? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `pagina_1.md › Propósito`.
+
+## TABLERO SERVICIOS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **SER-1** ¿Es correcta esta descripción del tablero: «Servicios públicos: agua, luz y gas»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **SER-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **SER-3** ¿Qué muestra cada una de las 3 páginas (AGUA, GAS, LUZ)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## SES TE DA MAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **SES-1** ¿Es correcta esta descripción del tablero: «Programa SES TE DA MAS: membresías, afiliados, transacciones y consumos»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **SES-2** De las 2 medidas ([TOTAL_RECAUDADO], [Promedio Consumo Activos]) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **SES-3** ¿Qué muestra cada una de las 3 páginas (CONSOLIDADO, DETALLE CONSUMOS, DETALLE MEMBRESIAS)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO TIEMPOS EGRESO
+
+### Afecta una tarjeta o un indicador visible
+
+1. **TEG-1** ¿Es correcta esta descripción del tablero: «Tiempos del proceso de egreso: enfermería, facturación, retiro de invasivos y orientador»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **TEG-2** De las 20 medidas ([%RETIRO], [VT_RETIRO], [VT_ENFERMERIA], [%ENFERMERIA], [%E_FACTURACION], [VT_EGRESO_FACTURACION] y 14 más) solo consta la lectura literal de su fórmula. ¿Qué mide cada una para el negocio y en qué unidad? — dónde: `_general.md › Definiciones; _diccionario.md › Medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **TEG-3** ¿Qué muestra cada una de las 16 páginas (DATOS EGRESO, DATOS HISTORICOS, ENFERMERIA, FACTURACIÓN, HISTORICOS, INICIO, ORIENTADOR, RETIRO INVASIVOS y 8 más)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.
+
+## TABLERO UNIDAD COORDINADA DE FRACTURAS
+
+### Afecta una tarjeta o un indicador visible
+
+1. **FRA-1** ¿Es correcta esta descripción del tablero: «Caracterización de la unidad coordinada de fracturas»? Se dedujo solo de los nombres de páginas, tablas y medidas. — dónde: `_general.md › Propósito`.
+2. **FRA-2** El modelo no tiene medidas. ¿Qué columnas agregan las tarjetas y gráficos del informe y con qué operación (suma, conteo, promedio)? — dónde: `_general.md › Observaciones › Sin medidas`.
+
+### Páginas, navegación y mantenimiento
+
+3. **FRA-3** ¿Qué muestra cada una de las 2 páginas (CARACTERIZACIÓN, CARACTERIZACIÓN PAG 2)? Solo consta su nombre; sin PBIP no se conocen visuales, filtros ni segmentadores. — dónde: `<página>.md › Propósito`.

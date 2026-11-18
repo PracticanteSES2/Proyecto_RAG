@@ -1,0 +1,13 @@
+{
+  "workspace": "Gestion Clinica",
+  "report": "TABLERO CONTROL GINECO",
+  "semantic_model": "TABLERO CONTROL GINECO",
+  "semantic_model_key": "tablero_control_gineco",
+  "source_group": "tablero_control_gineco",
+  "default_dashboard": "TABLERO CONTROL GINECO",
+  "aliases": [
+    "TABLERO CONTROL GINECO",
+    "CONTROL GINECO"
+  ],
+  "document_type": "dashboard_documentation"
+}
