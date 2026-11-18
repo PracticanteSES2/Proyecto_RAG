@@ -50,6 +50,19 @@ La escala se decidía valor a valor (`abs(v) <= 1`).
 - **RF-12** «Ese valor no existe en el tablero» es el rechazo de RF-6 (el plan lo detecta antes de consultar).
 - **Prueba**: `tests/redaccion/test_resultado_vacio.py`.
 
+### Historia 5 — Un cálculo propio dice entre qué cifras es (P2)
+
+«compáralo con el año pasado» cerraba con «Diferencia: +2 (+25,0 %).»: sin periodos ni unidad, y el motor restaba
+aunque una cifra fuera nan o la escala del porcentaje no fuera fracción.
+
+- **RF-13** La diferencia se escribe «Diferencia de <periodo 1> frente a <periodo 2>: <cifra> <unidad> (<%>)»;
+  porcentajes en puntos porcentuales con la escala de la medida (RF-1), dinero en pesos.
+- **RF-14** Solo entre dos cifras del mismo indicador con los mismos filtros salvo el periodo; si no son
+  comparables o una no es calculable, no hay diferencia.
+- **Prueba**: `tests/redaccion/test_variacion.py`.
+
+El asistente tutea (decisión del usuario): todos los textos nuevos van en segunda persona de confianza.
+
 ## Diseño
 
 | Módulo | Contenido |
@@ -58,6 +71,7 @@ La escala se decidía valor a valor (`abs(v) <= 1`).
 | `src/chatbot/tabla_respuesta.py` (nuevo) | tabla markdown extraída; `measure_cells`, `table_for_false_blank_group` |
 | `src/chatbot/resultado_vacio.py` (nuevo) | vacíos extraídos; `is_count_metric`, `empty_scalar_sentence` |
 | `src/chatbot/rechazos.py` (nuevo) | `texto_rechazo(result)`, `dimension_name` |
+| `src/chatbot/variacion.py` (nuevo) | `variation_sentence`, `comparable_plans`, `variation_of`, `labelled_variation_notes` |
 | `src/chatbot/response_formatter.py` | 1.113 → menos de 900 líneas; reexporta la API histórica |
 | `backend/app/services/presentacion.py` | `_texto_filtro_no_soportado` delega en `texto_rechazo` |
 
@@ -67,4 +81,6 @@ La escala se decidía valor a valor (`abs(v) <= 1`).
   traer también la fecha mínima con datos; `_format_grouped_answer` sigue escalando celda a celda (se corrige al
   redactar). `app.py` (Streamlit congelado) conserva los textos antiguos de rechazo.
 - Coletillas tomadas como valor de filtro (C2), «No pude aplicar: <muletillas>» (C1), enlaces y página.
-- Rótulos técnicos como titular, decimales uniformes por columna y tratamiento de usted: pendientes.
+- Rótulos técnicos como titular («por hsunombre») y decimales uniformes por columna: pendientes.
+- `query_engine._note_variation` sigue calculando la nota cruda y `_group_cell` duplica
+  `tabla_respuesta.group_cell`: al poder tocar el motor, que delegue en `variacion` y `tabla_respuesta`.
