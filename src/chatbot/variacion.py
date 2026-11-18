@@ -71,12 +71,16 @@ def _amount(diff, other, unit, fmt, fraction):
     return text
 
 
+def _computable(number):
+    return number is not None and not is_non_finite(number)
+
+
 def variation_sentence(values, periods, label=None, fmt=None, unit=None, expression=None):
     """«Diferencia de <periodo 1> frente a <periodo 2>: <cifra y unidad>.» o None si
     no son dos cifras calculables. Sin los dos periodos: «Diferencia: <cifra>.» (la
     cifra no se pierde aunque no se sepa rotular)."""
     numbers = [_to_number(value) for value in values or []]
-    if len(numbers) != 2 or any(number is None or is_non_finite(number) for number in numbers):
+    if len(numbers) != 2 or not all(_computable(number) for number in numbers):
         return None
     current, other = numbers
     fraction = series_fraction(numbers, label, fmt, expression=expression)

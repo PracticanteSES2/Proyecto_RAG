@@ -136,28 +136,22 @@ def format_filters_line(filters):
     Los filtros temporales muestran el periodo realmente aplicado una sola vez
     («enero–marzo 2025»), aunque se apliquen con varias columnas (AÑO y MES).
     """
-    parts = []
-    seen = set()
-    for item in filters or []:
-        kind = item.get("type")
-        if kind == "date_range" or (item.get("temporal") and item.get("label")):
-            period = format_period_es(item)
-            if period and period not in seen:
-                seen.add(period)
-                parts.append(period)
-        elif item.get("values") and item.get("value") in (None, ""):
-            name = item.get("concept") or item.get("column") or "Filtro"
-            text = f"{str(name).upper()} {'≠' if item.get('negated') else '='} {', '.join(str(v) for v in item['values'])}"
-            if text not in seen:
-                seen.add(text)
-                parts.append(text)
-        elif item.get("value") not in (None, ""):
-            name = item.get("concept") or item.get("column") or "Filtro"
-            text = f"{str(name).upper()} {'≠' if item.get('negated') else '='} {item.get('value')}"
-            if text not in seen:
-                seen.add(text)
-                parts.append(text)
+    parts = list(dict.fromkeys(part for part in map(_filter_part, filters or []) if part))
     return "Filtros: " + " · ".join(parts) if parts else ""
+
+
+def _filter_part(item):
+    """Una parte de la línea «Filtros:» («enero 2026», «SERVICIO ≠ URGENCIAS») o «»."""
+    if item.get("type") == "date_range" or (item.get("temporal") and item.get("label")):
+        return format_period_es(item)
+    if item.get("values") and item.get("value") in (None, ""):
+        shown = ", ".join(str(v) for v in item["values"])
+    elif item.get("value") not in (None, ""):
+        shown = item.get("value")
+    else:
+        return ""
+    name = item.get("concept") or item.get("column") or "Filtro"
+    return f"{str(name).upper()} {'≠' if item.get('negated') else '='} {shown}"
 
 
 def format_unapplied_line(terms):
@@ -186,17 +180,23 @@ def unit_redundant(unit, label):
     return folded in words or single in words
 
 
+def _counted_sentence(label, value_text, scope, past):
+    """«En octubre de 2026, hubo **36** pacientes.» si el nombre es un conteo, o None.
+    Un monto («$ 4.952.786.591») o un porcentaje no se cuenta («TOTAL FACTURACION: $ ...»)."""
+    match = _COUNT_LABEL_RE.match(_plain(label)) if label else None
+    if not match or value_text.endswith("%") or value_text.startswith("$"):
+        return None
+    verb = "hubo" if past else "hay"
+    sentence = f"{scope}, {verb}" if scope else verb
+    return capitalize(f"{sentence} **{value_text}** {match.group('noun').strip().lower()}.")
+
+
 def lead_scalar(label, value_text, scope, past, unit=None):
     """Frase inicial de un valor único. `unit` («minutos») va junto a la
     cifra salvo que la frase ya nombre lo contado («Hay **41** camas»)."""
-    match = _COUNT_LABEL_RE.match(_plain(label)) if label else None
-    # Un monto («$ 4.952.786.591») no se cuenta: «TOTAL FACTURACION: $ ...»,
-    # no «Hay 4.952.786.591 facturacion».
-    if match and not value_text.endswith("%") and not value_text.startswith("$"):
-        noun = match.group("noun").strip().lower()
-        verb = "hubo" if past else "hay"
-        sentence = f"{scope}, {verb}" if scope else verb
-        return capitalize(f"{sentence} **{value_text}** {noun}.")
+    counted = _counted_sentence(label, value_text, scope, past)
+    if counted:
+        return counted
     if unit and not unit_redundant(unit, label):
         value_text = f"{value_text} {unit}"
     if label:
