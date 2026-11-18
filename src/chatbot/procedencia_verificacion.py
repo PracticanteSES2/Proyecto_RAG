@@ -184,15 +184,27 @@ def _firma(filtro: dict) -> str:
     return json.dumps({k: filtro.get(k) for k in _CLAVES_FIRMA}, sort_keys=True, default=str)
 
 
+def _sin_clic(filtros: list[dict]) -> list[dict]:
+    """Los filtros pedidos que el usuario no puede poner con clics en la página."""
+    return [f for f in filtros if f["como_aplicarlo"] == "no_disponible"]
+
+
+def _firmas_sin_clic(filtros: list[dict]) -> set[str]:
+    return {_firma(parte) for f in _sin_clic(filtros) for parte in f.get("_partes") or []}
+
+
+_SOLO_TABLAS = ("group_by", "ranking", "comparison", "temporal_buckets")
+
+
 def plan_del_visual(plan: dict, filtros: list[dict]) -> dict | None:
     """El plan sin los filtros que el usuario no puede poner con clics (escalar), o None si no cuadran."""
-    fuera = {_firma(p) for f in filtros if f["como_aplicarlo"] == "no_disponible" for p in f.get("_partes") or []}
+    fuera = _firmas_sin_clic(filtros)
     del_plan = [f for f in plan.get("filters") or [] if isinstance(f, dict)]
     quedan = [f for f in del_plan if _firma(f) not in fuera]
     if not fuera or len(del_plan) - len(quedan) != len(fuera):
         return None
-    sobra = ("group_by", "ranking", "comparison", "temporal_buckets")
-    return {**{k: v for k, v in plan.items() if k not in sobra}, "mode": "scalar", "filters": quedan}
+    escalar = {k: v for k, v in plan.items() if k not in _SOLO_TABLAS}
+    return {**escalar, "mode": "scalar", "filters": quedan}
 
 
 def _es_tabla(result: dict) -> bool:

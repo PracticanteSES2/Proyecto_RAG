@@ -151,12 +151,16 @@ def _texto_sobre(texto: dict, caja: tuple) -> float | None:
 
 def texto_cercano(pagina: dict | None, visual: dict | None) -> str | None:
     """Texto corto de la página que hace de rótulo de un visual sin título (cuadro de texto justo encima)."""
-    caja = _caja(visual or {})
-    if not caja or str((visual or {}).get("visual_title") or "").strip():
-        return None
-    cortos = [t for t in lienzo_de(pagina).get("textos") or [] if len(t["texto"]) <= MAX_TEXTO_ROTULO]
-    distancias = [(d, t["texto"]) for t in cortos if (d := _texto_sobre(t, caja)) is not None]
+    visual = visual or {}
+    caja = None if str(visual.get("visual_title") or "").strip() else _caja(visual)
+    distancias = _distancias_de_rotulos(pagina, caja) if caja else []
     return min(distancias)[1] if distancias else None
+
+
+def _distancias_de_rotulos(pagina: dict | None, caja: tuple) -> list[tuple]:
+    cortos = [t for t in lienzo_de(pagina).get("textos") or [] if len(t["texto"]) <= MAX_TEXTO_ROTULO]
+    distancias = ((_texto_sobre(t, caja), t["texto"]) for t in cortos)
+    return [(d, texto) for d, texto in distancias if d is not None]
 
 
 def tamano_pagina(pagina: dict | None) -> dict | None:

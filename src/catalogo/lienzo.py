@@ -45,20 +45,27 @@ def _numero(valor) -> float | None:
     return round(numero, 1) if numero > 0 else None
 
 
+def _parrafos(visual: dict):
+    for bloque in ((visual.get("visual") or {}).get("objects") or {}).get("general") or []:
+        yield from (bloque.get("properties") or {}).get("paragraphs") or []
+
+
+def _texto_de_parrafo(parrafo: dict) -> str:
+    tramos = [str(t.get("value") or "") for t in parrafo.get("textRuns") or []]
+    return " ".join("".join(tramos).split())
+
+
 def _texto_de(visual: dict) -> str:
     """Texto visible de un cuadro de texto (sus párrafos, separados por « / »)."""
-    parrafos = []
-    for bloque in ((visual.get("visual") or {}).get("objects") or {}).get("general") or []:
-        for parrafo in (bloque.get("properties") or {}).get("paragraphs") or []:
-            tramos = [str(t.get("value") or "") for t in parrafo.get("textRuns") or []]
-            texto = " ".join("".join(tramos).split())
-            if texto:
-                parrafos.append(texto)
-    return " / ".join(parrafos)[:MAX_TEXTO]
+    return " / ".join(filter(None, map(_texto_de_parrafo, _parrafos(visual))))[:MAX_TEXTO]
+
+
+def _es_cuadro_visible(visual: dict) -> bool:
+    return (visual.get("visual") or {}).get("visualType") == "textbox" and not visual.get("isHidden")
 
 
 def _cuadro_de_texto(visual: dict) -> dict | None:
-    if (visual.get("visual") or {}).get("visualType") != "textbox" or visual.get("isHidden"):
+    if not _es_cuadro_visible(visual):
         return None
     posicion = visual.get("position") or {}
     ancho, alto = _numero(posicion.get("width")), _numero(posicion.get("height"))
@@ -83,20 +90,26 @@ def _marcadores(definicion: Path) -> dict[str, list[dict]]:
     carpeta = definicion / "bookmarks"
     if not carpeta.is_dir():
         return {}
-    orden = [str(i.get("name")) for i in (_json(carpeta / "bookmarks.json") or {}).get("items") or []]
-    por_id = {}
-    for archivo in sorted(carpeta.glob("*.bookmark.json")):
-        datos = _json(archivo) or {}
-        if datos.get("name"):
-            por_id[str(datos["name"])] = datos
+    por_id = _marcadores_por_id(carpeta)
     por_pagina: dict[str, list[dict]] = {}
-    for marcador_id in [m for m in orden if m in por_id] + sorted(set(por_id) - set(orden)):
+    for marcador_id in _orden_marcadores(carpeta, por_id):
         datos = por_id[marcador_id]
         pagina = (datos.get("explorationState") or {}).get("activeSection")
         if pagina:
             por_pagina.setdefault(str(pagina), []).append(
                 {"id": marcador_id, "nombre": str(datos.get("displayName") or "").strip() or None})
     return por_pagina
+
+
+def _marcadores_por_id(carpeta: Path) -> dict[str, dict]:
+    archivos = (_json(a) or {} for a in sorted(carpeta.glob("*.bookmark.json")))
+    return {str(datos["name"]): datos for datos in archivos if datos.get("name")}
+
+
+def _orden_marcadores(carpeta: Path, por_id: dict) -> list[str]:
+    """Los del orden de `bookmarks.json` primero; los demás (sin grupo), por id."""
+    orden = [str(i.get("name")) for i in (_json(carpeta / "bookmarks.json") or {}).get("items") or []]
+    return [m for m in orden if m in por_id] + sorted(set(por_id) - set(orden))
 
 
 def _pagina(carpeta: Path, orden: dict, marcadores: dict) -> dict | None:
@@ -118,14 +131,23 @@ def leer_informe(definicion: Path | str) -> dict | None:
     carpeta = definicion / "pages"
     if not carpeta.is_dir():
         return None
-    ids = (_json(carpeta / "pages.json") or {}).get("pageOrder") or []
-    orden = {str(pagina_id): numero for numero, pagina_id in enumerate(ids, 1)}
     marcadores = _marcadores(definicion)
-    paginas = [_pagina(p, orden, marcadores) for p in sorted(carpeta.iterdir()) if p.is_dir()]
-    paginas = sorted((p for p in paginas if p), key=lambda p: (p["orden"] is None, p["orden"] or 0, p["id"]))
+    orden = _orden_paginas(carpeta)
+    paginas = filter(None, (_pagina(p, orden, marcadores) for p in sorted(carpeta.iterdir()) if p.is_dir()))
+    paginas = sorted(paginas, key=_clave_de_orden)
     if not paginas:
         return None
     return {"informe": definicion.parent.name.removesuffix(".Report"), "paginas": paginas}
+
+
+def _orden_paginas(carpeta: Path) -> dict[str, int]:
+    ids = (_json(carpeta / "pages.json") or {}).get("pageOrder") or []
+    return {str(pagina_id): numero for numero, pagina_id in enumerate(ids, 1)}
+
+
+def _clave_de_orden(pagina: dict) -> tuple:
+    """Las del `pageOrder` en su orden; las que no están, al final y por id."""
+    return pagina["orden"] is None, pagina["orden"] or 0, pagina["id"]
 
 
 def leer_lienzo_de_tableros(tableros: Path | str) -> dict:
@@ -136,13 +158,20 @@ def leer_lienzo_de_tableros(tableros: Path | str) -> dict:
 
 def resumen(lienzo: dict) -> dict:
     """Conteos para el informe del script: informes, páginas, con tamaño real, ocultas, textos y marcadores."""
-    paginas = [p for i in lienzo.get("informes") or [] for p in i.get("paginas") or []]
+    informes = lienzo.get("informes") or []
+    paginas = [p for i in informes for p in i.get("paginas") or []]
+
+    def contar(cumple) -> int:
+        return sum(1 for p in paginas if cumple(p))
+
+    def total(campo: str) -> int:
+        return sum(len(p.get(campo) or []) for p in paginas)
+
     return {
-        "informes": len(lienzo.get("informes") or []), "paginas": len(paginas),
-        "con_tamano": sum(1 for p in paginas if p.get("ancho") and p.get("alto")),
-        "ocultas": sum(1 for p in paginas if p.get("oculta")),
-        "textos": sum(len(p.get("textos") or []) for p in paginas),
-        "marcadores": sum(len(p.get("marcadores") or []) for p in paginas),
+        "informes": len(informes), "paginas": len(paginas),
+        "con_tamano": contar(lambda p: bool(p.get("ancho") and p.get("alto"))),
+        "ocultas": contar(lambda p: bool(p.get("oculta"))),
+        "textos": total("textos"), "marcadores": total("marcadores"),
     }
 
 
@@ -198,12 +227,15 @@ def fusionar(catalogo: dict | None, lienzo: dict | None) -> int:
         return 0
     por_nombre = {normalizar(i.get("informe")): {str(p.get("id")): p for p in i.get("paginas") or []}
                   for i in lienzo.get("informes") or []}
+    return sum(_anotar(informe, _del_informe(informe, por_nombre)) for informe in catalogo.get("reports") or [])
+
+
+def _anotar(informe: dict, paginas: dict) -> int:
+    """Anota el lienzo en las páginas de un informe del catálogo; devuelve cuántas lo recibieron."""
     anotadas = 0
-    for informe in catalogo.get("reports") or []:
-        paginas = _del_informe(informe, por_nombre)
-        for pagina in informe.get("pages") or []:
-            datos = paginas.get(str(pagina.get("page_name")))
-            if datos:
-                pagina["lienzo"] = {k: v for k, v in datos.items() if k not in ("id", "nombre")}
-                anotadas += 1
+    for pagina in informe.get("pages") or []:
+        datos = paginas.get(str(pagina.get("page_name")))
+        if datos:
+            pagina["lienzo"] = {k: v for k, v in datos.items() if k not in ("id", "nombre")}
+            anotadas += 1
     return anotadas
