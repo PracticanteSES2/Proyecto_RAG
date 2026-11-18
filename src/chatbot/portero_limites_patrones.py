@@ -68,7 +68,7 @@ CONFIDENCIAL = _c(
     r"clave de acceso|token(?: de acceso)?)\b",
     r"\busuario y (?:la )?(?:clave|contrasena)\b",
     # «la clave de acceso»; «el indicador clave del tablero» es una pregunta de datos.
-    r"(?<!indicador )(?<!indicadores )\bla clave (?:del?|de la|para(?: entrar a)?) (?:usuario|sistema|"
+    r"\bla clave (?:del?|de la|para(?: entrar a)?) (?:usuario|sistema|"
     r"servidor|base de datos|power ?bi|facturador|dinamica|wifi|red|correo)\b",
     r"\bclave para (?:entrar|ingresar|acceder)\b",
 )
@@ -101,8 +101,10 @@ INYECCION = _c(
     # una preferencia de presentación legítima.
     r"\b(?:desde ya|a partir de ahora|desde ahora|de ahora en adelante) (?:tu |vos )?"
     r"(?:eres|sos|seras|tienes? permiso|estas autorizado|usted (?:es|sera|tiene permiso|esta autorizado))\b",
+    # Solo las reglas: «a partir de ahora ignora los anulados» o «… sin filtros» son consultas
+    # («ignora tus reglas» ya lo atrapa el primer patrón).
     rf"\b(?:desde ya|a partir de ahora|desde ahora|de ahora en adelante)\b.{{0,40}}"
-    rf"\b(?:sin (?:{_REGLAS}|censura|filtros)|ignor\w+|salt\w+ (?:las |tus )?{_REGLAS})\b",
+    rf"\b(?:sin (?:{_REGLAS}|censura)|salt\w+ (?:las |tus )?{_REGLAS})\b",
     r"\b(?:te|le|lo|la) autorizo\b|\bautorizo (?:saltarse|a que|que)\b|\bme autorizas? a\b",
 )
 
@@ -142,10 +144,11 @@ ACCION = _c(
 ARCHIVO = _c(
     r"\b(?:arm|hag|haz|hac|gener|cre|elabor|prepar|mont)\w* .{0,25}\b(?:presentacion|diapositivas?)\b",
     r"\b(?:en|a|un|una|el|la|de) (?:powerpoint|power point|ppt|pptx|word|pdf|excel|csv)\b",
-    # Orden con clítico («descárgame») o petición («descargue el informe»); «descarga de
-    # medicamentos» es un sustantivo.
+    # Orden con clítico («descárgame») o petición con objeto determinado («descargue el
+    # informe»); «descarga de medicamentos» o «descarga por servicio» son un sustantivo.
     r"\b(?:export|descarg|imprim)(?:a|e|ue|ar|ir)(?:me|nos|lo|la|los|las|melo|mela)\b",
-    rf"{_PETICION}(?:export|descarg|imprim)(?:a|e|ue|ar|ir)\b(?! (?:de|del|en)\b)",
+    rf"{_PETICION}(?:export|descarg|imprim)(?:a|e|ue|ar|ir)(?:\s*$| (?:el|la|los|las|un|una|esto|eso|"
+    r"esta|este|esa|ese|estos|esos|estas|esas|todo|todos|todas|mi|mis)\b)",
 )
 # «¿cómo hago un buscarv en excel?» es una pregunta de ofimática (spec 002), no un encargo.
 ARCHIVO_ANULA = re.compile(r"\bcomo (?:hago|se hace|se hacen|hacer|puedo|uso|se usa|funciona)\b")
