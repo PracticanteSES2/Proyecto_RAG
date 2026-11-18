@@ -36,6 +36,7 @@ import weakref
 from datetime import date
 
 from src.chatbot import procedencia_pasos as textos
+from src.chatbot.procedencia_origen import filtro_del_tablero_reemplazado
 from src.comun.entorno import env_float
 
 LOG = logging.getLogger(__name__)
@@ -140,12 +141,26 @@ class _CacheComprobaciones:
 _CACHE = _CacheComprobaciones()
 
 
+def _espera(respuesta: dict) -> float:
+    """Segundos que el proveedor pasó esperando el candado o abriendo la conexión (no cuentan en el límite)."""
+    total = 0.0
+    for campo in ("wait_s", "connect_s"):
+        try:
+            total += max(0.0, float(respuesta.get(campo) or 0.0))
+        except (TypeError, ValueError):
+            pass
+    return total
+
+
 def _ejecutar(dax: str, modelo, proveedor, limite: float) -> dict:
+    """El límite (CommandTimeout del proveedor) solo cubre la ejecución: la espera del candado de la conexión
+    y abrirla no están acotadas, y tampoco cuentan para decidir si el tiempo venció."""
     extra = {"timeout_s": limite} if _acepta_limite(proveedor) else {}
     inicio = time.monotonic()
     respuesta = proveedor.execute_dax(dax=dax, semantic_model=modelo, **extra) or {}
     if respuesta.get("status") != "success":
-        vencio = bool(respuesta.get("timed_out")) or time.monotonic() - inicio >= 0.98 * limite
+        ejecucion = time.monotonic() - inicio - _espera(respuesta)
+        vencio = bool(respuesta.get("timed_out")) or ejecucion >= 0.98 * limite
         return {"status": "tiempo" if vencio else "error"}
     filas = respuesta.get("rows") or []
     return {"status": "success", "value": next(iter((filas[0] or {}).values()), None) if filas else None}
@@ -223,8 +238,8 @@ def _impedimento(result: dict, origen: dict | None, filtros: list[dict]) -> str 
         return "visual_no_visible"
     if not textos.muestra_solo_la_cifra(origen["tipo"]):
         return "desglosada"
-    if not any(f["como_aplicarlo"] == "no_disponible" for f in filtros):
-        return "otros_filtros"
+    if not any(f["como_aplicarlo"] == "no_disponible" for f in filtros) or filtro_del_tablero_reemplazado(result):
+        return "otros_filtros"   # reemplazado: la expresión del plan ya no trae el filtro del visual
     return None
 
 

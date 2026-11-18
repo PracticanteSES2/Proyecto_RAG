@@ -150,6 +150,17 @@ class NoVerificadaTest(unittest.TestCase):
         self.assertIn("tardó demasiado", datos["verificacion"]["detalle"])
         self.assertEqual(len(proveedor.consultas), 1)
 
+    def test_esperar_la_conexion_no_cuenta_como_tiempo_vencido(self):
+        """Un error lento por esperar el candado o abrir la conexión (`wait_s`, `connect_s` del proveedor) es un
+        error, no un tiempo vencido: el CommandTimeout solo mide la ejecución."""
+        proveedor = ProveedorDoble(respuesta={"status": "error", "error": "rechazada", "wait_s": 4.0,
+                                              "connect_s": 1.5})
+        with mock.patch.object(V.time, "monotonic", side_effect=[100.0, 106.0]):
+            self.assertEqual(V._ejecutar("EVALUATE\nROW(1)", A.MODELO, proveedor, 5.0), {"status": "error"})
+        sin_espera = ProveedorDoble(respuesta={"status": "error", "error": "rechazada"})
+        with mock.patch.object(V.time, "monotonic", side_effect=[100.0, 106.0]):
+            self.assertEqual(V._ejecutar("EVALUATE\nROW(1)", A.MODELO, sin_espera, 5.0), {"status": "tiempo"})
+
     def test_error_de_power_bi_o_excepcion_del_proveedor(self):
         self.no_verificada(verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]),
                                       ProveedorDoble(respuesta={"status": "error", "error": "rechazada"})))
@@ -166,6 +177,22 @@ class NoVerificadaTest(unittest.TestCase):
         consultar = V.consultor_de(MotorDoble(proveedor, sin_camas))
         datos = procedencia_para_resultado(A.caso_ocupacion_hoy(filtros=[A.SEDE]), A.CATALOGO, {}, consultar)
         self.no_verificada(datos)
+        self.assertEqual(proveedor.consultas, [])
+
+    def test_filtro_del_tablero_reemplazado_no_se_compara_ni_consulta(self):
+        """Si la pregunta reemplazó un filtro del tablero, la expresión del plan ya no trae el del visual: la
+        consulta extra no reproduciría lo que muestra el tablero, así que no se afirma ninguna cifra."""
+        from src.chatbot.response_formatter import REPLACED_FILTER_NOTE_PREFIX
+
+        proveedor = ProveedorDoble(valor=0.91)
+        nota = f"{REPLACED_FILTER_NOTE_PREFIX} SEDES[SEDE]."
+        for result in (A.caso_ocupacion_hoy(filtros=[A.SERVICIO, A.SEDE], plan={"notes": [nota]}),
+                       A.caso_ocupacion_hoy(filtros=[A.SERVICIO, A.SEDE], notes=[nota])):
+            with self.subTest(notas=bool(result.get("notes"))):
+                datos = verificada(result, proveedor)
+                self.assertEqual(datos["verificacion"]["estado"], "no_verificada")
+                self.assertIn("mismos filtros", datos["verificacion"]["detalle"])
+                self.assertNotEqual(datos["etiqueta_nivel"], "Comprobado en el tablero")
         self.assertEqual(proveedor.consultas, [])
 
     def test_lo_que_no_es_una_cifra_de_una_tarjeta_visible_no_gasta_consulta(self):

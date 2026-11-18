@@ -32,6 +32,20 @@ def del_resultado(result: dict, campo: str, defecto=None):
     return primero(result.get(campo), (result.get("query_plan") or {}).get(campo), defecto)
 
 
+def notas_de(result: dict) -> list[str]:
+    """Notas del plan de consulta y del resultado."""
+    notas = [*del_resultado(result, "notes", []), *(result.get("notes") or [])]
+    return [str(n) for n in notas if n]
+
+
+def filtro_del_tablero_reemplazado(result: dict) -> bool:
+    """¿La pregunta reemplazó un filtro del tablero? Entonces la expresión del plan ya no trae ese filtro del
+    visual (`filtros_tablero._apply_board_filter_context`) y no reproduce lo que el tablero muestra."""
+    from src.chatbot.response_formatter import REPLACED_FILTER_NOTE_PREFIX
+
+    return any(n.startswith(REPLACED_FILTER_NOTE_PREFIX) for n in notas_de(result))
+
+
 def columnas(grupo) -> set:
     return {(clave(g.get("table")), clave(g.get("column"))) for g in grupo or [] if g.get("column")}
 

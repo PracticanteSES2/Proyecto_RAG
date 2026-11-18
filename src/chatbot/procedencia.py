@@ -25,7 +25,9 @@ from src.chatbot.procedencia_origen import (
     columnas,
     del_resultado,
     desglosa,
+    filtro_del_tablero_reemplazado,
     metric_de,
+    notas_de,
     visual_de_origen,
 )
 from src.chatbot.procedencia_verificacion import verificar
@@ -42,14 +44,7 @@ _ORIGEN_MEDIDA = {"explicit_measure": "Medida del tablero", "visual_aggregation"
 
 # ---------------- nivel de correspondencia ----------------
 
-def _notas(result: dict) -> list[str]:
-    notas = [*del_resultado(result, "notes", []), *(result.get("notes") or [])]
-    return [str(n) for n in notas if n]
-
-
 def _razones_calculada(result, origen, filtros):
-    from src.chatbot.response_formatter import REPLACED_FILTER_NOTE_PREFIX as reemplazo
-
     plan = result.get("query_plan") or {}
     yield origen is None, "sin_visual", ""
     yield bool(primero(plan.get("comparison"), result.get("comparison_text"))), "comparacion", ""
@@ -57,13 +52,13 @@ def _razones_calculada(result, origen, filtros):
     yield any(f.get("_rango") for f in filtros), "rango_fechas", ""
     sin_clic = [f["etiqueta"].lower() for f in filtros if f["como_aplicarlo"] == "no_disponible"]
     yield bool(sin_clic), "filtro_sin_segmentador", ", ".join(sin_clic)
-    yield any(n.startswith(reemplazo) for n in _notas(result)), "filtro_reemplazado", ""
+    yield filtro_del_tablero_reemplazado(result), "filtro_reemplazado", ""
 
 
 def _es_valor_general(result: dict) -> bool:
     if metric_de(result).get("board_filters_note"):
         return True
-    return any("valor general" in n.lower() for n in _notas(result))
+    return any("valor general" in n.lower() for n in notas_de(result))
 
 
 def _razones_aproximada(result, origen, agrupacion, desglosado):
