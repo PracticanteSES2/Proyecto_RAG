@@ -45,25 +45,33 @@ def period_phrase_es(label):
     match = re.match(r"^(.*?)\s*(\([^()]*\))$", text)
     if match and match.group(1):
         text, suffix = match.group(1), " " + match.group(2)
-    text = _MONTH_YEAR_RE.sub(r"\1 de \2", text)
+    return _period_phrase(_MONTH_YEAR_RE.sub(r"\1 de \2", text)) + suffix
+
+
+def _range_phrase(text):
+    """«2025–2026» -> «de 2025 a 2026»; «1–15 de enero» -> «del 1 al 15 de enero»."""
+    first, _, second = text.partition("–")
+    if re.fullmatch(r"\d{4}", first) and re.fullmatch(r"\d{4}", second):
+        return f"de {first} a {second}"
+    if first[:1].isdigit() and second[:1].isdigit():
+        return f"del {first} al {second}"
+    if first[:1].isdigit() or not second:
+        return f"en {text}"
+    return f"de {first} a {second}"
+
+
+def _period_phrase(text):
     if text.startswith("desde "):
-        return text + suffix
+        return text
     if text.endswith(" hasta hoy"):
-        return f"en lo que va de {text[:-len(' hasta hoy')]}{suffix}"
+        return f"en lo que va de {text[:-len(' hasta hoy')]}"
     if "–" in text:
-        first, _, second = text.partition("–")
-        if re.fullmatch(r"\d{4}", first) and re.fullmatch(r"\d{4}", second):
-            return f"de {first} a {second}{suffix}"
-        if first[:1].isdigit() and second[:1].isdigit():
-            return f"del {first} al {second}{suffix}"
-        if first[:1].isdigit() or not second:
-            return f"en {text}{suffix}"
-        return f"de {first} a {second}{suffix}"
+        return _range_phrase(text)
     if text[:1].isdigit() and " de " in text:
-        return f"el {text}{suffix}"
+        return f"el {text}"
     if text.startswith("semana "):
-        return f"la {text}{suffix}"
-    return f"en {text}{suffix}"
+        return f"la {text}"
+    return f"en {text}"
 
 
 def is_temporal_filter(item):
@@ -96,19 +104,20 @@ def period_is_past(plan):
 
 def categorical_phrases(filters):
     """[«servicio URGENCIAS», «aseguradora SURA o NUEVA EPS»]."""
-    phrases = []
-    for item in filters or []:
-        if is_temporal_filter(item):
-            continue
-        values = item.get("values") if item.get("value") in (None, "") else [item.get("value")]
-        values = [_plain(value) for value in values or [] if not is_blank_value(value)]
-        if not values:
-            continue
-        joined = values[0] if len(values) == 1 else ", ".join(values[:-1]) + " o " + values[-1]
-        concept = _plain(item.get("concept"))
-        phrase = f"{concept.lower()} {joined}" if concept else joined
-        phrases.append(f"sin contar {phrase}" if item.get("negated") else phrase)
-    return list(dict.fromkeys(phrases))
+    phrases = [_filter_phrase(item) for item in filters or [] if not is_temporal_filter(item)]
+    return list(dict.fromkeys(phrase for phrase in phrases if phrase))
+
+
+def _filter_phrase(item):
+    """«servicio URGENCIAS», «sin contar aseguradora SURA» o None si no tiene valores."""
+    values = item.get("values") if item.get("value") in (None, "") else [item.get("value")]
+    values = [_plain(value) for value in values or [] if not is_blank_value(value)]
+    if not values:
+        return None
+    joined = values[0] if len(values) == 1 else ", ".join(values[:-1]) + " o " + values[-1]
+    concept = _plain(item.get("concept"))
+    phrase = f"{concept.lower()} {joined}" if concept else joined
+    return f"sin contar {phrase}" if item.get("negated") else phrase
 
 
 def scope_text(period, categories):

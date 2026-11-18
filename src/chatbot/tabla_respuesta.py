@@ -130,19 +130,13 @@ def measure_cells(result, plan):
     return [SIN_DATO if text is None else text for text in texts]
 
 
-def group_cell(row, group):
-    """Valor de la columna de agrupación `group` en una fila del resultado
-    (la clave que contiene el nombre de la columna y no es la medida)."""
-    column = str(group.get("column") or "").lower()
-    for key, value in (row or {}).items():
-        key_norm = str(key).lower()
-        if column and column in key_norm and "__value" not in key_norm:
-            return value
-    return None
-
-
 def grouped_table(rows, group_by, label, cells):
     """Tabla markdown «grupos + medida» a partir de las filas del resultado."""
+    # La celda de grupo la lee el motor (una sola implementación); import perezoso
+    # porque el motor importa esta redacción.
+    from src.chatbot.query_engine import QueryEngine
+
+    group_cell = QueryEngine._group_cell
     groups = group_by or []
     headers = [group.get("label") or group.get("column") for group in groups] + [label or "Resultado"]
     lines = [_join_cells([_escape(h) for h in headers]), _join_cells(["---"] * len(headers))]

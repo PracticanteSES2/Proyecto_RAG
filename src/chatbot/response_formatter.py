@@ -601,6 +601,32 @@ def _lead_scalar(label, value_text, scope, past, unit=None):
     return f"{_capitalize(scope)}: **{value_text}**" if scope else f"**{value_text}**"
 
 
+def _table_total(result, plan, label, notes):
+    """(texto de la fila de total, nota de suma distinta del total): una medida
+    aditiva lleva fila de total; un conteo distinto, la nota «Las filas suman…»."""
+    limited = bool((plan.get("ranking") or {}).get("limit"))
+    if result.get("composite") or limited or plan.get("comparison"):
+        return None, None
+    kind = _measure_kind(result, plan)
+    total = _rows_total(result.get("rows") or []) if kind in ("additive", "distinct") else None
+    if total is None:
+        return None, None
+    formatted = format_value_es(total, label, result.get("metric_format")) or format_number_es(total)
+    if kind == "additive":
+        return formatted, None
+    if any("suman" in note for note in notes):
+        return None, None
+    return None, (f"Las filas suman {formatted}; la suma puede diferir del total porque un "
+                  "mismo registro puede contarse en más de un grupo.")
+
+
+def _table_lead(label, group_by, plan, scope):
+    """«En octubre de 2026, **EGRESOS** por servicio (de mayor a menor):»."""
+    groups_text = " y ".join(_readable_lower(group_header(group)) for group in group_by)
+    subject = f"**{label}**" + (f" por {groups_text}" if groups_text else "") + _ranking_text(plan)
+    return f"{_capitalize(scope)}, {subject}:" if scope else f"{subject}:"
+
+
 def _table_lines(result, plan, scope, notes):
     """Líneas de una respuesta de tabla: la comparación (si la hay), la
     frase inicial y la tabla con su total; añade a `notes` la nota de suma
@@ -608,32 +634,13 @@ def _table_lines(result, plan, scope, notes):
     lines = []
     group_by = result.get("group_by") or plan.get("group_by") or []
     label = result.get("metric") or (plan.get("metric") or {}).get("label") or "Resultado"
-    headers = [group_header(group) for group in group_by]
-    groups_text = " y ".join(_readable_lower(header) for header in headers)
-    subject = f"**{label}**" + (f" por {groups_text}" if groups_text else "")
-    subject += _ranking_text(plan)
-    lead = f"{_capitalize(scope)}, {subject}:" if scope else f"{subject}:"
     if result.get("comparison_text"):
         # Comparación de periodos: primero la respuesta («subió 12 % de A a B»), luego la tabla.
         lines.append(str(result["comparison_text"]))
-    lines.append(lead)
+    lines.append(_table_lead(label, group_by, plan, scope))
 
-    total_text = None
-    total_note = None
     rows = result.get("rows") or []
-    limited = bool((plan.get("ranking") or {}).get("limit"))
-    if not result.get("composite") and not limited and not plan.get("comparison"):
-        kind = _measure_kind(result, plan)
-        total = _rows_total(rows) if kind in ("additive", "distinct") else None
-        if total is not None:
-            formatted = format_value_es(total, label, result.get("metric_format")) or format_number_es(total)
-            if kind == "additive":
-                total_text = formatted
-            elif not any("suman" in note for note in notes):
-                total_note = (
-                    f"Las filas suman {formatted}; la suma puede diferir del total porque un "
-                    "mismo registro puede contarse en más de un grupo."
-                )
+    total_text, total_note = _table_total(result, plan, label, notes)
     total = result.get("total_rows") or len(rows)
     total_label = "**Total (todas las filas)**" if total > MAX_TABLE_ROWS else "**Total**"
     cells = measure_cells(result, plan)

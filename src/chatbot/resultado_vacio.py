@@ -111,20 +111,23 @@ def empty_result_sentence(result):
         lead = _lead_scalar(label, "0", scope, period_is_past(plan))
         return f"{lead}{'' if lead.endswith('.') else '.'} {ZERO_NOTE}"
     until = _date_es(result.get("data_until"))
-    end = ": ese periodo es posterior al último dato." if until else "."
-    if label and scope:
-        text = f"No hay datos de **{label}** {scope}{end}"
-    elif label:
-        text = f"No hay datos de **{label}** para esos filtros{end}"
-    elif scope:
-        text = f"No hay datos {scope}{end}"
-    else:
-        text = EMPTY_RESULT_MESSAGE
+    text = _no_data_head(label, scope, ": ese periodo es posterior al último dato." if until else ".")
     if until:
         text += f" {'Con esos filtros, la' if categories else 'La'} fuente tiene datos hasta el {until}."
     elif result.get("data_until_none"):
         text += " La fuente no tiene datos para ningún periodo con esos filtros."
     return text
+
+
+def _no_data_head(label, scope, end):
+    """«No hay datos de **X** en octubre de 2026» + `end` (o el genérico)."""
+    if label and scope:
+        return f"No hay datos de **{label}** {scope}{end}"
+    if label:
+        return f"No hay datos de **{label}** para esos filtros{end}"
+    if scope:
+        return f"No hay datos {scope}{end}"
+    return EMPTY_RESULT_MESSAGE
 
 
 def format_empty_result(result):
