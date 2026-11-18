@@ -10,9 +10,9 @@ import json
 import re
 
 from src.semantic.resolucion.texto import (
+    GENERIC_PAGE_WORDS,
     _unique_strings,
     canonical_tokens,
-    GENERIC_PAGE_WORDS,
     normalize_text,
 )
 
