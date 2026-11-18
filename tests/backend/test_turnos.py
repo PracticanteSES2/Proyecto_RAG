@@ -115,6 +115,24 @@ class BaseTurnos:
         self.assertIn("buscando_indicador", etapas)
         self.assertEqual(etapas[-1], "finalizando")
 
+    def test_la_verificacion_de_la_procedencia_no_cuenta_en_el_tiempo_del_motor(self):
+        """La consulta extra de la verificación (hasta su tiempo límite) no infla `motor_s`."""
+        from unittest import mock
+
+        from backend.app.services import presentacion
+
+        original = presentacion.procedencia
+
+        def lenta(result, motor=None):
+            time.sleep(0.6)
+            return original(result, motor)
+
+        with mock.patch.object(presentacion, "procedencia", side_effect=lenta):
+            _, eventos = self.turno(self.cid, "total de atenciones", diagnostico=True)
+        tiempos = self.de(eventos, "respuesta")[0]["diagnostico"]["tiempos"]
+        self.assertLess(tiempos["motor_s"], 0.5)
+        self.assertGreaterEqual(tiempos["total_s"], 0.6)
+
     def test_tokens_de_la_redaccion(self):
         _, eventos = self.turno(self.cid, "documentacion")
         self.assertEqual([d["texto"] for d in self.de(eventos, "token")], ["El tablero ", "muestra la ocupación."])

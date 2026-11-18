@@ -195,8 +195,9 @@ class ProcesadorTurnos:
                 with Reloj(ctx.emisor, self.intervalo_tic_s), contexto_cola_llm(ctx.emisor.cola_llm):
                     result, estado_nuevo = self.sesiones.ejecutar(instancia, ctx.estado_previo, ctx.texto_usuario,
                                                                   ctx.opcion, on_token=ctx.emisor.token)
-                    # Con la instancia aún tomada: la verificación puede usar su proveedor de Power BI
-                    # (una consulta escalar extra, con tiempo límite). Nunca lanza.
+                    fin = time.time()   # el tiempo del motor no incluye la verificación de la procedencia
+                    # Con la instancia aún tomada: la verificación usa su proveedor de Power BI (a lo sumo
+                    # una consulta escalar extra, con tiempo límite y caché). Nunca lanza.
                     origen = presentacion.procedencia(result, instancia.engine)
             except Exception:
                 LOG.warning("Turno %s: el motor falló", ctx.turno["turno_id"], exc_info=True)
@@ -204,7 +205,7 @@ class ProcesadorTurnos:
                 return None
             finally:
                 _quitar_oyente(oyente)
-            return CorridaMotor(result, estado_nuevo, instancia.formatter, inicio, time.time(), origen)
+            return CorridaMotor(result, estado_nuevo, instancia.formatter, inicio, fin, origen)
 
     def _responder(self, ctx: ContextoTurno, corrida: CorridaMotor, respuesta: dict, pendientes: list,
                    texto: str) -> dict:
