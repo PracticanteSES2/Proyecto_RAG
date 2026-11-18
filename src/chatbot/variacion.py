@@ -76,32 +76,59 @@ def _amount(diff, other, unit, fmt, fraction):
 
 def variation_sentence(values, periods, label=None, fmt=None, unit=None, expression=None):
     """«Diferencia de <periodo 1> frente a <periodo 2>: <cifra y unidad>.» o None si
-    no son dos cifras calculables con sus dos periodos."""
+    no son dos cifras calculables. Sin los dos periodos: «Diferencia: <cifra>.» (la
+    cifra no se pierde aunque no se sepa rotular)."""
     numbers = [_to_number(value) for value in values or []]
-    if len(numbers) != 2 or len(periods or []) != 2 or not all(periods):
-        return None
-    if any(number is None or is_non_finite(number) for number in numbers):
+    if len(numbers) != 2 or any(number is None or is_non_finite(number) for number in numbers):
         return None
     current, other = numbers
     fraction = series_fraction(numbers, label, fmt, expression=expression)
     amount = _amount(current - other, other, unit, fmt, fraction)
-    return f"Diferencia de {_plain(periods[0])} frente a {_plain(periods[1])}: {amount}."
+    periods = [_plain(period) for period in periods or []]
+    if len(periods) != 2 or not all(periods):
+        return f"{VARIATION_NOTE_PREFIX} {amount}."
+    return f"Diferencia de {periods[0]} frente a {periods[1]}: {amount}."
 
 
 def _dicts(items):
     return [item for item in items or [] if isinstance(item, dict)]
 
 
+def _same_indicator(result):
+    """(planes, medidas) si el resultado es un mismo indicador en varios periodos."""
+    plans, measures = _dicts(result.get("query_plans")), _dicts(result.get("measures"))
+    if len(plans) < 2 or len(plans) != len(measures) or not comparable_plans(plans):
+        return None, None
+    return plans, measures
+
+
+def _metric_format(plan, measures):
+    # El formato del modelo antes que el de la medida, que el motor reduce a "number".
+    return ((plan or {}).get("metric") or {}).get("format_string") or measures[0].get("format")
+
+
+def comparison_fraction(result, plan):
+    """Escala común del porcentaje de las medidas de un mismo indicador en varios
+    periodos (`series_fraction`); None si no lo son o no es un porcentaje."""
+    plans, measures = _same_indicator(result)
+    if not plans:
+        return None
+    metric = plan.get("metric") or {}
+    values = [m.get("value") for m in measures]
+    return series_fraction(values, metric.get("label"), _metric_format(plan, measures),
+                           expression=metric_expression(metric))
+
+
 def variation_of(result, plan, unit=None):
     """Frase de la diferencia de una comparación de dos periodos del resultado
     (`query_plans` y `measures` del motor), o None. `unit`: la del indicador."""
-    plans, measures = _dicts(result.get("query_plans")), _dicts(result.get("measures"))
-    if len(plans) != 2 or len(measures) != 2 or not comparable_plans(plans):
+    plans, measures = _same_indicator(result)
+    if not plans or len(plans) != 2:
         return None
     metric = plan.get("metric") or {}
     return variation_sentence(
-        [m.get("value") for m in measures], [period_of(p.get("filters"), {}) for p in plans],
-        metric.get("label"), measures[0].get("format"), unit, metric_expression(metric),
+        [m.get("value") for m in measures], [period_of(p.get("filters"), p) for p in plans],
+        metric.get("label"), _metric_format(plan, measures), unit, metric_expression(metric),
     )
 
 def labelled_variation_notes(notes, sentence):

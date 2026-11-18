@@ -57,6 +57,32 @@ class DiferenciaRotuladaTest(unittest.TestCase):
         text = format_query_plan_answer(_comparacion(1500000, 1000000, fmt="$ #,##0", label="FACTURACION"))
         self.assertIn("frente a octubre 2025: +$ 500.000 (+50 %).", text)
 
+    def test_periodo_del_plan_si_el_filtro_no_trae_etiqueta(self):
+        plans = [{**_plan(_rango_sin_etiqueta("2026-10")), "period": {"label": "octubre 2026"}},
+                 {**_plan(_rango_sin_etiqueta("2025-10")), "period": {"label": "octubre 2025"}}]
+        text = format_query_plan_answer(_comparacion(10, 8, plans=plans))
+        self.assertIn("Diferencia de octubre 2026 frente a octubre 2025: +2 (+25 %).", text)
+
+    def test_sin_periodos_conserva_la_diferencia(self):
+        # Antes la nota del motor se borraba y la persona perdía la cifra.
+        plans = [_plan(_rango_sin_etiqueta("2026-10")), _plan(_rango_sin_etiqueta("2025-10"))]
+        text = format_query_plan_answer(_comparacion(10, 8, plans=plans))
+        self.assertIn("Diferencia: +2 (+25 %).", text)
+
+    def test_escala_del_formato_del_modelo(self):
+        # El motor reduce el formato de la medida a "number"; el del modelo dice que es porcentaje.
+        metric = {**_METRIC, "label": "% OCUPACION", "format_string": "0.0%"}
+        plans = [_plan(_filtro("octubre 2026", "2026-10-01"), metric), _plan(_filtro("octubre 2025", "2025-10-01"), metric)]
+        text = format_query_plan_answer(_comparacion(1.2, 0.9, plans=plans, label="% OCUPACION"))
+        self.assertIn("frente a octubre 2025: +30 puntos porcentuales.", text)
+        # Las dos cifras con la misma escala (antes «1,2 %» y «90 %»).
+        self.assertIn("**% OCUPACION (octubre 2026)**: 120 %", text)
+        self.assertIn("**% OCUPACION (octubre 2025)**: 90 %", text)
+
+
+def _rango_sin_etiqueta(month):
+    return {"type": "date_range", "temporal": True, "start": f"{month}-03", "end": f"{month}-17"}
+
 
 class SinCifrasComparablesNoHayDiferenciaTest(unittest.TestCase):
     def test_indicadores_distintos(self):

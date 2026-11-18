@@ -38,7 +38,7 @@ from src.chatbot.tabla_respuesta import (  # noqa: F401 (API histórica)
     group_header,
     measure_cells,
 )
-from src.chatbot.variacion import VARIATION_NOTE_PREFIX, labelled_variation_notes, variation_of
+from src.chatbot.variacion import VARIATION_NOTE_PREFIX, comparison_fraction, labelled_variation_notes, variation_of
 
 
 class ResponseFormatter:
@@ -688,6 +688,7 @@ def format_query_plan_answer(result, followup=None):
             # Una medida vacía se declara («sin datos») en vez de omitirse: si
             # no, la respuesta parece completa aunque falte una parte.
             measure_lines = []
+            fraction = comparison_fraction(result, plan)  # un indicador en varios periodos: una escala
             for measure in all_measures:
                 label = measure.get("label") or "Valor"
                 if is_blank_value(measure.get("value")):
@@ -695,7 +696,7 @@ def format_query_plan_answer(result, followup=None):
                     continue
                 text = format_value_es(
                     measure.get("value"), measure.get("label"),
-                    measure.get("format"), measure.get("unit"),
+                    measure.get("format"), measure.get("unit"), fraction=fraction,
                 )
                 measure_lines.append(f"- **{label}**: {text}")
             lines.append("\n".join(measure_lines))
