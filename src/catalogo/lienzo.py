@@ -25,7 +25,7 @@ RUTA_POR_DEFECTO = DATOS / "catalog" / "lienzo_paginas.json"
 VERSION_ESQUEMA = 1
 MAX_TEXTO = 200
 
-_cache: dict = {"path": None, "mtime": None, "data": None}
+_cache: tuple = (None, None, None)   # (ruta, mtime, lienzo): se reemplaza de una sola asignación (entre hilos)
 
 
 # ---------------- lectura del PBIR ----------------
@@ -195,14 +195,17 @@ def cargar_lienzo(path: Path | str | None = None) -> dict | None:
     mtime = mtime_lienzo(path)
     if mtime is None:
         return None
-    if _cache["path"] == path and _cache["mtime"] == mtime:
-        return _cache["data"]
+    global _cache
+    ruta, guardado, data = _cache
+    if ruta == path and guardado == mtime:
+        return data
     try:
         data = leer_json(path)
     except (OSError, ValueError):
         data = None
-    _cache.update(path=path, mtime=mtime, data=data if isinstance(data, dict) else None)
-    return _cache["data"]
+    data = data if isinstance(data, dict) else None
+    _cache = (path, mtime, data)
+    return data
 
 
 def _nombres_del_informe(informe: dict):

@@ -30,8 +30,10 @@ RUTA_POR_DEFECTO = DATOS / "rag" / "visual_metrics_catalog.json"
 MARGEN_TEXTO = 40.0       # px entre un cuadro de texto y el visual que rotula
 MAX_TEXTO_ROTULO = 60
 
-_cache: dict = {"path": None, "mtime": None, "data": None}
-_indice: dict = {"catalogo": None, "visuales": {}, "paginas": {}}
+# Cachés del módulo como tuplas que se reemplazan de UNA asignación (atómica): un hilo que ya leyó una tupla
+# no ve a medias la de otro hilo que recargó el archivo.
+_cache: tuple = (None, None, None)              # (ruta, mtime, catálogo)
+_indice: tuple = (None, {}, {})                 # (catálogo, visuales, páginas)
 
 
 def clave(texto) -> str:
@@ -52,16 +54,18 @@ def cargar_catalogo(path: Path | str | None = None) -> dict | None:
         mtime = (path.stat().st_mtime, mtime_lienzo())
     except OSError:
         return None
-    if _cache["path"] == path and _cache["mtime"] == mtime:
-        return _cache["data"]
+    global _cache
+    ruta, guardado, data = _cache
+    if ruta == path and guardado == mtime:
+        return data
     try:
         data = leer_json(path)
     except (OSError, ValueError):
         data = None
     data = data if isinstance(data, dict) else None
     fusionar(data, cargar_lienzo())
-    _cache.update(path=path, mtime=mtime, data=data)
-    return _cache["data"]
+    _cache = (path, mtime, data)
+    return data
 
 
 def _indexar_pagina(modelo: str, informe: dict, pagina: dict, visuales: dict, paginas: dict) -> None:
@@ -72,30 +76,33 @@ def _indexar_pagina(modelo: str, informe: dict, pagina: dict, visuales: dict, pa
             visuales.setdefault((modelo, str(visual["visual_id"])), (informe, pagina, visual))
 
 
-def _indices(catalogo: dict) -> dict:
-    if _indice["catalogo"] is catalogo:
-        return _indice
+def _indices(catalogo: dict) -> tuple:
+    """(catálogo, {(modelo, visual_id): …}, {(modelo, página): …}) del catálogo dado."""
+    global _indice
+    actual = _indice
+    if actual[0] is catalogo:
+        return actual
     visuales, paginas = {}, {}
     for informe in catalogo.get("reports") or []:
         modelo = clave(informe.get("semantic_model"))
         for pagina in informe.get("pages") or []:
             _indexar_pagina(modelo, informe, pagina, visuales, paginas)
-    _indice.update(catalogo=catalogo, visuales=visuales, paginas=paginas)
-    return _indice
+    _indice = actual = (catalogo, visuales, paginas)
+    return actual
 
 
 def visual_de(catalogo: dict | None, modelo, visual_id) -> tuple | None:
     """(informe, página, visual) de un visual del modelo, o None."""
     if not catalogo or not visual_id:
         return None
-    return _indices(catalogo)["visuales"].get((clave(modelo), str(visual_id)))
+    return _indices(catalogo)[1].get((clave(modelo), str(visual_id)))
 
 
 def pagina_de(catalogo: dict | None, modelo, pagina) -> tuple | None:
     """(informe, página) por id interno o por nombre visible, o None."""
     if not catalogo or not pagina:
         return None
-    return _indices(catalogo)["paginas"].get((clave(modelo), clave(pagina)))
+    return _indices(catalogo)[2].get((clave(modelo), clave(pagina)))
 
 
 def _caja(visual: dict) -> tuple | None:
