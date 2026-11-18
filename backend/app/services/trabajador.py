@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from backend.app.services import capacidades as info
 from backend.app.services.almacen import ahora_iso
+from backend.app.services.documentacion import raiz_documentos
 
 LOG = logging.getLogger(__name__)
 REVISION_HUERFANOS_S = 60.0

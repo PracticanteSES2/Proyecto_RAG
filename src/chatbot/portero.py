@@ -205,7 +205,7 @@ def _casa(tokens: list[str], frase: list[str]) -> bool:
     if len(tokens) != len(frase):
         return False
     total = 0
-    for a, b in zip(tokens, frase):
+    for a, b in zip(tokens, frase, strict=False):
         e = _ediciones(a, b)
         if e is None:
             return False
@@ -232,7 +232,7 @@ def _ediciones_frase(tokens: list[str], frase: list[str]) -> int | None:
     if len(tokens) != len(frase):
         return None
     total = 0
-    for a, b in zip(tokens, frase):
+    for a, b in zip(tokens, frase, strict=False):
         e = _ediciones(a, b)
         if e is None:
             return None
@@ -305,7 +305,7 @@ def _por_reglas(tokens: list[str]) -> tuple[str, int, str] | None:
 
 
 def clasificar(texto: str, vocabulario_dominio: frozenset = frozenset(),
-               similitud: "SimilitudPortero | None" = None,
+               similitud: SimilitudPortero | None = None,
                original: str | None = None, pendiente: bool = False) -> Clasificacion | None:
     """Charla por reglas, límites (spec 015), charla por similitud y fuera de
     alcance (spec 002), en ese orden; None = flujo normal.
@@ -370,7 +370,7 @@ def _clasificar_alcance(texto, vocabulario_dominio, similitud, original):
 
 
 def _clasificar_charla(texto: str, vocabulario_dominio: frozenset[str] = frozenset(),
-                       similitud: "SimilitudPortero | None" = None) -> Clasificacion | None:
+                       similitud: SimilitudPortero | None = None) -> Clasificacion | None:
     """Clasifica charla/identidad/capacidades o devuelve None.
 
     Orden: tope de longitud, guarda de número, lista de bloqueo, reglas (frase
@@ -629,7 +629,7 @@ class SimilitudPortero:
             dom = self._dominio @ v
             if excluir_igual:
                 dom = self._np.array(
-                    [d for d, t in zip(dom, self._textos_dominio) if t != norm])
+                    [d for d, t in zip(dom, self._textos_dominio, strict=False) if t != norm])
             if not dom.size:
                 return None
             sim_dom = float(dom.max())
