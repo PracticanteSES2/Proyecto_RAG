@@ -5,7 +5,7 @@ nombre_funcional: Caracterización de la unidad coordinada de fracturas (por con
 bloque: General
 tablas: [Base de datos, Registro de fracturas]
 actualizado: 2026-11-18
-version: 2
+version: 3
 ---
 
 # GENERAL
@@ -23,9 +23,10 @@ El informe TABLERO UNIDAD COORDINADA DE FRACTURAS del área de trabajo Gestion C
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Sin medidas**: El modelo no define medidas: no hay indicadores con fórmula que consultar. Solo constan sus tablas, columnas, columnas calculadas y relaciones; las cifras del informe salen de agregaciones hechas en los visuales, que no constan. Por confirmar qué columnas agrega cada página.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: Base de datos[DOCUMENTO], Base de datos[FECHA DE NACIMIENTO], Base de datos[NOMBRE DEL ACUDIENTE], Base de datos[TELEFONO], Registro de fracturas[DOCUMENTO]. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: Base de datos[DOCUMENTO], Base de datos[PRIMER APELLIDO], Base de datos[SEGUNDO APELLIDO], Base de datos[PRIMER NOMBRE], Base de datos[SEGUNDO NOMBRE], Base de datos[FECHA DE NACIMIENTO], Base de datos[NOMBRE DEL ACUDIENTE], Base de datos[TELEFONO], Registro de fracturas[DOCUMENTO]. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
 - **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.
+- **2026-11-18 · v3**: Actualizado con la versión actual del generador (solo lo que seguía sin revisar).

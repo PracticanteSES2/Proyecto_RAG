@@ -5,7 +5,7 @@ nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [CALENDARIO, FACTU_PENDIENTE, FACTURAS_PENDIENTES, INGRESOS, INGRESOS_ANULADOS, INGRESOS_FACTURADOS, INICIO_TRATAMIENTO, PACIENTES HOSPITALIZADOS, PACIENTES_URGENCIAS, PENDIENTES_FACTURACION, USUARIOS]
 actualizado: 2026-11-18
-version: 2
+version: 3
 ---
 
 # DICCIONARIO
@@ -24,7 +24,7 @@ Diccionario de variables del tablero TABLERO FACTURACION URGENCIAS: qué es cada
 - **PACIENTES HOSPITALIZADOS**: Tabla del modelo en modo Import, con 9 columnas visibles: PACNUMDOC, GDENOMBRE, FECHA_INGRESO, GASNOMBRE, ASEGURADORA, FECHA, GENTERCER1, MENORES, GENPACIEN. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: ASEGURADORA, FECHA, FECHA_INGRESO, GASNOMBRE, GDENOMBRE, GENPACIEN, GENTERCER1, MENORES y 1 más.
 - **PACIENTES_URGENCIAS**: Tabla del modelo en modo DirectQuery, con 17 columnas visibles: OID, CAMA, HCAESTADO, PACIENTE, SEXO, TIPO_PLAN, GDENOMBRE, TIEMPO_URGENCIAS, ADNINGRESO, PACNUMDOC, EDAD, TIENE_AUTORIZACION, AUTORIZACION, CUOTA_MODERADORA, COPAGO, ACOMPANANTE, AINOBSERV. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: ACOMPANANTE, ADNINGRESO, AINOBSERV, AUTORIZACION, CAMA, COPAGO, CUOTA_MODERADORA, EDAD y 9 más.
 - **PENDIENTES_FACTURACION**: Tabla del modelo en modo DirectQuery, con 9 columnas visibles: INGRESO, FECHA_INGRESO, FECHA_EGRESO, FECHA_FACTURA, FACTURADOR, TIEMPO_CIERRE_FACTURA, REGISTRADO, BLOQUEDADO, FACTURAD0. Guarda las medidas %FACTURADO. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: BLOQUEDADO, FACTURAD0, FACTURADOR, FECHA_EGRESO, FECHA_FACTURA, FECHA_INGRESO, INGRESO, REGISTRADO y 1 más.
-- **USUARIOS**: Tabla del modelo en modo Import, con 46 columnas visibles: OID, GENROL, USUNOMBRE, USUDESCRI, USUESTADO, USUULTAUT, USUFALLO1, USUREACTIVAR, USUCADCLA, USUDIACAD, USUFECCAMC, USULDAPDN, OptimisticLockField, USUCONXEST, NumeroDocumento, USUFALLO2, USUAUTENT, USUSINFEC, USUINGHC, ADNCENATE, USUEMAIL, USUASISTEN, USUAUDIT, USUMODULODAS, USUAUDMED, USUOPELOGI, USUIDENDIS, USUTOCENAT, USUTIPOCAD, GEMVISEVENT, USUINACT, USUFECINAC, USUCONTRES, USUFECULTACT, USUPLATLOGIN, USUREVTRACON, USUPROHCEMAIL, USUENVIOEMAIL, USUEDITEMAIL, USUOMITBIOTIPOHIS y 6 más. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: ADNCENATE, GEMVISEVENT, GENROL, NumeroDocumento, OID, OptimisticLockField, USUASISTEN, USUAUDIT y 38 más.
+- **USUARIOS**: Tabla del modelo en modo Import, con 45 columnas visibles: OID, GENROL, USUNOMBRE, USUDESCRI, USUESTADO, USUULTAUT, USUFALLO1, USUREACTIVAR, USUCADCLA, USUDIACAD, USUFECCAMC, USULDAPDN, OptimisticLockField, USUCONXEST, NumeroDocumento, USUFALLO2, USUAUTENT, USUSINFEC, USUINGHC, ADNCENATE, USUEMAIL, USUASISTEN, USUAUDIT, USUMODULODAS, USUAUDMED, USUOPELOGI, USUIDENDIS, USUTOCENAT, USUTIPOCAD, GEMVISEVENT, USUINACT, USUFECINAC, USUCONTRES, USUFECULTACT, USUREVTRACON, USUPROHCEMAIL, USUENVIOEMAIL, USUEDITEMAIL, USUOMITBIOTIPOHIS, USUULTCONT y 5 más. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: ADNCENATE, GEMVISEVENT, GENROL, NumeroDocumento, OID, OptimisticLockField, USUASISTEN, USUAUDIT y 37 más.
 
 ## Medidas
 - **[FACTURADOS2024]**: Medida FACTURADOS2024. Calcula la medida PROP_FACTURADOS, con los filtros de la fórmula. Significado de negocio por confirmar. Unidad: Por confirmar. Tabla: CALENDARIO. Cálculo: `CALCULATE( [PROP_FACTURADOS], YEAR(CALENDARIO[Date]) = 2024 )`. Se usa en: Por confirmar.
@@ -75,3 +75,4 @@ Diccionario de variables del tablero TABLERO FACTURACION URGENCIAS: qué es cada
 ## Historial de cambios
 - **2026-11-12 · v1**: Esqueleto generado desde data/model_metadata/tablero_facturacion_urgencias.
 - **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.
+- **2026-11-18 · v3**: Actualizado con la versión actual del generador (solo lo que seguía sin revisar).

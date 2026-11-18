@@ -5,7 +5,7 @@ nombre_funcional: Gestión hospitalaria: ocupación, estancia, giro cama, camas,
 bloque: General
 tablas: [DIM_UNIDAD, FACT_CAMBIOS_SERVICIO, DIM_CAMAS, prom_estancia, Egresos UCI, FACT_SOLICITUD_CAMAS, DIM_PACIENTE, FACT_EGRESOS_PROBABLES, FACT_CIRUGIAS_PROGRAMADAS, FACT_REFERENCIA, DIM_ESTADOS_ACEPTACION, DIM_CAUSAS_RECEPCION, DIM_CAUSAS, DIM_PRESTADORES, FACT_REMISION, DIM_ESTADO_REMISION, DIM_SERVICIO_REMISION, DIM_ASEGURADORA, REINGRESOS, ESTANCIAS PROLONGADAS]
 actualizado: 2026-11-18
-version: 2
+version: 3
 ---
 
 # GENERAL
@@ -104,9 +104,10 @@ El informe DASHBOARD GESTION del área de trabajo Gestion Clinica usa el modelo 
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 23 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
 - **Credenciales**: El modelo trae columnas de credenciales (DIM_USUARIOS[usu_clave]). Solo se deja constancia de que existen: no se listan entre las columnas de sus tablas y sus valores no se documentan.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: DIM_PACIENTE[PACNUMDOC], DIM_PACIENTE[GPAFECNAC], DIM_PACIENTE[GPANOMCOM], DIM_PACIENTE[PACPRINOM], DIM_PACIENTE[PACSEGNOM], DIM_PACIENTE[PACPRIAPE], DIM_PACIENTE[PACSEGAPE], DIM_PACIENTE[GPAEMAIL], FACT_EGRESOS_PROBABLES[PACNUMDOC], FACT_EGRESOS_PROBABLES[GPANOMCOM], FACT_REMISION[CEDULA], REINGRESOS[PACNUMDOC], REINGRESOS[GPANOMCOM], ESTANCIAS PROLONGADAS[GPANOMCOM], ESTANCIAS PROLONGADAS[PACNUMDOC], EGRESOS[IDENTIFICACION], TRASLADOS[CEDULA], SEGUIMIENTO_REMISIONES[CEDULA], SEGUIMIENTO_REMISIONES[Paciente], ORDEN_HOSPITALIZACION[DOCUMENTO], PACIENTES_X_ESPECIALIDAD[DOCUMENTO], DIM_USUARIOS[usu_documento], DIM_USUARIOS[usu_correo], DIM_DEPENDENCIA[GDPCEDULA], PACIENTES X ASEGURADORA[GPANOMCOM] y 12 más. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: DIM_PACIENTE[PACNUMDOC], DIM_PACIENTE[GPANOMCOM], DIM_PACIENTE[PACPRINOM], DIM_PACIENTE[PACSEGNOM], DIM_PACIENTE[PACPRIAPE], DIM_PACIENTE[PACSEGAPE], DIM_PACIENTE[GPAEMAIL], FACT_EGRESOS_PROBABLES[PACNUMDOC], FACT_EGRESOS_PROBABLES[GPANOMCOM], FACT_REFERENCIA[PACIENTEIDEN], FACT_REMISION[CEDULA], REINGRESOS[PACNUMDOC], REINGRESOS[GPANOMCOM], ESTANCIAS PROLONGADAS[GPANOMCOM], ESTANCIAS PROLONGADAS[PACNUMDOC], EGRESOS[IDENTIFICACION], TRASLADOS[CEDULA], SEGUIMIENTO_REMISIONES[CEDULA], SEGUIMIENTO_REMISIONES[Paciente], ORDEN_HOSPITALIZACION[DOCUMENTO], PACIENTES_X_ESPECIALIDAD[NOMBRE], PACIENTES_X_ESPECIALIDAD[DOCUMENTO], DISPONIBILIDAD[NumContacto], DIM_USUARIOS[usu_documento], DIM_USUARIOS[usu_correo] y 14 más. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
 - **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.
+- **2026-11-18 · v3**: Actualizado con la versión actual del generador (solo lo que seguía sin revisar).
