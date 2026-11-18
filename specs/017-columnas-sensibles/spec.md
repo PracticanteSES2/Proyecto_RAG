@@ -1,4 +1,4 @@
-﻿# Feature Specification: Columnas sensibles (credenciales y datos personales)
+# Feature Specification: Columnas sensibles (credenciales y datos personales)
 
 **Feature Branch**: `agente/columnas-sensibles`
 
