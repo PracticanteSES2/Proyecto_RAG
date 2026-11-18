@@ -104,9 +104,9 @@ class MotorLimitesTests(unittest.TestCase):
         self.assertNotIn("1053847112", _razonamiento(result))
 
     # ---- Con una contrapregunta pendiente ----
-    # El motor se llama directo: la capa de sesión (app.py `reset_if_finished`,
-    # `EstadoConversacion.cerrar_turno`) olvida la contrapregunta tras cualquier
-    # respuesta final mientras no respete `conserva_contrapregunta` (ver spec 015).
+    # El motor se llama directo: el arnés imita app.py, cuyo `reset_if_finished`
+    # (Streamlit, congelado) olvida la contrapregunta; la sesión del backend la
+    # conserva con `conserva_contrapregunta` (ver spec 015, FR-4).
 
     def _con_contrapregunta(self):
         primero, ui = self.ask(CONTRAPREGUNTA)
@@ -135,6 +135,21 @@ class MotorLimitesTests(unittest.TestCase):
             self.assertTrue(portero_enganche.hay_pendiente(self.engine))
             self.assertIs(self.engine._pending_query_plan, pendiente)
             self.assertEqual(self.engine._deferred_context_message, aplazado)
+
+    def test_la_sesion_conserva_la_contrapregunta_si_el_portero_lo_marca(self):
+        """Capa de sesión del backend (EstadoConversacion.cerrar_turno): con la marca
+        del portero no olvida la contrapregunta; sin ella, sí (respuesta final)."""
+        from src.chatbot.estado_conversacion import EstadoConversacion
+
+        for marca, queda in ((True, True), (False, False)):
+            sesion = EstadoConversacion()
+            sesion.plan_pendiente, sesion.mensaje_aplazado = {"plan": 1}, CONTRAPREGUNTA
+            resultado = {"status": "not_found", "route": "out_of_scope"}
+            if marca:
+                resultado["conserva_contrapregunta"] = True
+            sesion.cerrar_turno(resultado)
+            self.assertEqual(sesion.plan_pendiente is not None, queda, marca)
+            self.assertEqual(sesion.mensaje_aplazado == CONTRAPREGUNTA, queda, marca)
 
     def test_tras_la_negativa_la_contrapregunta_se_responde_igual(self):
         # Referencia: la misma respuesta sin la interrupción.

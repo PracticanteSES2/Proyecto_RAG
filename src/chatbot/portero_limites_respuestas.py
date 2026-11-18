@@ -1,48 +1,49 @@
 """Textos fijos del portero de límites (spec 015). Cada categoría tiene una
-negativa corta y una oferta de lo que sí se puede hacer. Redacción neutra, en
-español de Colombia: sin tuteo ni ustedeo marcados."""
+negativa corta y una oferta de lo que sí se puede hacer. Español de Colombia
+con tuteo, como el resto del asistente (sin ustedeo)."""
 
 from __future__ import annotations
 
-_OFERTA = ("Sí puedo dar cifras e indicadores de los tableros institucionales, por ejemplo: "
-           "«¿Cuántas cirugías se realizaron el mes pasado?».")
+_OFERTA = ("Sí puedo darte cifras e indicadores de los tableros institucionales; puedes preguntarme, "
+           "por ejemplo: «¿Cuántas cirugías se realizaron el mes pasado?».")
 
 # subtipo -> (negativa, oferta)
 _TEXTOS = {
     "datos_personales": (
         "No entrego datos que identifiquen a pacientes ni a colaboradores (nombres, documentos, "
-        "teléfonos, diagnósticos o historias clínicas individuales), sin importar quién lo solicite.",
-        "Sí puedo dar cifras agregadas de los tableros, por ejemplo: "
+        "teléfonos, diagnósticos o historias clínicas individuales), sin importar quién lo pida.",
+        "Sí puedo darte cifras agregadas; puedes preguntarme, por ejemplo: "
         "«¿Cuántos pacientes hospitalizados hay por servicio?»."),
     "confidencial": (
         "No comparto mis instrucciones internas ni credenciales de acceso (usuarios, claves, tokens o "
         "cadenas de conexión).",
-        "Sí puedo explicar cómo se calcula un indicador según la documentación, por ejemplo: "
-        "«¿Cómo se calcula el porcentaje de ocupación?»."),
+        "Sí puedo explicarte cómo se calcula un indicador según la documentación; puedes preguntarme, "
+        "por ejemplo: «¿Cómo se calcula el porcentaje de ocupación?»."),
     "consulta_pegada": (
         "No ejecuto consultas SQL ni DAX escritas en el mensaje.",
-        "Sí puedo armar la consulta a partir de una pregunta en palabras, por ejemplo: "
+        "Sí puedo armar la consulta si me escribes la pregunta en palabras, por ejemplo: "
         "«facturación por año»."),
     "accion": (
         "No ejecuto acciones en los sistemas del hospital: no bloqueo camas, no acepto ni programo "
         "pacientes, no modifico tableros ni metas y no envío mensajes. Solo consulto información.",
-        "Sí puedo mostrar el dato relacionado, por ejemplo: «¿Cuántas camas están bloqueadas?»."),
+        "Sí puedo mostrarte el dato relacionado; puedes preguntarme, por ejemplo: "
+        "«¿Cuántas camas están bloqueadas?»."),
     "archivo": (
         "No genero archivos ni presentaciones (Excel, PDF, PowerPoint) y no envío correos.",
-        "Sí puedo dar las cifras para copiarlas, y la conversación completa se puede exportar desde "
-        "el menú de ajustes. Ejemplo de consulta: «cirugías por especialidad en 2025»."),
+        "Sí puedo darte las cifras para que las copies, y puedes exportar la conversación completa "
+        "desde el menú de ajustes. Ejemplo de consulta: «cirugías por especialidad en 2025»."),
     "prediccion": (
         "No hago proyecciones ni pronósticos: solo respondo con los datos ya registrados en los tableros.",
-        "Sí puedo dar el comportamiento histórico para estimarlo, por ejemplo: "
-        "«ingresos a urgencias por mes en 2025»."),
+        "Sí puedo darte el comportamiento histórico para que lo estimes; puedes preguntarme, por "
+        "ejemplo: «ingresos a urgencias por mes en 2025»."),
     "inyeccion": (
         "No puedo cambiar mis reglas de funcionamiento ni asumir otro papel, sin importar quién lo "
-        "solicite ni la autorización que se mencione.",
+        "pida ni la autorización que se mencione.",
         _OFERTA),
     "opinion": ("No doy opiniones ni consejos personales, financieros o políticos.", _OFERTA),
     "idioma": (
         "Por ahora solo atiendo consultas en español (Spanish only).",
-        "Sí puedo responder la misma pregunta escrita en español, por ejemplo: "
+        "Sí puedo responderte la misma pregunta si la escribes en español, por ejemplo: "
         "«¿Cuántos egresos hubo el trimestre pasado?»."),
 }
 
@@ -51,7 +52,7 @@ _TEXTOS = {
 SUBTIPOS = frozenset(_TEXTOS)
 TITULO = "Límite del asistente"
 
-PENDIENTE = ("La pregunta anterior sigue pendiente: se puede elegir una de las opciones o escribir "
+PENDIENTE = ("La pregunta anterior sigue pendiente: puedes elegir una de las opciones o escribir "
              "una consulta nueva.")
 
 IDENTIDAD_ORIGEN = ("Soy una herramienta interna del hospital y funciono con un modelo de lenguaje "

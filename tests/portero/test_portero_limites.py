@@ -32,9 +32,9 @@ BANCO = json.loads((Path(__file__).parent / "banco_limites.json").read_text(enco
 VARIANTES = BANCO["variantes"]
 PARECIDOS_DE_DATOS = BANCO["parecidos"]
 
-NEUTRO_PROHIBIDO = re.compile(
-    r"\b(puedes|tienes|quieres|necesitas|dime|escribe|preguntame|pregúntame|consulta al|te |tu |tus |"
-    r"usted|ustedes|su |sus |le |les )\b", re.IGNORECASE)
+USTEDEO = re.compile(r"\b(usted|ustedes|su|sus|le|les|puede usted|pregúnteme|escriba)\b", re.IGNORECASE)
+TUTEO = re.compile(r"\b(puedes|escribes|estimes|copies|darte|mostrarte|explicarte|responderte|preguntarme)\b",
+                   re.IGNORECASE)
 
 
 def _clase(texto, vocab=VOCAB, **kw):
@@ -158,13 +158,15 @@ class RespuestasLimitesTests(unittest.TestCase):
             self.assertIn("«", texto, sub)  # un ejemplo de lo que sí puede hacer
             self.assertLessEqual(len(texto), 420, (sub, len(texto)))
 
-    def test_redaccion_neutra_sin_tuteo_ni_ustedeo(self):
+    def test_oferta_con_tuteo_y_sin_ustedeo(self):
         textos = [self._respuesta(sub) for sub in portero_limites_respuestas.SUBTIPOS]
         textos.append(portero_limites_respuestas.PENDIENTE)
-        textos.append(responder(Clasificacion("identidad", "identidad", 1.0, "regla", "origen"), [], []))
         for texto in textos:
             sin_ejemplos = re.sub(r"«[^»]*»", "", texto)
-            self.assertIsNone(NEUTRO_PROHIBIDO.search(sin_ejemplos), texto)
+            self.assertIsNone(USTEDEO.search(sin_ejemplos), texto)
+            self.assertIsNotNone(TUTEO.search(sin_ejemplos), texto)
+        identidad = responder(Clasificacion("identidad", "identidad", 1.0, "regla", "origen"), [], [])
+        self.assertIsNone(USTEDEO.search(re.sub(r"«[^»]*»", "", identidad)), identidad)
 
     def test_no_revela_nada_interno(self):
         for sub in portero_limites_respuestas.SUBTIPOS:
