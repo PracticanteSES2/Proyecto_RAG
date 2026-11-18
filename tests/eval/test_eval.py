@@ -25,7 +25,6 @@ from tests.eval import quality  # noqa: E402
 from tests.eval import run as runner  # noqa: E402
 from tests.eval.report import build_summary, write_reports  # noqa: E402
 
-
 # ---------------------------------------------------------------------------
 # Utilidades
 # ---------------------------------------------------------------------------
@@ -117,6 +116,11 @@ def test_classify_result_kinds():
     assert ex.classify({"status": "not_found", "route": "clarification"}) == "not_found"
     assert ex.classify({"status": "metric_not_resolved", "route": "powerbi"}) == "metric_not_resolved"
     assert ex.classify({}) == "otro"
+
+
+def test_classify_charla_del_portero_es_conversacion():
+    # El portero (src/chatbot/portero.py) responde saludos y charla con route="conversacion".
+    assert ex.classify({"status": "success", "route": "conversacion", "answer": "¡Hola!"}) == "conversacion"
 
 
 def test_number_in_accepts_spanish_and_english_formats():
