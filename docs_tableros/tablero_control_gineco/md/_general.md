@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Control de ginecobstetricia: triages, ingresos, consultas, salas, partos, valoraciones y egresos (por confirmar)
 bloque: General
 tablas: [TRIAGES PENDIENTES, TRIAGES DIA, ESPERA_INGRESO, INGRESOS_DIA, ESPERA_VALORACION, CONSULTAS_DIA, HISTORICO_TRIAGES, CALENDARIO, HISTORICO_INGRESOS, HISTORICO_CONSULTAS, ESTADO_INGRESO, HISTORICO_ESTADOS, ESTADO_ACTUAL, ESTADOS_HIST, ESPERA_EGRESO, EGRESOS_DIA, HISTORICO_EGRESOS]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -38,8 +38,9 @@ El informe TABLERO CONTROL GINECO del área de trabajo Gestion Clinica usa el mo
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Sin medidas**: El modelo no define medidas: no hay indicadores con fórmula que consultar. Solo constan sus tablas, columnas, columnas calculadas y relaciones; las cifras del informe salen de agregaciones hechas en los visuales, que no constan. Por confirmar qué columnas agrega cada página.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: TRIAGES PENDIENTES[Paciente], TRIAGES DIA[NOMBRE_COMP], ESPERA_INGRESO[Paciente], ESPERA_INGRESO[DOCUMENTO], ESPERA_INGRESO[NOMBRE_COMP], INGRESOS_DIA[GPANOMCOM], INGRESOS_DIA[PACNUMDOC], ESPERA_VALORACION[GPANOMCOM], ESPERA_VALORACION[PACNUMDOC], CONSULTAS_DIA[DOCUMENTO], CONSULTAS_DIA[NOM1], CONSULTAS_DIA[NOM2], CONSULTAS_DIA[NOM3], CONSULTAS_DIA[NOM4], CONSULTAS_DIA[NOMBRE_COMP], HISTORICO_INGRESOS[GPANOMCOM], HISTORICO_INGRESOS[PACNUMDOC], HISTORICO_CONSULTAS[DOCUMENTO], HISTORICO_CONSULTAS[NOM1], HISTORICO_CONSULTAS[NOM2], HISTORICO_CONSULTAS[NOM3], HISTORICO_CONSULTAS[NOM4], ESTADO_INGRESO[GPANOMCOM], ESTADO_INGRESO[PACNUMDOC], HISTORICO_ESTADOS[GPANOMCOM] y 9 más. Sus valores no se documentan ni se deben mostrar.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: TRIAGES PENDIENTES[Paciente], TRIAGES DIA[GPANOMBRE], TRIAGES DIA[GPASEGNOM], ESPERA_INGRESO[Paciente], ESPERA_INGRESO[DOCUMENTO], ESPERA_INGRESO[GPANOMBRE], ESPERA_INGRESO[GPASEGNOM], INGRESOS_DIA[GPANOMCOM], INGRESOS_DIA[PACNUMDOC], ESPERA_VALORACION[GPANOMCOM], ESPERA_VALORACION[PACNUMDOC], CONSULTAS_DIA[DOCUMENTO], HISTORICO_TRIAGES[GPANOMBRE], HISTORICO_TRIAGES[GPASEGNOM], HISTORICO_INGRESOS[GPANOMCOM], HISTORICO_INGRESOS[PACNUMDOC], HISTORICO_CONSULTAS[DOCUMENTO], ESTADO_INGRESO[GPANOMCOM], ESTADO_INGRESO[PACNUMDOC], HISTORICO_ESTADOS[GPANOMCOM], HISTORICO_ESTADOS[PACNUMDOC], ESTADO_ACTUAL[GPANOMCOM], ESTADO_ACTUAL[PACNUMDOC], ESTADOS_HIST[GPANOMCOM], ESTADOS_HIST[PACNUMDOC] y 4 más. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

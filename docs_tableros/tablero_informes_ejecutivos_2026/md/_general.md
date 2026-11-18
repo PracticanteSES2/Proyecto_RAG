@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Distribución y clasificación de eventos (por confirmar)
 bloque: General
 tablas: [Eventos, Fechas]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -27,8 +27,9 @@ El informe INFORMES EJECUTIVOS 2026 del área de trabajo Gestion Clinica usa el 
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 2 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: Eventos[Categorización de la variable (paciente y familia)], Eventos[Nombres], Eventos[Tipo de documento], Eventos[Documento de Identidad], Eventos[Seguimiento, Intervención y Registro realizado por el Área de Seguridad del Paciente], Eventos[Otros seguimientos (ejem: accesos vasculares, medico de calidad)], Eventos[Envío Médicos y Coordinaciones], Eventos[Nombre de colaborador]. Sus valores no se documentan ni se deben mostrar.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: Eventos[Documento de Identidad]. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [CalificacionRespuesta_new, CalificacionServicio_new, DnCatServicio_new, DnHistorialSs_new, DnNecesidad_new, DnNivServicio_new, DnPrioridad_new, DnSoliServicio_new, DnTipNecesidad_new, GENDEPEND, GrlEstado_new, usuario, usuariosolicitante]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # DICCIONARIO
@@ -25,8 +25,8 @@ Diccionario de variables del tablero CASOS SIGIBIOMEDICA: qué es cada tabla, me
 - **DnTipNecesidad_new**: Tabla del modelo en modo DirectQuery, con 5 columnas visibles: Oid, TnDescripcion, UsuarioOid, TnTiempoRes, Activo. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: Activo, Oid, TnDescripcion, TnTiempoRes, UsuarioOid.
 - **GENDEPEND**: Tabla del modelo en modo DirectQuery, con 8 columnas visibles: Oid, GDPCODIGO, GDPNOMBRE, CTNCENCOS, GDPCEDULA, GDPRESPON, GENMUNICI, OptimisticLockField. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: CTNCENCOS, GDPCEDULA, GDPCODIGO, GDPNOMBRE, GDPRESPON, GENMUNICI, Oid, OptimisticLockField.
 - **GrlEstado_new**: Tabla del modelo en modo DirectQuery, con 6 columnas visibles: Oid, GeDescripcion, GeNombe, GeColor, GeColorGcCaso, GeNombreGcCaso. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: GeColor, GeColorGcCaso, GeDescripcion, GeNombe, GeNombreGcCaso, Oid.
-- **usuario**: Tabla del modelo en modo DirectQuery, con 25 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_clave, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, Nombres, GendependOid, ObsUsuario, Firma, usu_password, tipoIngreso. Columnas calculadas: Nombres. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: caroid, FechaTratamiento, FecUltimaSesion, Firma, GendependOid, GenUsuario, Nombres, ObsUsuario y 17 más.
-- **usuariosolicitante**: Tabla del modelo en modo DirectQuery, con 25 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_clave, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, GendependOid, Nombres, ObsUsuario, Firma, usu_password, tipoIngreso. Columnas calculadas: Nombres. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: caroid, FechaTratamiento, FecUltimaSesion, Firma, GendependOid, GenUsuario, Nombres, ObsUsuario y 17 más.
+- **usuario**: Tabla del modelo en modo DirectQuery, con 23 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, Nombres, GendependOid, ObsUsuario, Firma, tipoIngreso. Columnas calculadas: Nombres. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: caroid, FechaTratamiento, FecUltimaSesion, Firma, GendependOid, GenUsuario, Nombres, ObsUsuario y 15 más.
+- **usuariosolicitante**: Tabla del modelo en modo DirectQuery, con 23 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, GendependOid, Nombres, ObsUsuario, Firma, tipoIngreso. Columnas calculadas: Nombres. Qué representa cada fila: por confirmar. Origen: Por confirmar (DirectQuery). Granularidad: Por confirmar. Columnas principales: caroid, FechaTratamiento, FecUltimaSesion, Firma, GendependOid, GenUsuario, Nombres, ObsUsuario y 15 más.
 
 ## Columnas calculadas
 - **DnSoliServicio_new[ANO]**: Por confirmar. Tipo: entero. Cálculo: `YEAR(DnSoliServicio_new[SsFechaC])`. Se usa en: Por confirmar.
@@ -59,3 +59,4 @@ Diccionario de variables del tablero CASOS SIGIBIOMEDICA: qué es cada tabla, me
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Esqueleto generado desde data/model_metadata/casos_sigibiomedica.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

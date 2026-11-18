@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [CALENDARIO, Calendario_EGRESOS, CENTRAL_AUTORIZACIONES, DIM_ASEGURADORA, DIM_CAMAS, DIM_CAMAS_DIR, DIM_CAMAS_DIRECT, DIM_CAUSAS, DIM_CAUSAS_RECEPCION, DIM_DEPENDENCIA, DIM_EGRESO, DIM_ESPECIALIDAD, DIM_ESTADO_REMISION, DIM_ESTADOS_ACEPTACION, DIM_INGRESOS, DIM_PACIENTE, DIM_PRESTADORES, DIM_SERVICIO_REMISION, DIM_UNIDAD, DIM_UNIDAD_DIRECT]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # DICCIONARIO
@@ -34,7 +34,7 @@ Diccionario de variables del tablero DASHBOARD GESTION: qué es cada tabla, medi
 - **DIM_SERVICIO_REMISION**: Tabla del modelo en modo Import, con 3 columnas visibles: OID, GASNOMBRE, GASCODIGO. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: GASCODIGO, GASNOMBRE, OID.
 - **DIM_UNIDAD**: Tabla del modelo en modo Import, con 5 columnas visibles: OID, HSUCODIGO, HSUNOMBRE, servicio_orden, GENARESER. Columnas calculadas: servicio_orden. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: GENARESER, HSUCODIGO, HSUNOMBRE, OID, servicio_orden.
 - **DIM_UNIDAD_DIRECT**: Tabla del modelo en modo Import, con 7 columnas visibles: OID, HSUCODIGO, HSUNOMBRE, GENARESER, HSUVISIPERMI, OptimisticLockField, HSUUCI. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: GENARESER, HSUCODIGO, HSUNOMBRE, HSUUCI, HSUVISIPERMI, OID, OptimisticLockField.
-- **DIM_USUARIOS**: Tabla del modelo en modo Import, con 21 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_clave, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, GendependOid, NOMBRE_COM. Columnas calculadas: NOMBRE_COM. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: caroid, FechaTratamiento, FecUltimaSesion, GendependOid, GenUsuario, NOMBRE_COM, sus_tipoD, TratamientoDatos y 13 más.
+- **DIM_USUARIOS**: Tabla del modelo en modo Import, con 20 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, GendependOid, NOMBRE_COM. Columnas calculadas: NOMBRE_COM. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: caroid, FechaTratamiento, FecUltimaSesion, GendependOid, GenUsuario, NOMBRE_COM, sus_tipoD, TratamientoDatos y 12 más.
 - **DISPONIBILIDAD**: Tabla del modelo en modo Import, con 8 columnas visibles: OID, OidUsuario, GENDEPEND, GENESPECI, NumContacto, FechaTurno, OidUsuRegistro, FechaRegistro. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: FechaRegistro, FechaTurno, GENDEPEND, GENESPECI, NumContacto, OID, OidUsuario, OidUsuRegistro.
 - **EGRESOS**: Tabla del modelo en modo Import, con 20 columnas visibles: IDENTIFICACION, INGRESO, FECHA_INGRESO, FECHA_EGRESO, CAMA, SERVICIO, DIAS_HOS, CODIGO, ENTIDAD, USUARIO, DIA, Mes, Año, SEXO, CODIGO2, DIAGNOSTICO, DEPTO, MUNICIPIO, dias_hospitalizado, FECHA_EPICRI. Columnas calculadas: dias_hospitalizado. Guarda las medidas PROM_EST. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: Año, CAMA, CODIGO, CODIGO2, DEPTO, DIA, DIAGNOSTICO, DIAS_HOS y 12 más.
 - **Egresos UCI**: Tabla del modelo en modo Import, con 5 columnas visibles: INGRESO, SERVICIO, DIAS_HOS, MINT_EST, AEEGRCORCU. Guarda las medidas Egresos UCI, PROM UCI, GIRO UCI. Qué representa cada fila: por confirmar. Origen: Por confirmar (Import). Granularidad: Por confirmar. Columnas principales: AEEGRCORCU, DIAS_HOS, INGRESO, MINT_EST, SERVICIO.
@@ -230,3 +230,4 @@ Diccionario de variables del tablero DASHBOARD GESTION: qué es cada tabla, medi
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Esqueleto generado desde data/model_metadata/dashboard_gestion.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

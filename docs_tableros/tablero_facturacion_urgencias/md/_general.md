@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Facturación de urgencias: ingresos facturados, pendientes y anulados y tiempos de facturación (por confirmar)
 bloque: General
 tablas: [INGRESOS, PENDIENTES_FACTURACION, FACTURAS_PENDIENTES, CALENDARIO, FACTU_PENDIENTE, USUARIOS, PACIENTES_URGENCIAS, INGRESOS_ANULADOS, INICIO_TRATAMIENTO, INGRESOS_FACTURADOS, PACIENTES HOSPITALIZADOS]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -21,7 +21,7 @@ El informe TABLERO FACTURACION URGENCIAS del área de trabajo Gestion Clinica us
 - **FACTURAS_PENDIENTES**: Tabla del modelo en modo DirectQuery, con 13 columnas visibles: INGRESO, FECHA_INGRESO, FECHA_EGRESO, REGISTRADO, BLOQUEDADO, FACTURAD0, SFADOCANU, AINFECING, GPANOMCOM, HCACODIGO, PACNUMDOC, AINESTADO, TIEMPO_PENDIENTE. Columnas calculadas: TIEMPO_PENDIENTE. Qué representa cada fila: por confirmar.
 - **CALENDARIO**: Tabla calculada con DAX en modo Import, con 1 columnas visibles: Date. Guarda las medidas PRP_DIFERIDOS, PROP_FACTURADOS, PROP_ANULADOS, FACTURADOS2024, FACTURADOS2025. Qué representa cada fila: por confirmar.
 - **FACTU_PENDIENTE**: Tabla del modelo en modo Import, con 15 columnas visibles: INGRESO, FECHA_INGRESO, FECHA_EGRESO, FECHA_FACTURA, FACTURADOR, TIEMPO_CIERRE_FACTURA, REGISTRADO, BLOQUEDADO, FACTURAD0, DATE_FACTU, OID_FACTURADOR, OID_FACTURADOR_INGRESO, FACTURADOS, SFADOCANU, TIEMPO_SALIDA_CIERRE. Columnas calculadas: FACTURADOS. Guarda las medidas DIAS_CIERRE_2024, DIAS_CIERRE_2025, DIAS_SALIDA_2024, DIAS_SALIDA_2025. Qué representa cada fila: por confirmar.
-- **USUARIOS**: Tabla del modelo en modo Import, con 49 columnas visibles: OID, GENROL, USUNOMBRE, USUDESCRI, USUCLAVE, USUESTADO, USUULTAUT, USUFALLO1, USUREACTIVAR, USUCADCLA, USUDIACAD, USUFECCAMC, USULDAPDN, OptimisticLockField, USUCONXEST, NumeroDocumento, USUFALLO2, USUAUTENT, USUSINFEC, USUINGHC, ADNCENATE, USUEMAIL, USUASISTEN, USUULTCLAVE, USUAUDIT, USUMODULODAS, USUAUDMED, USUOPELOGI, USUIDENDIS, USUTOCENAT, USUTIPOCAD, USURECPWDCOD, GEMVISEVENT, USUINACT, USUFECINAC, USUCONTRES, USUFECULTACT, USUPLATLOGIN, USUREVTRACON, USUPROHCEMAIL y 9 más. Qué representa cada fila: por confirmar.
+- **USUARIOS**: Tabla del modelo en modo Import, con 46 columnas visibles: OID, GENROL, USUNOMBRE, USUDESCRI, USUESTADO, USUULTAUT, USUFALLO1, USUREACTIVAR, USUCADCLA, USUDIACAD, USUFECCAMC, USULDAPDN, OptimisticLockField, USUCONXEST, NumeroDocumento, USUFALLO2, USUAUTENT, USUSINFEC, USUINGHC, ADNCENATE, USUEMAIL, USUASISTEN, USUAUDIT, USUMODULODAS, USUAUDMED, USUOPELOGI, USUIDENDIS, USUTOCENAT, USUTIPOCAD, GEMVISEVENT, USUINACT, USUFECINAC, USUCONTRES, USUFECULTACT, USUPLATLOGIN, USUREVTRACON, USUPROHCEMAIL, USUENVIOEMAIL, USUEDITEMAIL, USUOMITBIOTIPOHIS y 6 más. Qué representa cada fila: por confirmar.
 - **PACIENTES_URGENCIAS**: Tabla del modelo en modo DirectQuery, con 17 columnas visibles: OID, CAMA, HCAESTADO, PACIENTE, SEXO, TIPO_PLAN, GDENOMBRE, TIEMPO_URGENCIAS, ADNINGRESO, PACNUMDOC, EDAD, TIENE_AUTORIZACION, AUTORIZACION, CUOTA_MODERADORA, COPAGO, ACOMPANANTE, AINOBSERV. Qué representa cada fila: por confirmar.
 - **INGRESOS_ANULADOS**: Tabla del modelo en modo Import, con 6 columnas visibles: INGRESO, DOCUMENTO, MOTIVO, NOMBRE_COMPLETO, FECHA_ANULACION, FECHA. Qué representa cada fila: por confirmar.
 - **INICIO_TRATAMIENTO**: Tabla del modelo en modo Import, con 9 columnas visibles: DOCUMENTO, NOMBRE, HCFECFOL, HESFECING, FECHA, TIEMPO_INGRESO, HORA_CONSULTA, HORA_INGRESO, TramoHorario_ING. Guarda las medidas INICIO_TRATAMIENTO_2025, INICIO_TRATAMIENTO_2024. Qué representa cada fila: por confirmar.
@@ -56,9 +56,10 @@ El informe TABLERO FACTURACION URGENCIAS del área de trabajo Gestion Clinica us
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 22 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
-- **Credenciales**: El modelo trae columnas de credenciales (USUARIOS[USUCLAVE], USUARIOS[USUULTCLAVE], USUARIOS[USURECPWDCOD]). Solo se deja constancia de que existen: no son consultables y sus valores no se documentan.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: FACTURAS_PENDIENTES[GPANOMCOM], FACTURAS_PENDIENTES[PACNUMDOC], USUARIOS[NumeroDocumento], USUARIOS[USUEMAIL], USUARIOS[USUPROHCEMAIL], USUARIOS[USUENVIOEMAIL], USUARIOS[USUEDITEMAIL], PACIENTES_URGENCIAS[PACIENTE], PACIENTES_URGENCIAS[PACNUMDOC], INGRESOS_ANULADOS[DOCUMENTO], INGRESOS_ANULADOS[NOMBRE_COMPLETO], INICIO_TRATAMIENTO[DOCUMENTO], INICIO_TRATAMIENTO[NOMBRE], PACIENTES HOSPITALIZADOS[PACNUMDOC]. Sus valores no se documentan ni se deben mostrar.
+- **Credenciales**: El modelo trae columnas de credenciales (USUARIOS[USUCLAVE], USUARIOS[USUULTCLAVE], USUARIOS[USURECPWDCOD]). Solo se deja constancia de que existen: no se listan entre las columnas de sus tablas y sus valores no se documentan.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: FACTURAS_PENDIENTES[GPANOMCOM], FACTURAS_PENDIENTES[PACNUMDOC], USUARIOS[NumeroDocumento], USUARIOS[USUEMAIL], USUARIOS[USUPROHCEMAIL], USUARIOS[USUENVIOEMAIL], USUARIOS[USUEDITEMAIL], PACIENTES_URGENCIAS[PACIENTE], PACIENTES_URGENCIAS[PACNUMDOC], INGRESOS_ANULADOS[DOCUMENTO], INICIO_TRATAMIENTO[DOCUMENTO], PACIENTES HOSPITALIZADOS[PACNUMDOC]. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

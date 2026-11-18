@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Medidas de conciliación: casos, respuestas y tiempos de respuesta (por confirmar)
 bloque: General
 tablas: [DATOS_EFRI, GESTIONES_EFR, Calendario]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -31,14 +31,14 @@ El informe TABLERO MEDIDAS DE CONCILIACION del área de trabajo Gestion Clinica 
 - **Medida SIN_RESPUESTA_COLABORADOR**: Calcula el número de filas de GESTIONES_EFR, con los filtros de la fórmula. Significado de negocio por confirmar. Medida [SIN_RESPUESTA_COLABORADOR] de la tabla GESTIONES_EFR; la fórmula DAX literal está en el diccionario.
 - **Medida TOTAL_EFRI**: Calcula el número de filas de GESTIONES_EFR, con los filtros de la fórmula. Significado de negocio por confirmar. Medida [TOTAL_EFRI] de la tabla GESTIONES_EFR; la fórmula DAX literal está en el diccionario.
 - **Medida TOTAL_COLABORADOR**: Calcula el número de filas de GESTIONES_EFR menos el número de filas de GESTIONES_EFR, con los filtros de la fórmula. Significado de negocio por confirmar. Medida [TOTAL_COLABORADOR] de la tabla GESTIONES_EFR; la fórmula DAX literal está en el diccionario.
-- **Medida %_CASOS_RESPONDIDOS**: Calcula la división de la medida CASOS_RESPONDIDOS entre el número de filas de GESTIONES_EFR. Significado de negocio por confirmar. Medida [%_CASOS_RESPONDIDOS] de la tabla GESTIONES_EFR; la fórmula DAX literal está en el diccionario.
+- **Medida %_CASOS_RESPONDIDOS**: Calcula la división de la medida CASOS_RESPONDIDOS entre el número de filas de GESTIONES_EFR (0 si el divisor es cero o vacío). Significado de negocio por confirmar. Medida [%_CASOS_RESPONDIDOS] de la tabla GESTIONES_EFR; la fórmula DAX literal está en el diccionario.
 - **Medida USUARIO_COMPLETO**: Cálculo compuesto con las funciones SELECTEDVALUE, SWITCH, TRUE, ISBLANK y BLANK sobre la tabla GESTIONES_EFR. Significado de negocio por confirmar. Medida [USUARIO_COMPLETO] de la tabla GESTIONES_EFR; la fórmula DAX literal está en el diccionario.
 
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 11 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: GESTIONES_EFR[NOMBRE_REGISTRA], GESTIONES_EFR[NOMBRE_SOLICITA], GESTIONES_EFR[NOMBRE_SEGUIMIENTO]. Sus valores no se documentan ni se deben mostrar.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

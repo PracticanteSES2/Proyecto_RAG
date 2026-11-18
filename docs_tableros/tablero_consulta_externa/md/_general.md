@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Consulta externa: tiempos de atención, médicos con agenda, call center y agenda de especialistas (por confirmar)
 bloque: General
 tablas: [LABORATORIO, SERVICIOS AMBULATORIOS, ONCOLOGIA, CALENDARIO, TIEMPO ATENCION, MEDICOS_DIA, CITAS_ASIGNADAS, EN_ESPERA, AGENDA_ESPECIALISTAS, ESPECIALIDADES]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -52,8 +52,9 @@ El informe TABLERO CONSULTA EXTERNA del área de trabajo Gestion Clinica usa el 
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 19 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: LABORATORIO[NUMIDPACIENTE], LABORATORIO[PACIENTE], SERVICIOS AMBULATORIOS[NUMIDPACIENTE], SERVICIOS AMBULATORIOS[PACIENTE], ONCOLOGIA[NUMIDPACIENTE], ONCOLOGIA[PACIENTE], TIEMPO ATENCION[COLABORADOR], TIEMPO ATENCION[GPANOMCOM], TIEMPO ATENCION[PACNUMDOC], MEDICOS_DIA[GMENOMCOM], CITAS_ASIGNADAS[DOCUMENTO_PACIENTE], CITAS_ASIGNADAS[NOMBRE_PACIENTE], CITAS_ASIGNADAS[TELEFONO_PACIENTE], CITAS_ASIGNADAS[NOMBRE_MEDICO], CITAS_ASIGNADAS[NOMBRE_USUARIO], CITAS_ASIGNADAS[OID_PACIENTE], CITAS_ASIGNADAS[CONFIRMADO], EN_ESPERA[PACNUMDOC], EN_ESPERA[GPANOMCOM], EN_ESPERA[pactelefono], EN_ESPERA[NOMBRE_USUARIO], EN_ESPERA[GMENOMCOM], EN_ESPERA[OID_PACIENTE], EN_ESPERA[MEDICO], AGENDA_ESPECIALISTAS[GMENOMCOM]. Sus valores no se documentan ni se deben mostrar.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: LABORATORIO[NUMIDPACIENTE], LABORATORIO[PACIENTE], SERVICIOS AMBULATORIOS[NUMIDPACIENTE], SERVICIOS AMBULATORIOS[PACIENTE], ONCOLOGIA[NUMIDPACIENTE], ONCOLOGIA[PACIENTE], TIEMPO ATENCION[GPANOMCOM], TIEMPO ATENCION[PACNUMDOC], CITAS_ASIGNADAS[DOCUMENTO_PACIENTE], CITAS_ASIGNADAS[NOMBRE_PACIENTE], CITAS_ASIGNADAS[TELEFONO_PACIENTE], EN_ESPERA[PACNUMDOC], EN_ESPERA[GPANOMCOM], EN_ESPERA[pactelefono]. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Gestión hospitalaria: ocupación, estancia, giro cama, camas, referencia, remisiones y autorizaciones (por confirmar)
 bloque: General
 tablas: [DIM_UNIDAD, FACT_CAMBIOS_SERVICIO, DIM_CAMAS, prom_estancia, Egresos UCI, FACT_SOLICITUD_CAMAS, DIM_PACIENTE, FACT_EGRESOS_PROBABLES, FACT_CIRUGIAS_PROGRAMADAS, FACT_REFERENCIA, DIM_ESTADOS_ACEPTACION, DIM_CAUSAS_RECEPCION, DIM_CAUSAS, DIM_PRESTADORES, FACT_REMISION, DIM_ESTADO_REMISION, DIM_SERVICIO_REMISION, DIM_ASEGURADORA, REINGRESOS, ESTANCIAS PROLONGADAS]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -58,7 +58,7 @@ El informe DASHBOARD GESTION del área de trabajo Gestion Clinica usa el modelo 
 - **DIM_CAMAS_DIR**: Tabla del modelo en modo DirectQuery, con 19 columnas visibles: OID, HCACODIGO, HCANOMBRE, HPNSUBGRU, ADNINGRESO, HCAESTADO, CAMAS_EXPANSION, ESTADOS_CAM, ESTADO, Orden, EXPANSION, MOSTRAR, MOSTRAR_6TO, OCUPADAS, HSUNOMBRE, SUFIJO_AZUL, SUFIJO_OBS, OID_OBS, ESTADO_NOMBRE. Columnas calculadas: ESTADOS_CAM, MOSTRAR, OCUPADAS. Guarda las medidas %OCUPACION. Qué representa cada fila: por confirmar.
 - **DISPONIBILIDAD**: Tabla del modelo en modo Import, con 8 columnas visibles: OID, OidUsuario, GENDEPEND, GENESPECI, NumContacto, FechaTurno, OidUsuRegistro, FechaRegistro. Qué representa cada fila: por confirmar.
 - **DIM_ESPECIALIDAD**: Tabla del modelo en modo Import, con 3 columnas visibles: OID, GEECODIGO, GEEDESCRI. Qué representa cada fila: por confirmar.
-- **DIM_USUARIOS**: Tabla del modelo en modo Import, con 21 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_clave, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, GendependOid, NOMBRE_COM. Columnas calculadas: NOMBRE_COM. Qué representa cada fila: por confirmar.
+- **DIM_USUARIOS**: Tabla del modelo en modo Import, con 20 columnas visibles: usu_oid, sus_tipoD, usu_documento, usu_nombres, usu_apellidos, usu_usuario, usu_estado, usu_fecha, usu_tipoUsu, usu_correo, caroid, usu_funcionario, usu_DatosPersonales, TurnoCxAsig, GenUsuario, TratamientoDatos, FechaTratamiento, FecUltimaSesion, GendependOid, NOMBRE_COM. Columnas calculadas: NOMBRE_COM. Qué representa cada fila: por confirmar.
 - **DIM_DEPENDENCIA**: Tabla del modelo en modo Import, con 8 columnas visibles: OID, GDPCODIGO, GDPNOMBRE, CTNCENCOS, GDPCEDULA, GDPRESPON, GENMUNICI, OptimisticLockField. Qué representa cada fila: por confirmar.
 - **PACIENTES X ASEGURADORA**: Tabla del modelo en modo DirectQuery, con 6 columnas visibles: ADNINGRESO, HCACODIGO, GPANOMCOM, PACNUMDOC, GDENOMBRE, HSUNOMBRE. Qué representa cada fila: por confirmar.
 - **Calendario_EGRESOS**: Tabla calculada con DAX en modo Import, con 1 columnas visibles: Date. Qué representa cada fila: por confirmar.
@@ -103,9 +103,10 @@ El informe DASHBOARD GESTION del área de trabajo Gestion Clinica usa el modelo 
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 23 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
-- **Credenciales**: El modelo trae columnas de credenciales (DIM_USUARIOS[usu_clave]). Solo se deja constancia de que existen: no son consultables y sus valores no se documentan.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: DIM_PACIENTE[PACNUMDOC], DIM_PACIENTE[GPAFECNAC], DIM_PACIENTE[GPANOMCOM], DIM_PACIENTE[GPAEMAIL], FACT_EGRESOS_PROBABLES[PACNUMDOC], FACT_EGRESOS_PROBABLES[GPANOMCOM], FACT_CIRUGIAS_PROGRAMADAS[NOMBRE], FACT_REFERENCIA[PACIENTEIDEN], FACT_REFERENCIA[MEDICOOID], DIM_ESTADOS_ACEPTACION[NOMBRE], DIM_CAUSAS[NOMBRE], DIM_PRESTADORES[NOMBRE], FACT_REMISION[CEDULA], FACT_REMISION[OIDMEDICO], DIM_ESTADO_REMISION[NOMBRE], REINGRESOS[PACNUMDOC], REINGRESOS[GPANOMCOM], ESTANCIAS PROLONGADAS[GPANOMCOM], ESTANCIAS PROLONGADAS[PACNUMDOC], EGRESOS[IDENTIFICACION], EGRESOS[USUARIO], TRASLADOS[CEDULA], TRASLADOS[USUARIO], MEDICAMENTOS_DESABASTECIDOS[NOMBRE], SEGUIMIENTO_REMISIONES[CEDULA] y 41 más. Sus valores no se documentan ni se deben mostrar.
+- **Credenciales**: El modelo trae columnas de credenciales (DIM_USUARIOS[usu_clave]). Solo se deja constancia de que existen: no se listan entre las columnas de sus tablas y sus valores no se documentan.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: DIM_PACIENTE[PACNUMDOC], DIM_PACIENTE[GPAFECNAC], DIM_PACIENTE[GPANOMCOM], DIM_PACIENTE[PACPRINOM], DIM_PACIENTE[PACSEGNOM], DIM_PACIENTE[PACPRIAPE], DIM_PACIENTE[PACSEGAPE], DIM_PACIENTE[GPAEMAIL], FACT_EGRESOS_PROBABLES[PACNUMDOC], FACT_EGRESOS_PROBABLES[GPANOMCOM], FACT_REMISION[CEDULA], REINGRESOS[PACNUMDOC], REINGRESOS[GPANOMCOM], ESTANCIAS PROLONGADAS[GPANOMCOM], ESTANCIAS PROLONGADAS[PACNUMDOC], EGRESOS[IDENTIFICACION], TRASLADOS[CEDULA], SEGUIMIENTO_REMISIONES[CEDULA], SEGUIMIENTO_REMISIONES[Paciente], ORDEN_HOSPITALIZACION[DOCUMENTO], PACIENTES_X_ESPECIALIDAD[DOCUMENTO], DIM_USUARIOS[usu_documento], DIM_USUARIOS[usu_correo], DIM_DEPENDENCIA[GDPCEDULA], PACIENTES X ASEGURADORA[GPANOMCOM] y 12 más. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

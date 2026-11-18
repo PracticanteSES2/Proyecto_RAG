@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Turnos del digiturno: atenciones del día, histórico, no atendidos y tiempos (por confirmar)
 bloque: General
 tablas: [TURNOS_DIA, HISTORICO]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -29,8 +29,9 @@ El informe TABLERO DIGITURNO del área de trabajo Gestion Clinica usa el modelo 
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Qué se puede consultar**: Constan las 4 medidas del modelo con su fórmula (Definiciones y diccionario) y las tablas, columnas y relaciones. No consta qué medida o columna muestra cada página: por confirmar.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: TURNOS_DIA[COLABORADOR], HISTORICO[COLABORADOR], HISTORICO[GPANOMCOM], HISTORICO[PACNUMDOC]. Sus valores no se documentan ni se deben mostrar.
+- **Datos personales**: Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: HISTORICO[GPANOMCOM], HISTORICO[PACNUMDOC]. Sus valores no se documentan. Los nombres de colaboradores (médicos, cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.

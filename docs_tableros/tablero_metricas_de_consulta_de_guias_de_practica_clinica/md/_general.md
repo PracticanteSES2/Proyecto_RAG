@@ -4,8 +4,8 @@ pagina: GENERAL
 nombre_funcional: Consultas a las guías de práctica clínica (por confirmar)
 bloque: General
 tablas: [CONSULTAS]
-actualizado: 2026-11-12
-version: 1
+actualizado: 2026-11-18
+version: 2
 ---
 
 # GENERAL
@@ -22,9 +22,9 @@ El informe METRICAS DE CONSULTA DE GUIAS DE PRACTICA CLINICA del área de trabaj
 ## Observaciones
 - **Sin PBIP**: No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la navegación de sus páginas. De cada página solo se conoce el nombre (catálogo de enlaces de Power BI).
 - **Sin medidas**: El modelo no define medidas: no hay indicadores con fórmula que consultar. Solo constan sus tablas, columnas, columnas calculadas y relaciones; las cifras del informe salen de agregaciones hechas en los visuales, que no constan. Por confirmar qué columnas agrega cada página.
-- **Datos personales**: Por su nombre, estas columnas pueden identificar personas: CONSULTAS[usu_nombres], CONSULTAS[usu_apellidos], CONSULTAS[documentoIndividual]. Sus valores no se documentan ni se deben mostrar.
 - **Página sin nombre propio**: «Página 1» es el nombre por defecto de Power BI; el informe no le puso un nombre de negocio.
 - **Sin documentación del propietario**: Todo lo descrito sale del catálogo de páginas y de los metadatos del modelo; lo marcado por confirmar debe validarlo el área dueña del tablero.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado (2026-10-29), sin PBIP ni documentación del propietario.
+- **2026-11-18 · v2**: Actualizado con el generador: columnas de credenciales fuera de las tablas y marca de datos personales.
