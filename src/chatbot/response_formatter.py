@@ -1,5 +1,15 @@
 import re
 
+from src.chatbot.alcance_respuesta import (  # noqa: F401 (API histórica: format_period_es, period_phrase_es)
+    MONTHS,
+    format_period_es,
+    period_phrase_es,
+)
+from src.chatbot.alcance_respuesta import capitalize as _capitalize
+from src.chatbot.alcance_respuesta import categorical_phrases as _categorical_phrases
+from src.chatbot.alcance_respuesta import period_is_past as _period_is_past
+from src.chatbot.alcance_respuesta import period_of as _period_of
+from src.chatbot.alcance_respuesta import scope_text as _scope_text
 from src.chatbot.detail_formatter import detail_lead, detail_notes, detail_table
 from src.chatbot.formato_numerico import (  # noqa: F401 (API histórica: se importan desde aquí)
     _to_number,
@@ -34,20 +44,7 @@ from src.chatbot.variacion import VARIATION_NOTE_PREFIX, labelled_variation_note
 
 class ResponseFormatter:
 
-    MONTHS = {
-        1: "enero",
-        2: "febrero",
-        3: "marzo",
-        4: "abril",
-        5: "mayo",
-        6: "junio",
-        7: "julio",
-        8: "agosto",
-        9: "septiembre",
-        10: "octubre",
-        11: "noviembre",
-        12: "diciembre",
-    }
+    MONTHS = MONTHS
 
 
     # ========================================================
@@ -412,15 +409,6 @@ class ResponseFormatter:
 NONE_OF_THE_ABOVE_ID = "__none__"
 
 
-def format_period_es(item):
-    """Periodo de un filtro temporal en español: «enero–marzo 2025», «2026 hasta hoy»."""
-    if item.get("label"):
-        return str(item["label"])
-    months = ResponseFormatter.MONTHS
-    month = item.get("month_name") or months.get(item.get("month"))
-    return " ".join(str(p) for p in (month, item.get("year")) if p)
-
-
 def format_filters_line(filters):
     """'Filtros: SERVICIO = ANTIFLUIDOS · enero 2026' o '' si no hay filtros.
 
@@ -460,8 +448,6 @@ def format_unapplied_line(terms):
 # Redacción de respuestas numéricas (determinista, sin LLM)
 # ------------------------------------------------------------------
 
-_MONTH_NAMES_RE = "|".join(ResponseFormatter.MONTHS.values())
-_MONTH_YEAR_RE = re.compile(r"\b(" + _MONTH_NAMES_RE + r") (\d{4})\b")
 # Cifras de una celda/medida que se suman para el total de la tabla.
 _ADDITIVE_RE = re.compile(r"\b(?:SUM|SUMX|COUNT|COUNTA|COUNTX|COUNTAX|COUNTROWS)\s*\(", re.IGNORECASE)
 _NON_ADDITIVE_EXPR_RE = re.compile(
@@ -478,98 +464,6 @@ _COUNT_LABEL_RE = re.compile(
     r"^(?:cantidad|n[uú]mero|total|nro\.?|n°|no\.)\s+(?:de\s+)?(?P<noun>[a-záéíóúñü ]+)$",
     re.IGNORECASE,
 )
-
-
-def period_phrase_es(label):
-    """Periodo para la frase inicial: «octubre 2026 hasta hoy» -> «en lo que va
-    de octubre de 2026»; «enero–marzo 2025» -> «de enero a marzo de 2025»;
-    «septiembre 2026 (mes pasado)» -> «en septiembre de 2026 (mes pasado)»."""
-    text = _plain(label)
-    if not text:
-        return ""
-    suffix = ""
-    match = re.match(r"^(.*?)\s*(\([^()]*\))$", text)
-    if match and match.group(1):
-        text, suffix = match.group(1), " " + match.group(2)
-    text = _MONTH_YEAR_RE.sub(r"\1 de \2", text)
-    if text.startswith("desde "):
-        return text + suffix
-    if text.endswith(" hasta hoy"):
-        return f"en lo que va de {text[:-len(' hasta hoy')]}{suffix}"
-    if "–" in text:
-        first, _, second = text.partition("–")
-        if re.fullmatch(r"\d{4}", first) and re.fullmatch(r"\d{4}", second):
-            return f"de {first} a {second}{suffix}"
-        if first[:1].isdigit() and second[:1].isdigit():
-            return f"del {first} al {second}{suffix}"
-        if first[:1].isdigit() or not second:
-            return f"en {text}{suffix}"
-        return f"de {first} a {second}{suffix}"
-    if text[:1].isdigit() and " de " in text:
-        return f"el {text}{suffix}"
-    if text.startswith("semana "):
-        return f"la {text}{suffix}"
-    return f"en {text}{suffix}"
-
-
-def _is_temporal_filter(item):
-    return (
-        item.get("type") in ("date_range", "temporal_set")
-        or bool(item.get("temporal"))
-        or str(item.get("source") or "") == "query_plan_temporal"
-    )
-
-
-def _period_of(filters, plan):
-    for item in filters or []:
-        if _is_temporal_filter(item):
-            label = format_period_es(item) if item.get("type") != "temporal_set" else item.get("label")
-            if label:
-                return label
-    period = plan.get("period") or {}
-    return period.get("label") or ""
-
-
-def _period_is_past(plan):
-    """True si el periodo de la consulta ya terminó (para «hubo»)."""
-    period = plan.get("period") or {}
-    end, today = period.get("end"), period.get("today")
-    if not end or not today:
-        return False
-    return str(end) <= str(today)
-
-
-def _categorical_phrases(filters):
-    """[«servicio URGENCIAS», «aseguradora SURA o NUEVA EPS»]."""
-    phrases = []
-    for item in filters or []:
-        if _is_temporal_filter(item):
-            continue
-        values = item.get("values") if item.get("value") in (None, "") else [item.get("value")]
-        values = [_plain(value) for value in values or [] if not is_blank_value(value)]
-        if not values:
-            continue
-        joined = values[0] if len(values) == 1 else ", ".join(values[:-1]) + " o " + values[-1]
-        concept = _plain(item.get("concept"))
-        phrase = f"{concept.lower()} {joined}" if concept else joined
-        phrases.append(f"sin contar {phrase}" if item.get("negated") else phrase)
-    return list(dict.fromkeys(phrases))
-
-
-def _scope_text(period, categories):
-    """«en enero de 2026, con servicio URGENCIAS» (cualquiera puede faltar)."""
-    parts = []
-    if period:
-        parts.append(period_phrase_es(period))
-    positive = [item for item in categories or [] if not item.startswith("sin contar ")]
-    if positive:
-        parts.append("con " + " y ".join(positive))
-    parts.extend(item for item in categories or [] if item.startswith("sin contar "))
-    return ", ".join(parts)
-
-
-def _capitalize(text):
-    return text[:1].upper() + text[1:] if text else text
 
 
 def _measure_kind(result, plan):
@@ -768,7 +662,7 @@ def format_query_plan_answer(result, followup=None):
     unapplied = result.get("unapplied_terms") or plan.get("unapplied_terms") or []
     notes = business_notes([str(note) for note in (plan.get("notes") or []) if note], plan)
     if any(note.startswith(VARIATION_NOTE_PREFIX) for note in notes):  # rotulada con periodos y unidad
-        sentence = variation_of(result, plan, _period_of, _is_temporal_filter, metric_unit_of)
+        sentence = variation_of(result, plan, metric_unit_of(result, plan))
         notes = labelled_variation_notes(notes, sentence)
     followup = followup if followup is not None else (result.get("followup_of") or plan.get("followup_of"))
 

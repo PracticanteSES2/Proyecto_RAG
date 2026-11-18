@@ -19,6 +19,7 @@ rechaza antes de consultar y lo redacta `src.chatbot.rechazos`.
 import re
 from datetime import date, datetime
 
+from src.chatbot.alcance_respuesta import categorical_phrases, period_is_past, period_of, scope_text
 from src.chatbot.formato_numerico import SIN_DATO, is_non_finite
 from src.comun.texto import plegar
 
@@ -98,22 +99,16 @@ def empty_result_sentence(result):
     último dato. La fuente tiene datos hasta el 30/09/2026.»). Sin indicador
     ni periodo queda el mensaje genérico. Nunca una tabla vacía sin
     explicación."""
-    from src.chatbot.response_formatter import (
-        _categorical_phrases,
-        _lead_scalar,
-        _period_is_past,
-        _period_of,
-        _scope_text,
-    )
+    from src.chatbot.response_formatter import _lead_scalar
 
     result = result or {}
     plan = result.get("query_plan") or {}
     filters = result.get("filters") or plan.get("filters") or []
     label = result.get("metric") or (plan.get("metric") or {}).get("label")
-    categories = _categorical_phrases(filters)
-    scope = _scope_text(_period_of(filters, plan), categories)
+    categories = categorical_phrases(filters)
+    scope = scope_text(period_of(filters, plan), categories)
     if label and _is_zero_count(result, plan):
-        lead = _lead_scalar(label, "0", scope, _period_is_past(plan))
+        lead = _lead_scalar(label, "0", scope, period_is_past(plan))
         return f"{lead}{'' if lead.endswith('.') else '.'} {ZERO_NOTE}"
     until = _date_es(result.get("data_until"))
     end = ": ese periodo es posterior al último dato." if until else "."
