@@ -123,6 +123,16 @@ class DescripcionDeOpcionesTest(unittest.TestCase):
             dax_expression="CALCULATE(COUNTROWS('FACTURADORES'), 'FACTURADORES'[FACTURADOR] = \"Yesenia Barco\")"))
         self.assertNotIn("Yesenia", OptionDescriber._dax_hint(opcion))
 
+    def test_la_descripcion_del_catalogo_que_cita_un_nombre_no_se_usa_ni_entra_al_prompt(self):
+        descripcion = "Muestra el monto facturado por Rosalba Quintero Mena en la página de facturadores"
+        opcion = _opcion(description=descripcion)
+        self.assertEqual(OptionDescriber(_LLM()).catalog_sufficient([sin_nominales(opcion)]), [])
+        outcome, enviados = _describir("Suma el monto facturado por los facturadores seleccionados.", opcion)
+        self.assertNotIn("Rosalba", enviados[0])
+        self.assertNotIn("catalog", outcome.get("status"))
+        sin_nombre = _opcion(description="Muestra el monto facturado por los facturadores del tablero de control")
+        self.assertEqual(OptionDescriber(_LLM()).catalog_sufficient([sin_nominales(sin_nombre)]), ["m1"])
+
     def test_valores_de_columnas_sensibles_tampoco(self):
         expresion = ("CALCULATE([N], KEEPFILTERS(FILTER(ALL('EN_ESPERA'[gpanomcom]), "
                      "'EN_ESPERA'[gpanomcom] IN {\"PRUEBA UNO\"})))")

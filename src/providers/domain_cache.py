@@ -616,7 +616,8 @@ class DomainCache:
         return values
 
     def _fetch_one(self, semantic_model, table, column, limit=DEFAULT_LIMIT, timeout=True):
-        if es_sensible(column, table): return []  # credencial o dato personal: nunca se sondea (specs/017)
+        if es_sensible(column, table):   # credencial o dato personal: nunca se sondea (specs/017)
+            return []
         key = self.key(semantic_model, table, column)
         result, _, timed_out = self._execute(single_domain_dax(table, column, limit), semantic_model,
                                              timeout=timeout, columns=[(table, column)])

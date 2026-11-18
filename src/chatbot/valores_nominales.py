@@ -70,13 +70,16 @@ def sin_valores_nominales(expression) -> tuple[str, list]:
 
 def sin_nominales(option: dict) -> dict:
     """La opción sin valores nominales en sus expresiones; los valores quitados quedan en ``_nominal_values``
-    para comprobar que la descripción no los trae."""
+    para comprobar que la descripción no los trae. Una descripción del catálogo que cita uno de esos valores
+    tampoco se usa (ni basta como descripción ni entra al prompt)."""
     clean, hidden = dict(option), []
     for key in ("dax_expression", "model_expression"):
         if option.get(key):
             clean[key], values = sin_valores_nominales(option[key])
             hidden.extend(values)
     clean["_nominal_values"] = list(dict.fromkeys(hidden))
+    if clean.get("description") and cita_valor_nominal(clean["description"], clean):
+        clean["description"] = None
     return clean
 
 
