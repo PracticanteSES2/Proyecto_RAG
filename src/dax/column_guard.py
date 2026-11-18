@@ -24,18 +24,15 @@ import copy
 import re
 import unicodedata
 
+from src.comun.columnas_sensibles import CREDENCIAL, clase_sensible, registrar_columnas_calculadas
+from src.comun.dax_texto import referencias
+
 # Tablas automáticas de Power BI (no están en el catálogo y no se consultan).
 _SYSTEM_TABLE_RE = re.compile(r"^(?:localdatetable|datetabletemplate)", re.IGNORECASE)
 # Tabla de fechas por su nombre.
 _CALENDAR_NAME_RE = re.compile(r"^(?:dim\s*)?(?:calendario|calendar|fecha|fechas|date|dates|tiempo)\b")
 _DATE_TYPES = {"date", "datetime", "datetimeoffset"}
 
-# 'Tabla con espacios'[Columna] o Tabla[Columna] (sin comillas: letras, dígitos, _).
-_REFERENCE_RE = re.compile(
-    r"(?:'(?P<quoted>(?:[^']|'')+)'\s*|(?<![\w\]'\"\.])(?P<bare>[^\W\d]\w*))\[(?P<column>(?:[^\]]|\]\])+)\]"
-)
-# Tabla sin comillas pegada al corchete: «ORDER BY [__orden]» o «ASC [x]» no son tablas.
-_STRING_RE = re.compile(r'"(?:[^"]|"")*"')
 
 
 # No es src.comun.texto.plegar: casefold («ß» → «ss») aplicado tras NFD y conserva los signos de los
@@ -51,6 +48,7 @@ class ModelSchema:
 
     def __init__(self, catalog):
         catalog = catalog if isinstance(catalog, dict) else {}
+        registrar_columnas_calculadas(catalog)   # columnas calculadas que exponen un dato sensible (specs/017)
         self.tables = {}      # fold(tabla) -> {"name", "columns": {fold: (nombre, tipo)}, "measures": {fold}}
         self.measures = set()
         for table in catalog.get("tables") or []:
@@ -176,14 +174,7 @@ def metric_fact_tables(plan, schema):
 
 def references(dax):
     """[(tabla, columna)] calificadas del texto DAX (sin literales de texto)."""
-    text = _STRING_RE.sub('""', str(dax or ""))
-    found = []
-    for match in _REFERENCE_RE.finditer(text):
-        table = match.group("quoted")
-        table = table.replace("''", "'") if table is not None else match.group("bare")
-        column = match.group("column").replace("]]", "]")
-        found.append((table, column))
-    return found
+    return referencias(dax)
 
 
 def unknown_references(dax, schema):
@@ -212,6 +203,27 @@ def _plan_columns(plan):
     dimension = plan.get("share_dimension") or {}
     if dimension.get("column") and not dimension.get("temporal"):
         yield dimension, "share"
+
+
+def sensitive_plan_columns(plan, columns=()):
+    """["T[C]"] del plan (y de las columnas de su listado de detalle) que no pueden ir a una consulta
+    (src/comun/columnas_sensibles.py): credenciales en cualquier papel; datos personales como agrupación,
+    filtro por valor o columna de un listado. Acotar un dato personal por fecha sí se permite."""
+    if not isinstance(plan, dict):
+        return []
+    refs = [(item, "detail") for item in columns or [] if isinstance(item, dict)]
+    found = [
+        f"{ref.get('table')}[{ref.get('column')}]"
+        for item, role in [*_plan_columns(plan), *refs]
+        for ref in (item.get("columns") if role == "temporal_set" else [item]) or []
+        if _blocked_in_role(ref, role)
+    ]
+    return list(dict.fromkeys(found))
+
+
+def _blocked_in_role(ref, role):
+    kind = clase_sensible(ref.get("column"), ref.get("table"))
+    return kind == CREDENCIAL or bool(kind and role != "date_range")
 
 
 def repair_plan(plan, schema):
@@ -276,10 +288,18 @@ def repair_plan(plan, schema):
     return (working if working is not None else plan), repairs, unresolved
 
 
+def _detail_columns(name, args, kwargs):
+    """Columnas del listado de detalle (`generate_detail(plan, columns, limit)`); () en los demás."""
+    if name != "generate_detail":
+        return ()
+    return args[1] if len(args) > 1 else kwargs.get("columns")
+
+
 class GuardedQueryPlanDAXGenerator:
     """Envuelve el generador del Query Plan: repara las columnas del plan con
     la metadata de su modelo antes de generar y rechaza el plan si queda una
-    columna inexistente («unknown_columns»)."""
+    columna inexistente («unknown_columns») o una columna sensible («sensitive_columns»: credenciales
+    y datos personales que no van dentro de un agregado)."""
 
     GUARDED = ("generate", "generate_ranked", "generate_share", "generate_detail", "generate_multi",
                "generate_data_until")
@@ -299,9 +319,12 @@ class GuardedQueryPlanDAXGenerator:
             self._schemas[key] = ModelSchema(catalog)
         return self._schemas[key]
 
-    def _check(self, plan):
+    def _check(self, plan, columns=()):
+        """(plan reparado, reparaciones, rechazo o None): columnas inexistentes o sensibles."""
         schema = self.schema((plan or {}).get("semantic_model"))
-        return repair_plan(plan, schema)
+        plan, repairs, unresolved = repair_plan(plan, schema)
+        rejection = self._rejected(plan, unresolved) if unresolved else self._sensitive(plan, columns)
+        return plan, repairs, rejection
 
     @staticmethod
     def _rejected(plan, unresolved):
@@ -309,6 +332,14 @@ class GuardedQueryPlanDAXGenerator:
             "status": "rejected", "reason": "unknown_columns",
             "unknown_columns": unresolved, "semantic_model": (plan or {}).get("semantic_model"),
         }
+
+    @staticmethod
+    def _sensitive(plan, columns=()):
+        found = sensitive_plan_columns(plan, columns)
+        return {
+            "status": "rejected", "reason": "sensitive_columns", "sensitive_columns": found,
+            "semantic_model": (plan or {}).get("semantic_model"),
+        } if found else None
 
     def __getattr__(self, name):
         attribute = getattr(self._inner, name)
@@ -320,9 +351,9 @@ class GuardedQueryPlanDAXGenerator:
                 entries = args[0] if args else kwargs.get("entries")
                 checked, repairs = [], []
                 for entry in entries or []:
-                    plan, fixed, unresolved = self._check(entry.get("plan"))
-                    if unresolved:
-                        return self._rejected(entry.get("plan"), unresolved)
+                    plan, fixed, rejection = self._check(entry.get("plan"))
+                    if rejection:
+                        return rejection
                     repairs.extend(fixed)
                     checked.append({**entry, "plan": plan})
                 rest = args[1:] if args else ()
@@ -330,9 +361,9 @@ class GuardedQueryPlanDAXGenerator:
                 result = attribute(checked, *rest, **kwargs)
             else:
                 plan = args[0] if args else kwargs.get("plan")
-                plan, repairs, unresolved = self._check(plan)
-                if unresolved:
-                    return self._rejected(plan, unresolved)
+                plan, repairs, rejection = self._check(plan, _detail_columns(name, args, kwargs))
+                if rejection:
+                    return rejection
                 if args:
                     args = (plan, *args[1:])
                 else:
