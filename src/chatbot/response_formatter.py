@@ -37,7 +37,6 @@ from src.chatbot.tabla_respuesta import (  # noqa: F401 (API histórica)
     _rows_total,
     group_header,
     measure_cells,
-    table_for_false_blank_group,
 )
 from src.chatbot.variacion import VARIATION_NOTE_PREFIX, labelled_variation_notes, variation_of
 
@@ -664,7 +663,6 @@ def format_query_plan_answer(result, followup=None):
     la línea «Filtros:».
     """
     plan = result.get("query_plan") or {}
-    result = table_for_false_blank_group(result, plan)
     filters = result.get("filters") or plan.get("filters") or []
     unapplied = result.get("unapplied_terms") or plan.get("unapplied_terms") or []
     notes = business_notes([str(note) for note in (plan.get("notes") or []) if note], plan)

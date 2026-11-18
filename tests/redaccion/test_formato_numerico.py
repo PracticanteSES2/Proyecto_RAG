@@ -138,6 +138,38 @@ class NoFinitosTest(unittest.TestCase):
                 celdas = _celdas(format_query_plan_answer(result))
                 self.assertEqual(celdas, {"SURA": "120", "NUEVA EPS": SIN_DATO, "(sin eps)": "30"})
 
+    def test_grupo_en_blanco_con_nan_respeta_el_ranking_y_no_busca_otro_tablero(self):
+        # Revisión de la rama: con una fila nan el peso del grupo en blanco salía nan, el
+        # aviso falso se convertía en tabla antes del ranking y «los primeros 2» traía 4 filas.
+        from src.dax.query_plan_dax_generator import QueryPlanDAXGenerator
+
+        class Planificador:
+            llamadas = []
+
+            def blank_group_alternative(self, plan, share):
+                self.llamadas.append(share)
+
+        plan = {"status": "ready", "mode": "grouped", "semantic_model": "BRIEFING", "filters": [],
+                "metric": {"label": "Atenciones", "dax_expression": "[ATENCIONES]", "validation_status": "approved"},
+                "group_by": [{"table": "ATENCIONES", "column": "EPS", "label": "eps"}],
+                "ranking": {"limit": 2, "direction": "desc"}}
+        for orden, esperado in (("desc", ["C", "D"]), ("asc", ["A", "D"])):
+            with self.subTest(orden=orden):
+                rows = [{"ATENCIONES[EPS]": "A", "[__value]": 1}, {"ATENCIONES[EPS]": "", "[__value]": float("nan")},
+                        {"ATENCIONES[EPS]": "C", "[__value]": 9}, {"ATENCIONES[EPS]": "D", "[__value]": 5}]
+                motor = QueryEngine.__new__(QueryEngine)
+                motor._trace = None
+                motor.query_plan_builder = Planificador()
+                motor.query_plan_dax_generator = QueryPlanDAXGenerator()
+                motor._execute_dax = lambda dax, semantic_model=None, rows=rows: {"status": "success", "rows": rows}
+                motor._trace_dax = lambda *args, **kwargs: None
+                motor._think = lambda *args, **kwargs: None
+                consulta = {**plan, "ranking": {"limit": 2, "direction": orden}}
+                result = motor._execute_query_plan(consulta)
+                self.assertNotIn("blank_group", result)
+                self.assertEqual(Planificador.llamadas, [])
+                self.assertEqual(list(_celdas(format_query_plan_answer(result))), esperado)
+
     def test_valor_unico_no_finito_dice_que_no_se_puede_calcular(self):
         plan = {"metric": {"label": "GIRO CAMA"}, "filters": [], "mode": "scalar"}
         texto = format_query_plan_answer({"value": float("inf"), "metric": "GIRO CAMA", "query_plan": plan})

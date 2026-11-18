@@ -1,5 +1,6 @@
 import inspect
 import logging
+import math
 import re
 import unicodedata
 from datetime import date
@@ -1839,7 +1840,7 @@ class QueryEngine(SesionMotorMixin):
                 number = float(self._row_value(row))
             except (TypeError, ValueError):
                 return None
-            if number < 0:
+            if not 0 <= number < math.inf:  # negativo, nan o inf: el peso no se puede juzgar
                 return None
             total += number
             cell = self._group_cell(row, groups[0])
@@ -1910,16 +1911,15 @@ class QueryEngine(SesionMotorMixin):
         if not ranking or not rows:
             return rows
 
-        def key(row):
-            value = self._row_value(row)
+        desc = ranking.get("direction") != "asc"
+        def key(row):  # sin cifra, nan o inf: al final en cualquier orden
             try:
-                return float(value)
+                number = float(self._row_value(row))
             except (TypeError, ValueError):
-                return float("-inf")
-
-        ordered = sorted(rows, key=key, reverse=ranking.get("direction") != "asc")
+                return (1, 0)
+            return (0, -number if desc else number) if math.isfinite(number) else (1, 0)
         limit = ranking.get("limit")
-        return ordered[: int(limit)] if limit else ordered
+        return sorted(rows, key=key)[: int(limit) if limit else None]
 
     def _data_until(self, plan):
         """Última fecha con datos del indicador sin el periodo pedido (una

@@ -101,10 +101,6 @@ def _join_cells(cells):
     return "| " + " | ".join(cells) + " |"
 
 
-def _escape(value):
-    return "" if value is None else str(value).replace("|", "\\|")
-
-
 def _simple_rows(result, plan):
     """Filas de una tabla «grupos + una medida» (None si no lo es)."""
     if result.get("composite") or plan.get("comparison"):
@@ -128,40 +124,6 @@ def measure_cells(result, plan):
         expression=metric_expression(metric),
     )
     return [SIN_DATO if text is None else text for text in texts]
-
-
-def grouped_table(rows, group_by, label, cells):
-    """Tabla markdown «grupos + medida» a partir de las filas del resultado."""
-    # La celda de grupo la lee el motor (una sola implementación); import perezoso
-    # porque el motor importa esta redacción.
-    from src.chatbot.query_engine import QueryEngine
-
-    group_cell = QueryEngine._group_cell
-    groups = group_by or []
-    headers = [group.get("label") or group.get("column") for group in groups] + [label or "Resultado"]
-    lines = [_join_cells([_escape(h) for h in headers]), _join_cells(["---"] * len(headers))]
-    for row, cell in zip(rows[:MAX_TABLE_ROWS], cells, strict=False):
-        lines.append(_join_cells([_escape(group_cell(row, group)) for group in groups] + [cell]))
-    return "\n".join(lines)
-
-
-def table_for_false_blank_group(result, plan):
-    """El motor responde «la columna está casi toda en blanco» cuando el grupo
-    en blanco pesa la mayor parte del total; si una fila trae nan / inf ese
-    peso no se puede calcular (sale nan) y el aviso es falso: se devuelve el
-    resultado como la tabla que es, con «sin dato» en esas filas."""
-    blank = result.get("blank_group")
-    if result.get("result_type") != "message" or not isinstance(blank, dict):
-        return result
-    if not is_non_finite(blank.get("share")) and not is_non_finite(blank.get("total")):
-        return result
-    cells = measure_cells(result, plan)
-    if cells is None:
-        return result
-    metric = plan.get("metric") or {}
-    groups = result.get("group_by") or plan.get("group_by")
-    answer = grouped_table(result["rows"], groups, result.get("metric") or metric.get("label"), cells)
-    return {**result, "result_type": "table", "answer": answer}
 
 
 def _data_rows(lines):
