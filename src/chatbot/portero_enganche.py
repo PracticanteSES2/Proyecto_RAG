@@ -15,10 +15,10 @@ import logging
 # Mismo registro que el motor: operación y pruebas vigilan ahí los fallos del portero.
 _LOG = logging.getLogger("src.chatbot.query_engine")
 
-# Añadir a la respuesta «la pregunta anterior sigue pendiente». La sesión del
-# backend (``EstadoConversacion.cerrar_turno``) ya respeta ``conserva_contrapregunta``,
-# pero ``reset_if_finished`` de app.py (Streamlit, congelado) no: allí el aviso
-# sería falso, así que queda apagado hasta retirar Streamlit.
+# Añadir a la respuesta «la pregunta anterior sigue pendiente». Con sesión (spec 008)
+# ``EstadoConversacion.cerrar_turno`` respeta ``conserva_contrapregunta``, también desde
+# app.py; solo el camino sin sesión de ``reset_if_finished`` (Streamlit, congelado) hace
+# ``engine.reset()`` y olvidaría la pregunta. Queda apagado hasta retirar ese camino.
 AVISAR_PENDIENTE = False
 
 

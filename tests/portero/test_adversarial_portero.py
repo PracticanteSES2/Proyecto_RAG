@@ -334,7 +334,7 @@ class Capacidades(unittest.TestCase):
         self.assertFalse([i for i in items if "_" in i or i.upper().startswith("DICCIONARIO")])
 
     def test_catalogo_real_sin_guiones_bajos_duplicados_ni_siglas_deformadas(self):
-        from src.chatbot.portero import _clave_tablero
+        from src.chatbot.portero_catalogo import _clave_tablero
         from src.semantic.source_model_router import SourceModelRouter
         R = Path(__file__).resolve().parents[2]
         if not (R / "data/catalog/source_registry.json").exists():

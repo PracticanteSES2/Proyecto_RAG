@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.chatbot.charla_frases import FRASES_EXTRA, MAX_FRASES, VOCATIVOS
-from src.chatbot.portero_catalogo import _clave_tablero, catalogo_tableros  # noqa: F401 (API)
+from src.chatbot.portero_catalogo import catalogo_tableros
 
 MAX_PALABRAS = 8
 MIN_PALABRAS_SIMILITUD = 3
