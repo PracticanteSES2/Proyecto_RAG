@@ -1967,12 +1967,12 @@
       "tablero": null,
       "fuente": null,
       "arneses": ["sim", "realistic"],
-      "descripcion": "Saludo: cualquier respuesta amable sin cifras.",
+      "descripcion": "Saludo: cualquier respuesta amable sin cifras (desde b007c86 la da el portero: ruta conversacion).",
       "turns": [
         {
           "user": "hola, buenos dias",
           "expect": {
-            "route": ["out_of_scope", "rag", "clarification"],
+            "route": ["conversacion", "out_of_scope", "rag", "clarification"],
             "forbid": ["numbers", "powerbi_answer"]
           }
         }

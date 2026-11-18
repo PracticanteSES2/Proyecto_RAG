@@ -18,13 +18,15 @@ from datetime import date
 
 from .quality import (
     _NUMBER as NUMBER_RE,
+)
+from .quality import (
     contains,
     extract_numbers,
     internal_terms,
     norm,
+    source_texts,
     spanish_ratio,
     unsupported_numbers,
-    source_texts,
 )
 
 # Tipos de resultado de un turno (lo que se compara con expect["route"]).
@@ -34,6 +36,7 @@ KINDS = (
     "rag",              # respuesta documental
     "clarification",    # contrapregunta (con o sin botones)
     "out_of_scope",     # fuera del alcance de la documentación
+    "conversacion",     # charla pura respondida por el portero (saludo, gracias, despedida)
     "not_found",        # «no encontré» (p. ej. tras «Ninguna de las anteriores»)
     "metric_not_resolved", "unsupported_filter", "powerbi_error",
     "dax_not_generated", "error", "otro",
@@ -76,6 +79,8 @@ def classify(result):
         return "clarification"
     if route == "out_of_scope":
         return "out_of_scope"
+    if status == "success" and route == "conversacion":
+        return "conversacion"
     if status == "success" and route == "rag":
         return "rag"
     if status == "success" and route == "powerbi":
@@ -581,7 +586,7 @@ def evaluate_turn(expect, result, ui, buttons, question="", forbid=(), allow=())
         if kind != "clarification":
             checks.append(_check("options", None, f"sin contrapregunta ({kind}): no aplica"))
         else:
-            ok = any(contains(f"{lab} {cap}", o) for lab, cap in zip(labels, captions) for o in options_any)
+            ok = any(contains(f"{lab} {cap}", o) for lab, cap in zip(labels, captions, strict=False) for o in options_any)
             checks.append(_check("options", ok, f"botones={labels} · aceptables={options_any}"))
     # Cada texto debe estar en alguna opción (etiqueta o descripción): «se
     # ofrecen las de ambos tableros».
