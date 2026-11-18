@@ -46,6 +46,8 @@ Secciones y orden (las vacías se omiten, salvo Propósito e Historial):
 | `diccionario.py` | generar_esqueleto / cobertura / comparar_con_modelo (+ `uso.py`) | diccionario (hecho) |
 | `pbip.py` | extraer_hechos / comparar / esqueleto (+ guardar_instantanea / cambios_desde_instantanea; acepta PBIP o .pbix PBIR) | agente pbip (hecho) |
 | `esqueleto_modelo.py` | faltantes / generar / escribir: documentación inicial de un tablero SIN PBIP (+ `dax_texto.describir`) | agente docs-faltantes (hecho) |
+| `refresco_modelo.py` | refrescar: rehace lo generado y sin revisar de un grupo ya escrito sin PBIP | agente docs-faltantes (hecho) |
+| `sensibles.py` | es_credencial / es_dato_personal: columnas sensibles por su nombre (también las usa `diccionario`) | agente docs-faltantes (hecho) |
 | `src/ingestion` | leer `md/` y producir el JSON normalizado del RAG | agente ingesta |
 | `pages/` (Streamlit) | ver documentación, proponer cambio, aprobar, reindexar | agente interfaz |
 
@@ -58,6 +60,7 @@ Fuentes, solo lectura: `data/catalog/report_links.json` (páginas), `data/catalo
 ```
 python -X utf8 -m tools.documentar_tableros listar
 python -X utf8 -m tools.documentar_tableros generar --faltantes --escribir [--textos textos.json]
+python -X utf8 -m tools.documentar_tableros refrescar --todos   # tras cambiar el generador o resincronizar el modelo
 ```
 
 - **Grupo**: la clave del modelo, con `tablero_` delante si no lo trae. El manifest no lleva `pbir_path` ni alias de una sola palabra.
@@ -65,12 +68,18 @@ python -X utf8 -m tools.documentar_tableros generar --faltantes --escribir [--te
   Fuentes de datos por tabla (modo, columnas, medidas que guarda), una de Definiciones por medida («Medida X») con la lectura
   literal de su fórmula (`dax_texto.describir`: agregaciones, divisiones, sumas, CALCULATE, DIVIDE; lo demás se resume por
   funciones y tablas) y Observaciones: sin PBIP, qué se puede consultar o «Sin medidas», columnas de credenciales (solo que
-  existen) y columnas que por su nombre identifican personas.
+  existen; no se listan entre las columnas de la tabla) y columnas que por su nombre identifican o contactan a un paciente u
+  otra persona (`sensibles.es_dato_personal`). Los nombres de colaboradores (médico, cirujano, asesor) NO se marcan: se
+  permiten en agrupaciones y rankings. Nada de esto lo bloquea el motor; la documentación no promete que no sea consultable.
 - **Páginas**: solo lo que consta (nombre, posición, `id_pagina`); sin Indicadores ni Visuales y sin citar `[Medida]`, para no
   atribuirle a una página medidas que no se sabe si usa. «Coincidencia por nombre» lista tablas y medidas con palabras en común.
   Una página llamada «General» se documenta como `PÁGINA GENERAL` con `pagina_pbip: General`.
 - **Diccionario**: lo escribe `diccionario.escribir_esqueleto`, que hereda las descripciones de `_general.md`; por eso la
   frase de cada medida va antes de «Medida [X]» y sin corchetes.
+- **Refresco** (`refresco_modelo.refrescar`): como `escribir` no pisa nada, para aplicar un generador nuevo a lo ya escrito
+  se rehace solo lo que conserva su marca sin revisar («Qué representa cada fila: por confirmar.», «Significado de negocio
+  por confirmar.», «Granularidad: Por confirmar.») y las observaciones que solo escribe el generador; el Propósito y lo
+  revisado quedan igual, se sube la versión y se anota el historial. Los grupos documentados desde un PBIP se omiten.
 - Lo que no consta queda «por confirmar» y se pregunta en `docs_tableros/POR_CONFIRMAR.md`. Cuando llegue el PBIP del tablero,
   `pbip.esqueleto` y `diccionario cobertura` completan visuales, filtros y «Se usa en».
 

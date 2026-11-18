@@ -31,16 +31,17 @@ from . import diccionario as D
 from . import formato as F
 from . import repositorio as R
 from .dax_texto import describir
+from .sensibles import es_credencial, es_dato_personal
 
 MAX_COLUMNAS = 40
 MAX_NOMBRES = 25
 PAGINA_GENERAL = "GENERAL"
 PREFIJO_PAGINA_GENERAL = "PÁGINA "
 
-_CREDENCIAL = re.compile(r"clave|password|passwd|contrase|pwd|token|secret", re.I)
-_PERSONAL = re.compile(
-    r"paciente|apellido|document|c[eé]dula|identificaci|numdoc|nomcom|email|correo|tel[eé]fono|celular|direcci"
-    r"|fecnac|nacimiento|^nom\d$|^nombres?$|^nombres?_|_nombres?$|^usuario$|firma|colaborador|m[eé]dico|cirujano", re.I)
+# Marca de lo que el generador escribe y nadie ha revisado: solo eso se rehace al refrescar.
+SIN_REVISAR_TABLA = "Qué representa cada fila: por confirmar."
+SIN_REVISAR_MEDIDA = "Significado de negocio por confirmar."
+OBSERVACIONES_GENERADAS = ("Credenciales", "Datos personales", "Otros informes")
 _VACIAS = {"de", "del", "la", "el", "los", "las", "y", "x", "por", "en", "a", "e", "entre", "para", "con", "al"}
 _GENERICAS = {"tablero", "detalle", "comparativo", "historico", "dato", "inicio", "consolidado", "general",
               "duplicado", "pagina", "resumen", "total", "tiempo", "promedio", "dim", "fact", "dia", "hist"}
@@ -60,15 +61,16 @@ def modelos_del_catalogo(project_root=None) -> list[dict]:
     return [_info_modelo(nombre, modelo, claves.get(nombre), area) for nombre, modelo in (enlaces.get("models") or {}).items()]
 
 
+
 def _paginas_informe(informe: dict) -> list[dict]:
     paginas = sorted(informe.get("pages") or [], key=lambda p: p.get("order") or 0)
     return [{"id": p.get("name") or "", "nombre": str(p.get("display_name") or p.get("name") or "").strip()} for p in paginas]
 
 
 def _info_modelo(nombre: str, modelo: dict, clave: str | None, area: str) -> dict:
-    informe = (modelo.get("reports") or [{}])[0]
+    informe, *otros = modelo.get("reports") or [{}]
     return {"semantic_model": nombre, "semantic_model_key": clave or R.slug(nombre), "report": informe.get("name") or nombre,
-            "workspace": area, "paginas": _paginas_informe(informe)}
+            "workspace": area, "paginas": _paginas_informe(informe), "otros_informes": [o.get("name") or "" for o in otros]}
 
 
 def grupos_documentados(raiz_docs=None) -> dict[str, str]:
@@ -148,6 +150,7 @@ def _modo(tabla: dict) -> str:
 
 
 def _texto_tabla(t: dict, columnas: list[tuple[str, dict]], medidas: list[str]) -> str:
+    columnas = [(c, d) for c, d in columnas if not es_credencial(c)]  # constan solo en Observaciones
     cols = [c for c, d in columnas if not d.get("oculta")]
     calculadas = [c for c, d in columnas if d.get("calculada")]
     visibles = f", con {len(cols)} columnas visibles: {_lista(cols, MAX_COLUMNAS)}." if cols else ", sin columnas visibles."
@@ -157,7 +160,7 @@ def _texto_tabla(t: dict, columnas: list[tuple[str, dict]], medidas: list[str]) 
         partes.append(f"Columnas calculadas: {_lista(calculadas, MAX_NOMBRES)}.")
     if medidas:
         partes.append(f"Guarda las medidas {_lista(medidas, MAX_NOMBRES)}.")
-    partes.append("Qué representa cada fila: por confirmar.")
+    partes.append(SIN_REVISAR_TABLA)
     return " ".join(partes)
 
 
@@ -181,19 +184,20 @@ def _definiciones(modelo: dict) -> list[F.Entrada]:
     entradas = []
     for nombre, m in modelo["medidas"].items():
         frase = describir(D.dax_en_una_linea(m.get("dax") or ""), medidas, tablas) or "Fórmula no disponible en los metadatos."
-        descripcion = f" {D._quitar_punto(m['descripcion'])}." if m.get("descripcion") else ""
+        descripcion = f" {D.quitar_punto(m['descripcion'])}." if m.get("descripcion") else ""
         entradas.append(F.Entrada(
             f"Medida {nombre}"[:F.MAX_NOMBRE],
-            f"{frase}{descripcion} Significado de negocio por confirmar. Medida [{nombre}] de la tabla {m['tabla']}; "
+            f"{frase}{descripcion} {SIN_REVISAR_MEDIDA} Medida [{nombre}] de la tabla {m['tabla']}; "
             "la fórmula DAX literal está en el diccionario."))
     return entradas
 
 
-def _sensibles(modelo: dict, patron: re.Pattern) -> list[str]:
-    return [f"{t}[{c}]" for (t, c) in modelo["columnas"] if patron.search(c)]
+def _sensibles(modelo: dict, es_sensible) -> list[str]:
+    return [f"{t}[{c}]" for (t, c) in modelo["columnas"] if es_sensible(c)]
 
 
-def _observaciones(modelo: dict, paginas: list[dict]) -> list[F.Entrada]:
+def _observaciones(modelo: dict, info: dict) -> list[F.Entrada]:
+    paginas = info["paginas"]
     obs = [F.Entrada(
         "Sin PBIP",
         "No hay PBIP ni .pbix local de este informe: no constan los visuales, filtros, segmentadores, semáforos ni la "
@@ -209,18 +213,12 @@ def _observaciones(modelo: dict, paginas: list[dict]) -> list[F.Entrada]:
             "El modelo no define medidas: no hay indicadores con fórmula que consultar. Solo constan sus tablas, columnas, "
             "columnas calculadas y relaciones; las cifras del informe salen de agregaciones hechas en los visuales, que no "
             "constan. Por confirmar qué columnas agrega cada página."))
-    credenciales = _sensibles(modelo, _CREDENCIAL)
-    if credenciales:
+    obs += _observaciones_sensibles(modelo)
+    if info.get("otros_informes"):
         obs.append(F.Entrada(
-            "Credenciales",
-            f"El modelo trae columnas de credenciales ({_lista(credenciales, MAX_NOMBRES)}). Solo se deja constancia de que "
-            "existen: no son consultables y sus valores no se documentan."))
-    personales = [c for c in _sensibles(modelo, _PERSONAL) if c not in credenciales]
-    if personales:
-        obs.append(F.Entrada(
-            "Datos personales",
-            f"Por su nombre, estas columnas pueden identificar personas: {_lista(personales, MAX_NOMBRES)}. Sus valores no se "
-            "documentan ni se deben mostrar."))
+            "Otros informes",
+            f"El modelo también alimenta {_lista(info['otros_informes'], 6)}; aquí solo se documentan las páginas de "
+            f"{info['report']}. Por confirmar si las demás deben documentarse."))
     genericas = [p["nombre"] for p in paginas if re.fullmatch(r"P[aá]gina \d+", p["nombre"])]
     if genericas:
         obs.append(F.Entrada(
@@ -236,6 +234,24 @@ def _observaciones(modelo: dict, paginas: list[dict]) -> list[F.Entrada]:
 # ---------------------------------------------------------------------------
 # Documentos
 # ---------------------------------------------------------------------------
+
+def _observaciones_sensibles(modelo: dict) -> list[F.Entrada]:
+    obs = []
+    credenciales = _sensibles(modelo, es_credencial)
+    if credenciales:
+        obs.append(F.Entrada(
+            "Credenciales",
+            f"El modelo trae columnas de credenciales ({_lista(credenciales, MAX_NOMBRES)}). Solo se deja constancia de que "
+            "existen: no se listan entre las columnas de sus tablas y sus valores no se documentan."))
+    personales = _sensibles(modelo, es_dato_personal)
+    if personales:
+        obs.append(F.Entrada(
+            "Datos personales",
+            f"Por su nombre, estas columnas pueden identificar o contactar a un paciente u otra persona: "
+            f"{_lista(personales, MAX_NOMBRES)}. Sus valores no se documentan. Los nombres de colaboradores (médicos, "
+            "cirujanos, asesores) no entran en esta lista: se pueden usar para agrupar o comparar cifras."))
+    return obs
+
 
 def _nombres_de_pagina(paginas: list[dict]) -> list[str]:
     """Nombre documental de cada página: sin repetir y sin chocar con la página GENERAL del formato."""
@@ -272,7 +288,7 @@ def _general(info: dict, modelo: dict, manifest: dict, fecha: str, sincronizado:
     definiciones = _definiciones(modelo)
     if definiciones:
         doc.secciones["Definiciones"] = definiciones
-    doc.secciones["Observaciones"] = _observaciones(modelo, paginas)
+    doc.secciones["Observaciones"] = _observaciones(modelo, info)
     doc.secciones[F.SECCION_HISTORIAL] = [F.Entrada(
         f"{fecha} · v1",
         f"Documentación inicial generada del catálogo de páginas y de los metadatos del modelo publicado ({sincronizado}), "
@@ -333,7 +349,7 @@ def generar(info: dict, project_root=None, *, fecha: str | None = None, resumen:
     carpeta = raiz / "data" / "model_metadata" / info["semantic_model_key"]
     if not (carpeta / "tables.csv").exists():
         raise FileNotFoundError(f"No hay metadatos del modelo en {carpeta}.")
-    modelo = D._modelo_desde_csv(carpeta)
+    modelo = D.modelo_desde_csv(carpeta)
     sincronizado = str((leer_json(carpeta / "_metadata_sync.json", {}) or {}).get("synced_at") or "")[:10] or "fecha desconocida"
     fecha = fecha or date.today().isoformat()
     manifest = manifest_de(info)
@@ -366,3 +382,4 @@ def escribir(info: dict, project_root=None, *, raiz_docs=None, fecha: str | None
     if con_diccionario:
         escritos += D.escribir_esqueleto(grupo, project_root, raiz_docs=raiz_docs, fecha=fecha)["escritos"]
     return {"source_group": grupo, "escritos": escritos, "omitidos": omitidos}
+

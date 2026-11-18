@@ -42,7 +42,7 @@ from datetime import date
 from pathlib import Path
 
 from . import formato as F
-from . import pbip, repositorio as R
+from . import pbip, repositorio as R, sensibles
 from .uso import texto_uso, uso_de_campos
 from src.comun.registro import consola_utf8
 
@@ -204,7 +204,7 @@ def dax_en_una_linea(dax: str) -> str:
     return re.sub(r"\s+", " ", texto.replace("`", "'")).strip()
 
 
-def _modelo_desde_csv(carpeta: Path) -> dict:
+def modelo_desde_csv(carpeta: Path) -> dict:
     modelo = {"tablas": {}, "medidas": {}, "columnas": {}, "relaciones": []}
     for t in _leer_csv(carpeta / "tables.csv"):
         nombre = t.get("Name", "")
@@ -292,7 +292,7 @@ def cargar_modelo(source_group: str, project_root=None, *, raiz_docs=None, hecho
     elif hechos:
         fuentes.append("hechos del PBIP")
     if carpeta is not None:
-        modelo = _modelo_desde_csv(carpeta)
+        modelo = modelo_desde_csv(carpeta)
         fuentes.insert(0, f"data/model_metadata/{carpeta.name}")
     elif hechos is not None and hechos.get("modelo_disponible", True):
         modelo = _modelo_desde_hechos(hechos)
@@ -407,7 +407,7 @@ def _primera_frase(texto: str, sin_notas_de_pagina: bool = False) -> str:
     return texto
 
 
-def _quitar_punto(texto: str) -> str:
+def quitar_punto(texto: str) -> str:
     return re.sub(r"[\s.]+$", "", texto or "")
 
 
@@ -439,8 +439,8 @@ def conocimiento_md(paginas: list[tuple[str, F.Documento]], modelo: dict) -> dic
                     if medida in res["medidas"]:
                         continue
                     previo = re.split(r"\bMedidas?\b\s|\[", e.texto, maxsplit=1)[0]
-                    previo = _quitar_punto(frase(previo))
-                    nombre = _quitar_punto(e.nombre)
+                    previo = quitar_punto(frase(previo))
+                    nombre = quitar_punto(e.nombre)
                     res["medidas"][medida] = frase(f"{nombre}. {previo}." if previo else f"{nombre}.")
                     # La unidad solo se hereda si la entrada habla de esa medida y de ninguna otra.
                     unidad = re.search(r"Unidad:\s*([^.]+)\.", e.texto)
@@ -595,7 +595,7 @@ def construir_plan(modelo: dict, md_paginas=None) -> _Plan:
     for nombre in elegidas:
         m = medidas[nombre]
         desc = m.get("descripcion") or conocido["medidas"].get(nombre) or POR_CONFIRMAR
-        partes = [f"{_quitar_punto(desc)}.", f"Unidad: {_unidad(m, conocido['unidades'].get(nombre))}."]
+        partes = [f"{quitar_punto(desc)}.", f"Unidad: {_unidad(m, conocido['unidades'].get(nombre))}."]
         partes.append(f"Tabla: {m['tabla']}.")
         cl = clase(nombre, m)
         if cl:
@@ -619,7 +619,7 @@ def construir_plan(modelo: dict, md_paginas=None) -> _Plan:
     sel = sorted(sel, key=lambda kc: (not usadas_col(kc[0]), kc[0][0].casefold(), kc[0][1].casefold()))
     for (tabla, col), c in sel:
         desc = c.get("descripcion") or conocido["columnas"].get((tabla, col)) or POR_CONFIRMAR
-        partes = [f"{_quitar_punto(desc)}."]
+        partes = [f"{quitar_punto(desc)}."]
         if c.get("tipo_dato"):
             partes.append(f"Tipo: {c['tipo_dato']}.")
         partes.append(f"Cálculo: `{dax_en_una_linea(c['dax'])}`.")
@@ -639,7 +639,7 @@ def construir_plan(modelo: dict, md_paginas=None) -> _Plan:
         clave.append((k, c))
     for (tabla, col), c in sorted(clave, key=lambda kc: (kc[0][0].casefold(), kc[0][1].casefold())):
         desc = c.get("descripcion") or conocido["columnas"].get((tabla, col)) or POR_CONFIRMAR
-        partes = [f"{_quitar_punto(desc)}."]
+        partes = [f"{quitar_punto(desc)}."]
         if c.get("tipo_dato"):
             partes.append(f"Tipo: {c['tipo_dato']}.")
         if c.get("tipo_dato") in ("texto", ""):
@@ -661,14 +661,14 @@ def construir_plan(modelo: dict, md_paginas=None) -> _Plan:
         tablas = [t for t in todas if relevante(t)]
     columnas_por_tabla: dict[str, list[str]] = {}
     for (tabla, col), c in modelo["columnas"].items():
-        if not c.get("oculta"):
+        if not c.get("oculta") and not sensibles.es_credencial(col):  # las credenciales no se listan
             columnas_por_tabla.setdefault(tabla, []).append(col)
     for tabla in sorted(tablas, key=str.casefold):
         t = modelo["tablas"][tabla]
         desc = t.get("descripcion") or conocido["tablas"].get(tabla) or POR_CONFIRMAR
         cols = sorted(columnas_por_tabla.get(tabla, []), key=lambda c: (f"{tabla}[{c}]" not in uso, c.casefold()))
         extra = f" y {len(cols) - 8} más" if len(cols) > 8 else ""
-        partes = [f"{_quitar_punto(desc)}.", f"Origen: {_origen_tabla(t)}.", f"Granularidad: {POR_CONFIRMAR}."]
+        partes = [f"{quitar_punto(desc)}.", f"Origen: {_origen_tabla(t)}.", f"Granularidad: {POR_CONFIRMAR}."]
         if cols:
             partes.append(f"Columnas principales: {', '.join(cols[:8])}{extra}.")
         plan.agregar("Tablas", tabla, " ".join(partes), vistos)

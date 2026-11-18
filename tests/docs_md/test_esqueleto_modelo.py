@@ -3,15 +3,19 @@
     python -m unittest tests.docs_md.test_esqueleto_modelo
 """
 import json
+import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from src.docs_md import diccionario as D
 from src.docs_md import esqueleto_modelo as E
 from src.docs_md import formato as F
+from src.docs_md import refresco_modelo
 from src.docs_md import repositorio as R
+from src.docs_md import sensibles as S
 
 TABLAS = "[ID],[Name],[Description],[IsHidden],[StorageMode],[Expression]\n1,CAMAS,,False,Import,\n2,usuario,,False,DirectQuery,\n"
 COLUMNAS = (
@@ -21,6 +25,7 @@ COLUMNAS = (
     "3,ESTADO,CAMAS,Integer,,False,Data,,,\n"
     "4,usu_clave,usuario,String,,False,Data,,,\n"
     "5,usu_nombres,usuario,String,,False,Data,,,\n"
+    "6,usu_correo,usuario,String,,False,Data,,,\n"
 )
 MEDIDAS = (
     "[ID],[Name],[Table],[Description],[DataType],[Expression],[FormatString],[IsHidden],[DisplayFolder]\n"
@@ -101,8 +106,12 @@ class EsqueletoModeloTest(unittest.TestCase):
         self.assertIn("por confirmar", medida)
         credenciales = general.buscar("Observaciones", "Credenciales").texto
         self.assertIn("usuario[usu_clave]", credenciales)
-        self.assertIn("no son consultables", credenciales)
-        self.assertIn("usuario[usu_nombres]", general.buscar("Observaciones", "Datos personales").texto)
+        self.assertNotIn("consultable", credenciales)  # el motor no lo impide: la documentación no lo promete
+        self.assertNotIn("usu_clave", general.buscar("Fuentes de datos", "usuario").texto)
+        personales = general.buscar("Observaciones", "Datos personales").texto
+        self.assertIn("usuario[usu_correo]", personales)
+        self.assertNotIn("usu_nombres", personales)  # nombres de colaboradores permitidos (decisión 2026-11-12)
+        self.assertNotIn("no se deben mostrar", personales)
         self.assertIsNone(general.buscar("Observaciones", "Sin medidas"))
 
     def test_modelo_sin_medidas_lo_dice(self):
@@ -134,10 +143,71 @@ class EsqueletoModeloTest(unittest.TestCase):
         E.escribir(self.info, self.raiz, raiz_docs=self.docs, con_diccionario=False)
         self.assertEqual(E.faltantes(self.raiz, self.docs), [])
 
+    def test_refrescar_corrige_lo_generado_y_respeta_lo_redactado(self):
+        with mock.patch.object(S, "_CREDENCIAL", re.compile(r"(?!)")),                 mock.patch.object(S, "_PERSONAL", re.compile(r"nombres|correo")):
+            E.escribir(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-12")  # como lo dejaba la versión anterior
+        general = R.leer_pagina("tablero_camas", "GENERAL", self.docs)
+        self.assertIn("usu_clave", general.buscar("Fuentes de datos", "usuario").texto)
+        general.proposito = "Resumen redactado por el área."
+        general.buscar("Fuentes de datos", "CAMAS").texto = "Camas habilitadas por servicio (revisado)."
+        R.guardar_pagina("tablero_camas", general, self.docs)
+
+        res = refresco_modelo.refrescar(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-18")
+        self.assertEqual(len(res["escritos"]), 2)  # _general.md y _diccionario.md
+        general = R.leer_pagina("tablero_camas", "GENERAL", self.docs)
+        self.assertEqual(general.proposito, "Resumen redactado por el área.")
+        self.assertEqual(general.buscar("Fuentes de datos", "CAMAS").texto, "Camas habilitadas por servicio (revisado).")
+        self.assertNotIn("usu_clave", general.buscar("Fuentes de datos", "usuario").texto)
+        self.assertIn("usuario[usu_clave]", general.buscar("Observaciones", "Credenciales").texto)
+        self.assertNotIn("usu_nombres", general.buscar("Observaciones", "Datos personales").texto)
+        self.assertEqual(general.meta["version"], 2)
+        self.assertEqual(general.entradas(F.SECCION_HISTORIAL)[-1].nombre, "2026-11-18 · v2")
+        tabla = R.leer_diccionario("tablero_camas", raiz=self.docs).buscar("Tablas", "usuario").texto
+        self.assertNotIn("usu_clave", tabla)
+        self.assertIn("Origen:", tabla)  # lo que añade el diccionario se conserva
+
+        self.assertEqual(refresco_modelo.refrescar(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-19")["escritos"], [])
+
+    def test_refrescar_sin_cambios_no_escribe_aunque_una_columna_traiga_espacios(self):
+        columnas = self.raiz / "data" / "model_metadata" / "tablero_camas" / "columns.csv"
+        columnas.write_text(COLUMNAS + "7,MECANISMO  DE FRACTURA ,CAMAS,String,,False,Data,,,\n", encoding="utf-8")
+        E.escribir(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-12")
+        self.assertEqual(refresco_modelo.refrescar(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-18")["escritos"], [])
+
+    def test_refrescar_no_toca_un_grupo_documentado_desde_pbip(self):
+        E.escribir(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-12")
+        general = R.leer_pagina("tablero_camas", "GENERAL", self.docs)
+        general.secciones["Observaciones"] = [e for e in general.entradas("Observaciones") if e.nombre != "Sin PBIP"]
+        R.guardar_pagina("tablero_camas", general, self.docs)
+        res = refresco_modelo.refrescar(self.info, self.raiz, raiz_docs=self.docs, fecha="2026-11-18")
+        self.assertEqual(res["escritos"], [])
+        self.assertIn("omitido", res)
+
     def test_sin_metadatos_del_modelo_falla_con_mensaje(self):
         shutil.rmtree(self.raiz / "data" / "model_metadata")
         with self.assertRaises(FileNotFoundError):
             self._generar()
+
+
+class ColumnasSensiblesTest(unittest.TestCase):
+    """Columnas reales de los modelos del área de trabajo."""
+
+    def test_datos_personales_solo_de_paciente_contacto_e_identificacion(self):
+        for col in ("NOMBRE_PACIENTE", "PACPRINOM", "PACSEGAPE", "GPANOMCOM", "Paciente", "DOCUMENTO", "usu_documento",
+                    "NUMDOCPACIENTE", "CEDULA", "GDPCEDULA", "IDENTIFICACION", "EmailPaciente", "usu_correo", "PACTELEFONO",
+                    "Celular", "Direccion", "GPAFECNAC", "FECHA DE NACIMIENTO", "Firma", "NOMBRE DEL ACUDIENTE"):
+            self.assertTrue(S.es_dato_personal(col), col)
+
+    def test_no_son_datos_personales_los_colaboradores_ni_los_atributos(self):
+        for col in ("FECHADOCUMENTO", "ESTADODOCUMENTO", "TIPODOCUMENTO", "NOMBRE_CAP", "Nombre", "ExamenMedico",
+                    "Envío Médicos y Coordinaciones", "NOMBRE_MEDICO", "CIRUJANO", "COLABORADOR", "genMedico", "MEDICO",
+                    "NOMBRE_COLABORADOR", "usu_nombres", "CONFIRMADO", "TIPO_PACIENTE", "Paciente En Salida", "VLRPACIENTE"):
+            self.assertFalse(S.es_dato_personal(col), col)
+
+    def test_credenciales(self):
+        for col in ("usu_clave", "usu_password", "USURECPWDCOD", "USUULTCLAVE"):
+            self.assertTrue(S.es_credencial(col), col)
+        self.assertFalse(S.es_credencial("CODIGO"))
 
 
 if __name__ == "__main__":
