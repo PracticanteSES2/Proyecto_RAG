@@ -54,10 +54,14 @@ def ejemplos_preguntas(raiz: Path, tableros_documentacion: list[str],
     return ejemplos[:MAX_EJEMPLOS]
 
 
-def capacidades(instancia, raiz: Path, ejemplos_fijos: list[str] | None = None) -> dict:
-    from src.chatbot.portero import catalogo_tableros
+def capacidades(instancia, raiz: Path, ejemplos_fijos: list[str] | None = None,
+                raiz_docs: Path | None = None) -> dict:
+    """``tableros_documentacion``: los que tienen .md en ``raiz_docs`` (por omisión
+    docs_tableros/), aunque también sean consultables."""
+    from src.chatbot.portero_catalogo import catalogo_tableros, tableros_documentados
 
-    datos, documentacion = catalogo_tableros(getattr(instancia.engine, "source_router", None))
+    datos, _ = catalogo_tableros(getattr(instancia.engine, "source_router", None))
+    documentacion = tableros_documentados(raiz_docs)
     return {
         "listo": True,
         "tableros_datos": list(datos),

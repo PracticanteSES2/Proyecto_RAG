@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 from src.comun.texto import normalizar
+from src.docs_md.repositorio import listar_tableros
 
 # Palabras que no distinguen un tablero de otro al deduplicar nombres.
 _VACIAS_NOMBRE = frozenset({"de", "del", "la", "el", "los", "las", "tablero", "tableros"})
@@ -92,6 +93,27 @@ def catalogo_tableros(router) -> tuple[list[str], list[str]]:
     except Exception as exc:
         logging.getLogger(__name__).warning("catalogo_tableros fallo: %s", exc)
         return [], []
+
+
+def tableros_documentados(raiz_docs=None) -> list[str]:
+    """Tableros con documentación .md en ``docs_tableros/`` (o ``raiz_docs``),
+    sean o no consultables: nombres legibles, deduplicados y sin el prefijo
+    «Tablero (de)» («TABLERO DE ATENCIONES…» -> «Atenciones Institucionales»)."""
+    try:
+        docs = {}
+        for t in listar_tableros(raiz_docs):
+            _agregar(docs, _sin_prefijo_tablero(_nombre_tablero(t.get("tablero") or t.get("source_group"))))
+        return sorted(docs.values())
+    except Exception as exc:
+        logging.getLogger(__name__).warning("tableros_documentados fallo: %s", exc)
+        return []
+
+
+def _sin_prefijo_tablero(nombre: str) -> str:
+    palabras = nombre.split()
+    while len(palabras) > 1 and palabras[0].lower() in ("tablero", "de", "del"):
+        palabras = palabras[1:]
+    return " ".join(palabras) or nombre
 
 
 def _con_datos(modelos: list[dict]) -> tuple[dict, set[str]]:
