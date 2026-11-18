@@ -139,6 +139,10 @@ def test_e2e_verification_matches_without_extra_query_and_differs_with_exactly_o
     assert verificacion["valor_tablero"] and verificacion["valor_tablero"] in verificacion["detalle"]
     assert "periodo (2024)" in verificacion["detalle"], verificacion["detalle"]
     assert calculada["pasos"][-1]["texto"] == verificacion["detalle"]
+    # La misma comprobación otra vez (otra pregunta con el mismo plan): sale de la caché, sin otra consulta.
+    otra_vez = procedencia_para_resultado(result, sin_segmentadores, {}, consultar)
+    assert len(fakes.SIM_LOG["dax"]) == antes + 1, "la comprobación repetida no debe consultar Power BI"
+    assert otra_vez["verificacion"] == verificacion
     harness.new_conversation(engine, cm)
 
 

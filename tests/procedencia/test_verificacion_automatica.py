@@ -92,9 +92,47 @@ class DifiereConUnaConsultaExtraTest(unittest.TestCase):
         self.assertEqual(datos["etiqueta_nivel"], "Comprobado en el tablero")
 
     def test_el_tiempo_limite_se_configura_por_entorno(self):
+        proveedor = ProveedorDoble()
         with mock.patch.dict(os.environ, {"PROCEDENCIA_VERIFICAR_TIMEOUT_S": "2"}):
-            verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), self.proveedor)
-        self.assertEqual(self.proveedor.consultas[-1]["limite"], 2.0)
+            verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        self.assertEqual(proveedor.consultas[-1]["limite"], 2.0)
+
+    def test_la_consulta_extra_pasa_por_el_validador_de_dax(self):
+        """Los patrones que el validador del motor prohíbe (DEFINE, INFO., EVALUATEANDLOG) no salen nunca."""
+        generador = mock.Mock()
+        generador.generate.return_value = {"status": "generated", "mode": "scalar",
+                                           "dax": 'EVALUATE\nROW("__value", INFO.TABLES())'}
+        proveedor = ProveedorDoble()
+        self.assertEqual(V.consultar_escalar({"semantic_model": A.MODELO}, proveedor, generador),
+                         {"status": "error"})
+        self.assertEqual(proveedor.consultas, [])
+
+
+class CacheTest(unittest.TestCase):
+    """La misma comprobación (mismo proveedor, modelo y DAX, el mismo día) no vuelve a consultar Power BI
+    mientras dure `PROCEDENCIA_VERIFICAR_CACHE_S`; los errores y tiempos vencidos no se guardan."""
+
+    def test_la_misma_comprobacion_no_se_repite(self):
+        proveedor = ProveedorDoble(valor=0.91)
+        primera = verificada(A.caso_ocupacion_hoy(filtros=[A.SERVICIO, A.SEDE]), proveedor)
+        segunda = verificada(A.caso_ocupacion_hoy(filtros=[A.SERVICIO, A.SEDE]), proveedor)
+        self.assertEqual(len(proveedor.consultas), 1)
+        self.assertEqual(primera["verificacion"], segunda["verificacion"])
+
+    def test_otro_proveedor_o_cache_vencida_si_consultan(self):
+        proveedor, otro = ProveedorDoble(), ProveedorDoble()
+        verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), otro)
+        self.assertEqual((len(proveedor.consultas), len(otro.consultas)), (1, 1))
+        with mock.patch.dict(os.environ, {"PROCEDENCIA_VERIFICAR_CACHE_S": "0"}):
+            verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        self.assertEqual(len(proveedor.consultas), 2)
+
+    def test_un_fallo_no_se_guarda(self):
+        proveedor = ProveedorDoble(respuesta={"status": "error", "timed_out": True})
+        verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
+        self.assertEqual(len(proveedor.consultas), 2)
 
 
 class NoVerificadaTest(unittest.TestCase):

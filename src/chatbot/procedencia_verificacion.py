@@ -14,10 +14,13 @@ o segmentador):
 - Todo lo demás (tablas, visual inferido u oculto, valor general, sin motor, error o tiempo vencido) →
   `no_verificada`; nunca rompe la respuesta.
 
-La consulta extra la arma el mismo generador del motor (con su guardián de columnas, `src/dax/column_guard.py`)
-y la ejecuta el mismo proveedor (`consultor_de(motor)`); es siempre un agregado escalar (`ROW("__value", …)`):
-nunca filas ni columnas de personas. Variables de entorno: `PROCEDENCIA_VERIFICAR` (1 por defecto; 0 la apaga)
-y `PROCEDENCIA_VERIFICAR_TIMEOUT_S` (tiempo límite de la consulta extra; 5 por defecto).
+La consulta extra la arma el mismo generador del motor (con su guardián de columnas, `src/dax/column_guard.py`,
+y los patrones prohibidos de `src/dax/dax_validator.py`) y la ejecuta el mismo proveedor (`consultor_de(motor)`);
+es siempre un agregado escalar (`ROW("__value", …)`): nunca filas ni columnas de personas. Una comprobación que
+salió bien se guarda por proveedor, modelo, DAX y día, así repetir la pregunta no vuelve a consultar.
+Variables de entorno: `PROCEDENCIA_VERIFICAR` (1 por defecto; 0 la apaga), `PROCEDENCIA_VERIFICAR_TIMEOUT_S`
+(tiempo límite de la consulta extra; 5 por defecto) y `PROCEDENCIA_VERIFICAR_CACHE_S` (vida de la caché; 900
+por defecto, 0 la apaga).
 """
 from __future__ import annotations
 
@@ -26,7 +29,11 @@ import json
 import logging
 import math
 import os
+import re
+import threading
 import time
+import weakref
+from datetime import date
 
 from src.chatbot import procedencia_pasos as textos
 from src.comun.entorno import env_float
@@ -60,6 +67,13 @@ def limite_s() -> float:
 
 # ---------------- consulta extra (mismo generador, mismo guardián, mismo proveedor) ----------------
 
+def cache_s() -> float:
+    """Vida (s) de una comprobación guardada; `0` (o `off`) apaga la caché."""
+    if os.getenv("PROCEDENCIA_VERIFICAR_CACHE_S", "").strip().lower() in _APAGADO:
+        return 0.0
+    return env_float("PROCEDENCIA_VERIFICAR_CACHE_S", 900.0)
+
+
 def _acepta_limite(proveedor) -> bool:
     try:
         return "timeout_s" in inspect.signature(proveedor.execute_dax).parameters
@@ -67,15 +81,22 @@ def _acepta_limite(proveedor) -> bool:
         return False
 
 
+def _prohibido(dax: str) -> bool:
+    """Los mismos patrones que el validador de DAX del motor no deja enviar (DEFINE, INFO., …)."""
+    from src.dax.dax_validator import DAXValidator
+
+    return any(re.search(p, dax, flags=re.IGNORECASE) for p in DAXValidator.FORBIDDEN_PATTERNS)
+
+
 def _dax_escalar(plan: dict, generador) -> str | None:
-    """DAX escalar del plan, o None si el generador o el guardián de columnas lo rechazan."""
+    """DAX escalar del plan, o None si el generador, el guardián de columnas o el validador lo rechazan."""
     from src.dax.column_guard import unknown_references
 
     generado = generador.generate(plan) or {}
     dax = str(generado.get("dax") or "")
     if generado.get("status") != "generated" or generado.get("mode") != "scalar":
         return None
-    if not dax.lstrip().upper().startswith("EVALUATE\nROW("):
+    if not dax.lstrip().upper().startswith("EVALUATE\nROW(") or _prohibido(dax):
         return None
     esquema = getattr(generador, "schema", None)
     if callable(esquema) and unknown_references(dax, esquema(plan.get("semantic_model"))):
@@ -83,20 +104,69 @@ def _dax_escalar(plan: dict, generador) -> str | None:
     return dax
 
 
-def consultar_escalar(plan: dict, proveedor, generador, limite: float | None = None) -> dict:
-    """{"status": "success", "value": x} | {"status": "tiempo" | "error"}: UNA consulta escalar de solo lectura."""
-    limite = limite_s() if limite is None else limite
-    dax = _dax_escalar(plan, generador)
-    if not dax:
-        return {"status": "error"}
+class _CacheComprobaciones:
+    """Cifras ya comprobadas por proveedor: {(modelo, DAX, día): (vence, valor)}. Solo éxitos; se olvida con
+    el proveedor (referencia débil) y al vencer `PROCEDENCIA_VERIFICAR_CACHE_S`."""
+
+    MAX = 256
+
+    def __init__(self):
+        self._por_proveedor = weakref.WeakKeyDictionary()
+        self._candado = threading.Lock()
+
+    def _de(self, proveedor) -> dict | None:
+        try:
+            return self._por_proveedor.setdefault(proveedor, {})
+        except TypeError:   # proveedor sin referencia débil: sin caché
+            return None
+
+    def leer(self, proveedor, clave):
+        with self._candado:
+            guardado = (self._de(proveedor) or {}).get(clave)
+        return guardado[1] if guardado and guardado[0] > time.monotonic() else None
+
+    def guardar(self, proveedor, clave, valor: dict) -> None:
+        if cache_s() <= 0:
+            return
+        with self._candado:
+            entradas = self._de(proveedor)
+            if entradas is None:
+                return
+            if len(entradas) >= self.MAX:
+                entradas.pop(next(iter(entradas)))
+            entradas[clave] = (time.monotonic() + cache_s(), valor)
+
+
+_CACHE = _CacheComprobaciones()
+
+
+def _ejecutar(dax: str, modelo, proveedor, limite: float) -> dict:
     extra = {"timeout_s": limite} if _acepta_limite(proveedor) else {}
     inicio = time.monotonic()
-    respuesta = proveedor.execute_dax(dax=dax, semantic_model=plan.get("semantic_model"), **extra) or {}
+    respuesta = proveedor.execute_dax(dax=dax, semantic_model=modelo, **extra) or {}
     if respuesta.get("status") != "success":
         vencio = bool(respuesta.get("timed_out")) or time.monotonic() - inicio >= 0.98 * limite
         return {"status": "tiempo" if vencio else "error"}
     filas = respuesta.get("rows") or []
     return {"status": "success", "value": next(iter((filas[0] or {}).values()), None) if filas else None}
+
+
+def consultar_escalar(plan: dict, proveedor, generador, limite: float | None = None) -> dict:
+    """{"status": "success", "value": x} | {"status": "tiempo" | "error"}: UNA consulta escalar de solo lectura
+    (o ninguna, si la misma comprobación ya está en la caché)."""
+    limite = limite_s() if limite is None else limite
+    dax = _dax_escalar(plan, generador)
+    if not dax:
+        return {"status": "error"}
+    modelo = plan.get("semantic_model")
+    clave = (str(modelo or "").casefold(), dax, date.today().isoformat())
+    guardado = _CACHE.leer(proveedor, clave) if cache_s() > 0 else None
+    if guardado is not None:
+        return dict(guardado)
+    respuesta = _ejecutar(dax, modelo, proveedor, limite)
+    if respuesta["status"] == "success":
+        _CACHE.guardar(proveedor, clave, respuesta)
+    return respuesta
 
 
 def consultor_de(motor):
