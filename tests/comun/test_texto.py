@@ -415,6 +415,11 @@ class TestEjemplos(unittest.TestCase):
         self.assertEqual(T.slug("Tablero Briefing"), "tablero_briefing")
         self.assertEqual(T.plegar("Niño, ¿año?"), "nino, ¿ano?")
 
+    def test_espacios_simples_solo_cambia_los_espacios(self):
+        self.assertEqual(T.espacios_simples("  dos\n  Líneas "), "dos Líneas")
+        self.assertEqual(T.espacios_simples(None), "")
+        self.assertEqual(T.espacios_simples(12), "12")
+
 
 if __name__ == "__main__":
     unittest.main()

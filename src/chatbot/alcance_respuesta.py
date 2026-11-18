@@ -4,22 +4,20 @@ Alcance de una respuesta numérica en español: periodo y filtros de categoría
 
 «en lo que va de octubre de 2026, con servicio URGENCIAS»: lo usan la frase
 inicial de la respuesta (`response_formatter`), los vacíos (`resultado_vacio`) y
-la diferencia entre periodos (`variacion`). `src.chatbot.response_formatter`
-reexporta `format_period_es` y `period_phrase_es` (API histórica).
+la diferencia entre periodos (`variacion`). También la frase de un valor único
+(`lead_scalar`) y las líneas «Filtros:» / «No pude aplicar:», para que los vacíos no
+importen de `response_formatter`, que los reexporta (API histórica).
 """
 import re
 
 from src.chatbot.formato_numerico import is_blank_value
+from src.comun.texto import espacios_simples as _plain
 
 MONTHS = {
     1: "enero", 2: "febrero", 3: "marzo", 4: "abril", 5: "mayo", 6: "junio",
     7: "julio", 8: "agosto", 9: "septiembre", 10: "octubre", 11: "noviembre", 12: "diciembre",
 }
 _MONTH_YEAR_RE = re.compile(r"\b(" + "|".join(MONTHS.values()) + r") (\d{4})\b")
-
-
-def _plain(text):
-    return " ".join(str(text or "").split())
 
 
 def capitalize(text):
@@ -130,3 +128,77 @@ def scope_text(period, categories):
         parts.append("con " + " y ".join(positive))
     parts.extend(item for item in categories or [] if item.startswith("sin contar "))
     return ", ".join(parts)
+
+
+def format_filters_line(filters):
+    """'Filtros: SERVICIO = ANTIFLUIDOS · enero 2026' o '' si no hay filtros.
+
+    Los filtros temporales muestran el periodo realmente aplicado una sola vez
+    («enero–marzo 2025»), aunque se apliquen con varias columnas (AÑO y MES).
+    """
+    parts = []
+    seen = set()
+    for item in filters or []:
+        kind = item.get("type")
+        if kind == "date_range" or (item.get("temporal") and item.get("label")):
+            period = format_period_es(item)
+            if period and period not in seen:
+                seen.add(period)
+                parts.append(period)
+        elif item.get("values") and item.get("value") in (None, ""):
+            name = item.get("concept") or item.get("column") or "Filtro"
+            text = f"{str(name).upper()} {'≠' if item.get('negated') else '='} {', '.join(str(v) for v in item['values'])}"
+            if text not in seen:
+                seen.add(text)
+                parts.append(text)
+        elif item.get("value") not in (None, ""):
+            name = item.get("concept") or item.get("column") or "Filtro"
+            text = f"{str(name).upper()} {'≠' if item.get('negated') else '='} {item.get('value')}"
+            if text not in seen:
+                seen.add(text)
+                parts.append(text)
+    return "Filtros: " + " · ".join(parts) if parts else ""
+
+
+def format_unapplied_line(terms):
+    terms = [str(t) for t in (terms or []) if t]
+    return "No pude aplicar: " + ", ".join(terms) if terms else ""
+
+
+# «CANTIDAD DE PACIENTES» -> «pacientes» (frase «hay 36 pacientes»).
+_COUNT_LABEL_RE = re.compile(
+    r"^(?:cantidad|n[uú]mero|total|nro\.?|n°|no\.)\s+(?:de\s+)?(?P<noun>[a-záéíóúñü ]+)$",
+    re.IGNORECASE,
+)
+
+
+def unit_redundant(unit, label):
+    """La unidad de conteo ya está en el nombre («CAMAS DISPONIBLES»: 41).
+    Los tiempos siempre se dicen («DÍAS PROMEDIO...: 1 día»)."""
+    from src.chatbot.business_terms import TIME_UNITS, fold
+    from src.semantic.request_phrases import singular
+
+    folded = fold(unit)
+    single = fold(singular(folded) or folded)
+    if not folded or folded in TIME_UNITS or f"{single}s" in TIME_UNITS:
+        return False
+    words = fold(label).split()
+    return folded in words or single in words
+
+
+def lead_scalar(label, value_text, scope, past, unit=None):
+    """Frase inicial de un valor único. `unit` («minutos») va junto a la
+    cifra salvo que la frase ya nombre lo contado («Hay **41** camas»)."""
+    match = _COUNT_LABEL_RE.match(_plain(label)) if label else None
+    # Un monto («$ 4.952.786.591») no se cuenta: «TOTAL FACTURACION: $ ...»,
+    # no «Hay 4.952.786.591 facturacion».
+    if match and not value_text.endswith("%") and not value_text.startswith("$"):
+        noun = match.group("noun").strip().lower()
+        verb = "hubo" if past else "hay"
+        sentence = f"{scope}, {verb}" if scope else verb
+        return capitalize(f"{sentence} **{value_text}** {noun}.")
+    if unit and not unit_redundant(unit, label):
+        value_text = f"{value_text} {unit}"
+    if label:
+        return f"**{label}** {scope}: **{value_text}**" if scope else f"**{label}**: **{value_text}**"
+    return f"{capitalize(scope)}: **{value_text}**" if scope else f"**{value_text}**"

@@ -21,12 +21,9 @@ from src.chatbot.formato_numerico import (
     metric_expression,
     series_fraction,
 )
+from src.comun.texto import espacios_simples as _plain
 
 VARIATION_NOTE_PREFIX = "Diferencia:"
-
-
-def _plain(text):
-    return " ".join(str(text or "").split())
 
 
 def _filter_key(item):

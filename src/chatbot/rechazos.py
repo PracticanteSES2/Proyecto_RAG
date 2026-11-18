@@ -9,18 +9,18 @@ un mes). Todo sale de `result["details"]`, que el plan ya trae.
 
 Lo usa `backend/app/services/presentacion.py`.
 """
-import re
+import logging
 
-_READABLE_RE = re.compile(r"^[A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}$")
+from src.chatbot.business_terms import column_business_name, dictionary_for
+from src.chatbot.tabla_respuesta import READABLE_LABEL_RE
+from src.comun.texto import espacios_simples as _plain
+
+logger = logging.getLogger(__name__)
 
 POWERBI_NO_DISPONIBLE = (
     "Identifiqué la métrica, pero no pude consultar Power BI para verificar el filtro "
     "solicitado. Revisa que Power BI esté disponible e intenta de nuevo."
 )
-
-
-def _plain(text):
-    return " ".join(str(text or "").split())
 
 
 def _metric_of(result, details):
@@ -49,14 +49,12 @@ def dimension_name(dimension, metric=None):
     column = _plain(dimension.get("column"))
     name = None
     if column and metric:
-        try:
-            from src.chatbot.business_terms import column_business_name, dictionary_for
-
+        try:  # el diccionario se lee de disco una vez (lru_cache); sin él queda la etiqueta
             name = column_business_name(dictionary_for(metric), dimension.get("table"), column)
-        except Exception:
-            name = None
+        except OSError:
+            logger.debug("Sin diccionario del tablero para %s", column, exc_info=True)
     name = _plain(name or dimension.get("label") or dimension.get("concept") or column)
-    return name.lower() if _READABLE_RE.match(name) else name
+    return name.lower() if READABLE_LABEL_RE.match(name) else name
 
 
 def _valor_no_encontrado(result, details, metric):

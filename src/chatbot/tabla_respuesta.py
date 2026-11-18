@@ -19,15 +19,12 @@ from src.chatbot.formato_numerico import (
     is_non_finite,
     metric_expression,
 )
+from src.comun.texto import espacios_simples as _plain
 from src.comun.texto import sin_tildes
 
 MAX_TABLE_ROWS = 50
-_READABLE_RE = re.compile(r"^[A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}$")
+READABLE_LABEL_RE = re.compile(r"^[A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}$")
 _CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
-
-
-def _plain(text):
-    return " ".join(str(text or "").split())
 
 
 def _norm_label(text):
@@ -45,18 +42,18 @@ def group_header(group):
     """
     label = _plain(group.get("label"))
     column = _plain(group.get("column"))
-    if label and column and _READABLE_RE.match(column):
+    if label and column and READABLE_LABEL_RE.match(column):
         if _norm_label(label).startswith(_norm_label(column) + " "):
             return column
     return label or column or "Grupo"
 
 
 def _readable_lower(text):
-    return text.lower() if _READABLE_RE.match(text or "") else text
+    return text.lower() if READABLE_LABEL_RE.match(text or "") else text
 
 
 def _blank_group_label(header):
-    return f"(sin {header.lower()})" if _READABLE_RE.match(header or "") else "(sin dato)"
+    return f"(sin {header.lower()})" if READABLE_LABEL_RE.match(header or "") else "(sin dato)"
 
 
 def _row_metric_value(row):

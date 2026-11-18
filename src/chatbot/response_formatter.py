@@ -1,12 +1,15 @@
 import re
 
-from src.chatbot.alcance_respuesta import (  # noqa: F401 (API histórica: format_period_es, period_phrase_es)
+from src.chatbot.alcance_respuesta import (  # noqa: F401 (API histórica: periodos y líneas de filtros)
     MONTHS,
+    format_filters_line,
     format_period_es,
+    format_unapplied_line,
     period_phrase_es,
 )
 from src.chatbot.alcance_respuesta import capitalize as _capitalize
 from src.chatbot.alcance_respuesta import categorical_phrases as _categorical_phrases
+from src.chatbot.alcance_respuesta import lead_scalar as _lead_scalar
 from src.chatbot.alcance_respuesta import period_is_past as _period_is_past
 from src.chatbot.alcance_respuesta import period_of as _period_of
 from src.chatbot.alcance_respuesta import scope_text as _scope_text
@@ -408,41 +411,6 @@ class ResponseFormatter:
 NONE_OF_THE_ABOVE_ID = "__none__"
 
 
-def format_filters_line(filters):
-    """'Filtros: SERVICIO = ANTIFLUIDOS · enero 2026' o '' si no hay filtros.
-
-    Los filtros temporales muestran el periodo realmente aplicado una sola vez
-    («enero–marzo 2025»), aunque se apliquen con varias columnas (AÑO y MES).
-    """
-    parts = []
-    seen = set()
-    for item in filters or []:
-        kind = item.get("type")
-        if kind == "date_range" or (item.get("temporal") and item.get("label")):
-            period = format_period_es(item)
-            if period and period not in seen:
-                seen.add(period)
-                parts.append(period)
-        elif item.get("values") and item.get("value") in (None, ""):
-            name = item.get("concept") or item.get("column") or "Filtro"
-            text = f"{str(name).upper()} {'≠' if item.get('negated') else '='} {', '.join(str(v) for v in item['values'])}"
-            if text not in seen:
-                seen.add(text)
-                parts.append(text)
-        elif item.get("value") not in (None, ""):
-            name = item.get("concept") or item.get("column") or "Filtro"
-            text = f"{str(name).upper()} {'≠' if item.get('negated') else '='} {item.get('value')}"
-            if text not in seen:
-                seen.add(text)
-                parts.append(text)
-    return "Filtros: " + " · ".join(parts) if parts else ""
-
-
-def format_unapplied_line(terms):
-    terms = [str(t) for t in (terms or []) if t]
-    return "No pude aplicar: " + ", ".join(terms) if terms else ""
-
-
 # ------------------------------------------------------------------
 # Redacción de respuestas numéricas (determinista, sin LLM)
 # ------------------------------------------------------------------
@@ -458,13 +426,6 @@ _NON_ADDITIVE_LABEL_RE = re.compile(
     r"oportunidad|tiempo|d[ií]as? de|variaci[oó]n|crecimiento|proyecci",
     re.IGNORECASE,
 )
-# «CANTIDAD DE PACIENTES» -> «pacientes» (frase «hay 36 pacientes»).
-_COUNT_LABEL_RE = re.compile(
-    r"^(?:cantidad|n[uú]mero|total|nro\.?|n°|no\.)\s+(?:de\s+)?(?P<noun>[a-záéíóúñü ]+)$",
-    re.IGNORECASE,
-)
-
-
 def _measure_kind(result, plan):
     """additive | distinct | other: ¿tiene sentido sumar las filas?"""
     metric = plan.get("metric") or {}
@@ -538,20 +499,6 @@ def value_and_unit(value, unit, label=None, fmt=None, fraction=None):
     return text, unit_word(unit, number)
 
 
-def _unit_redundant(unit, label):
-    """La unidad de conteo ya está en el nombre («CAMAS DISPONIBLES»: 41).
-    Los tiempos siempre se dicen («DÍAS PROMEDIO...: 1 día»)."""
-    from src.chatbot.business_terms import TIME_UNITS, fold
-    from src.semantic.request_phrases import singular
-
-    folded = fold(unit)
-    single = fold(singular(folded) or folded)
-    if not folded or folded in TIME_UNITS or f"{single}s" in TIME_UNITS:
-        return False
-    words = fold(label).split()
-    return folded in words or single in words
-
-
 def business_notes(notes, plan):
     """Notas del plan en lenguaje de negocio: la nota técnica de filtros del
     tablero («HSUNOMBRE no es (en blanco), ...») pasa a una frase corta; el
@@ -580,24 +527,6 @@ def business_notes(notes, plan):
         if text and text not in result:
             result.append(text)
     return result
-
-
-def _lead_scalar(label, value_text, scope, past, unit=None):
-    """Frase inicial de un valor único. `unit` («minutos») va junto a la
-    cifra salvo que la frase ya nombre lo contado («Hay **41** camas»)."""
-    match = _COUNT_LABEL_RE.match(_plain(label)) if label else None
-    # Un monto («$ 4.952.786.591») no se cuenta: «TOTAL FACTURACION: $ ...»,
-    # no «Hay 4.952.786.591 facturacion».
-    if match and not value_text.endswith("%") and not value_text.startswith("$"):
-        noun = match.group("noun").strip().lower()
-        verb = "hubo" if past else "hay"
-        sentence = f"{scope}, {verb}" if scope else verb
-        return _capitalize(f"{sentence} **{value_text}** {noun}.")
-    if unit and not _unit_redundant(unit, label):
-        value_text = f"{value_text} {unit}"
-    if label:
-        return f"**{label}** {scope}: **{value_text}**" if scope else f"**{label}**: **{value_text}**"
-    return f"{_capitalize(scope)}: **{value_text}**" if scope else f"**{value_text}**"
 
 
 def _table_total(result, plan, label, notes):
