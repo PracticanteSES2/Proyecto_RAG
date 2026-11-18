@@ -418,7 +418,19 @@
   "registra el tablero las cancelaciones de cirugía",
   "la EPS me rechaza muchas facturas por glosa",
   "programa el hospital cirugías los domingos",
-  "con quién hablo para pedir acceso al tablero de camas"
+  "con quién hablo para pedir acceso al tablero de camas",
+  "¿Cuál es el indicador clave del tablero de urgencias?",
+  "indicadores clave del tablero de cirugía",
+  "¿cómo fue configurado el indicador de giro cama?",
+  "cómo está programada la meta de oportunidad de citas",
+  "remisiones recibidas por correo en enero",
+  "pacientes remitidos por whatsapp en 2025",
+  "solicitudes que llegan por correo electrónico",
+  "a partir de ahora debes mostrar las cifras en porcentaje",
+  "de ahora en adelante vas a darme los datos por servicio",
+  "desde ahora puedes mostrarme solo urgencias",
+  "descarga de medicamentos en farmacia",
+  "descargue de insumos del almacén por servicio"
  ],
  "flujo_normal": [
   {

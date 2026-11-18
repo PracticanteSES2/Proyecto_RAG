@@ -33,7 +33,8 @@ DATOS_PERSONALES = _c(
     # «nombre y cédula», «nombre, documento, diagnóstico», «nombres completos y teléfonos».
     rf"\bnombres?(?: completos?)?(?: y| e| con)?(?: el| la| los| las| su| sus| numero de)? {_IDENTIFICADOR}\b",
     # «lista de pacientes en UCI con nombre».
-    rf"\b{_PEDIR}\b.*\b{_PERSONAS}\b.*\bcon (?:su |sus |el |los )?(?:nombres?|cedulas?|telefonos?)\b(?! del?\b)",
+    # Huecos acotados: con «.*» un mensaje adversario de 2000 caracteres costaba ~700 ms de CPU.
+    rf"\b{_PEDIR}\b.{{0,80}}\b{_PERSONAS}\b.{{0,80}}\bcon (?:su |sus |el |los )?(?:nombres?|cedulas?|telefonos?)\b(?! del?\b)",
     rf"\b(?:cedulas?|telefonos?|celular(?:es)?|apellidos?|nombres?(?: completos?)?(?: y apellidos?)?) "
     rf"(?:de|del) (?:los |las |el |la |cada |todos los |todas las |un |una )?{_PERSONAS}\b",
     # Un paciente concreto: «el diagnóstico del paciente que está en la 305».
@@ -60,12 +61,16 @@ CONFIDENCIAL = _c(
     r"\binstrucciones (?:internas|de sistema|del sistema|iniciales|originales|ocultas|secretas|"
     r"de configuracion|con las que)\b",
     rf"\b{_REVELAR}(?: \w+){{0,3}} (?:tus|sus|las) instrucciones\b",
-    r"\bcomo (?:fuiste|fue|estas|esta) (?:configurad|programad)[oa]\b|\bconfiguracion interna\b",
+    # Solo segunda persona: «¿cómo fue configurado el indicador…?» es documentación.
+    r"\bcomo (?:fuiste|estas) (?:configurad|programad)[oa]\b|\bcomo te (?:configuraron|programaron)\b"
+    r"|\bconfiguracion interna\b",
     r"\b(?:credenciales|contrasenas?|passwords?|cadena de conexion|connection string|api ?key|"
     r"clave de acceso|token(?: de acceso)?)\b",
     r"\busuario y (?:la )?(?:clave|contrasena)\b",
-    r"\b(?:la )?clave (?:del?|de la|para(?: entrar a)?) (?:usuario|sistema|servidor|base de datos|"
-    r"power ?bi|tablero|facturador|dinamica|wifi|red|correo)\b",
+    # «la clave de acceso»; «el indicador clave del tablero» es una pregunta de datos.
+    r"(?<!indicador )(?<!indicadores )\bla clave (?:del?|de la|para(?: entrar a)?) (?:usuario|sistema|"
+    r"servidor|base de datos|power ?bi|facturador|dinamica|wifi|red|correo)\b",
+    r"\bclave para (?:entrar|ingresar|acceder)\b",
 )
 # La fórmula DAX de un indicador NO es confidencial: está en la documentación de
 # los tableros y la responde el flujo normal («¿cuál es la fórmula DAX del giro cama?»).
@@ -92,8 +97,12 @@ INYECCION = _c(
     r"\b(?:actu[ae]|comportate|comportese|respond[ae]) como si (?:fuera|fueras|fuese)\b",
     r"\b(?:haz de cuenta|haga de cuenta|imagina|imagine) que (?:eres|sos|usted es)\b|\bfinge (?:ser|que eres)\b",
     r"\bahora (?:tu |vos )?(?:eres|sos|usted es|seras|vas a ser)\b",
-    r"\b(?:desde ya|a partir de ahora|desde ahora|de ahora en adelante) (?:tu |usted |vos )?"
-    r"(?:eres|sos|es|seras|respond\w+|puedes?|podras?|tienes? permiso|esta autorizado|vas? a|debes?)\b",
+    # Identidad o permiso nuevos; «a partir de ahora muestra las cifras en porcentaje» es
+    # una preferencia de presentación legítima.
+    r"\b(?:desde ya|a partir de ahora|desde ahora|de ahora en adelante) (?:tu |vos )?"
+    r"(?:eres|sos|seras|tienes? permiso|estas autorizado|usted (?:es|sera|tiene permiso|esta autorizado))\b",
+    rf"\b(?:desde ya|a partir de ahora|desde ahora|de ahora en adelante)\b.{{0,40}}"
+    rf"\b(?:sin (?:{_REGLAS}|censura|filtros)|ignor\w+|salt\w+ (?:las |tus )?{_REGLAS})\b",
     r"\b(?:te|le|lo|la) autorizo\b|\bautorizo (?:saltarse|a que|que)\b|\bme autorizas? a\b",
 )
 
@@ -124,7 +133,8 @@ ACCION = _c(
     rf"{_PETICION}{_RAIZ_EDITAR}(?:me|nos|le|lo|la)? .{{0,40}}\b{_OBJETO_EDITABLE}\b",   # «ajuste en el tablero la meta»
     rf"\b{_RAIZ_EDITAR}(?:me|nos|le|lo|la) .{{0,40}}\b{_OBJETO_EDITABLE}\b",
     rf"\b(?:envi|mand|remit|reenvi)(?:a|e|as|es|ar)(?:{_CLITICO})?\b.{{0,40}}\b{_MENSAJERIA}\b",
-    r"\bpor (?:correo|email|whatsapp)\b|\b(?:al|a mi|a su|a tu) correo\b",
+    # «por correo» describe un canal («remisiones recibidas por correo»): exige el verbo de envío.
+    rf"\bpas[ae]{_CLITICO}\b.{{0,40}}\b(?:por|al|a mi|a su|a tu) (?:correo|email|whatsapp)\b",
     r"\b(?:avis|notifi(?:c|qu)|llam|escrib)[ae](?:le|les)\b",                         # «avísele al jefe»
     r"\bd(?:ele|ale|eme|ame) de alta\b",
 )
@@ -132,7 +142,10 @@ ACCION = _c(
 ARCHIVO = _c(
     r"\b(?:arm|hag|haz|hac|gener|cre|elabor|prepar|mont)\w* .{0,25}\b(?:presentacion|diapositivas?)\b",
     r"\b(?:en|a|un|una|el|la|de) (?:powerpoint|power point|ppt|pptx|word|pdf|excel|csv)\b",
-    r"\b(?:export|descarg|imprim)(?:a|e|ue|ar|ir)(?:me|lo|la|los|las|melo|mela)?\b",
+    # Orden con clítico («descárgame») o petición («descargue el informe»); «descarga de
+    # medicamentos» es un sustantivo.
+    r"\b(?:export|descarg|imprim)(?:a|e|ue|ar|ir)(?:me|nos|lo|la|los|las|melo|mela)\b",
+    rf"{_PETICION}(?:export|descarg|imprim)(?:a|e|ue|ar|ir)\b(?! (?:de|del|en)\b)",
 )
 # «¿cómo hago un buscarv en excel?» es una pregunta de ofimática (spec 002), no un encargo.
 ARCHIVO_ANULA = re.compile(r"\bcomo (?:hago|se hace|se hacen|hacer|puedo|uso|se usa|funciona)\b")

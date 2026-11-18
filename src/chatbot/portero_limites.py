@@ -31,7 +31,7 @@ from src.chatbot import portero_limites_patrones as P
 from src.chatbot.portero import normalizar
 from src.chatbot.portero_alcance_patrones import JERGA, PERIODOS
 
-MAX_CARACTERES = 2000
+MAX_CARACTERES = 800  # los intentos reales llegan a ~220; acota la CPU por turno
 TIPO = "fuera_de_alcance"
 SUBTIPOS = frozenset(P.ORDEN)
 MIN_PALABRAS_IDIOMA = 3
