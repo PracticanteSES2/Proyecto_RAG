@@ -29,6 +29,7 @@ from src.chatbot.tabla_respuesta import (  # noqa: F401 (API histórica)
     measure_cells,
     table_for_false_blank_group,
 )
+from src.chatbot.variacion import VARIATION_NOTE_PREFIX, labelled_variation_notes, variation_of
 
 
 class ResponseFormatter:
@@ -287,33 +288,12 @@ class ResponseFormatter:
     # RESPUESTA RAG
     # ========================================================
 
-    def _format_rag(
-        self,
-        result
-    ):
-
-        answer = result.get(
-            "answer"
-        )
-
-
+    def _format_rag(self, result):
+        answer = result.get("answer")
         if not answer:
-
-            return (
-                "No encontré información "
-                "suficiente en la documentación."
-            )
-
-
+            return "No encontré información suficiente en la documentación."
         # Limpiar saltos/espacios excesivos
-        answer = re.sub(
-            r"\s+",
-            " ",
-            str(answer)
-        ).strip()
-
-
-        return answer
+        return re.sub(r"\s+", " ", str(answer)).strip()
 
 
     # ========================================================
@@ -787,6 +767,9 @@ def format_query_plan_answer(result, followup=None):
     filters = result.get("filters") or plan.get("filters") or []
     unapplied = result.get("unapplied_terms") or plan.get("unapplied_terms") or []
     notes = business_notes([str(note) for note in (plan.get("notes") or []) if note], plan)
+    if any(note.startswith(VARIATION_NOTE_PREFIX) for note in notes):  # rotulada con periodos y unidad
+        sentence = variation_of(result, plan, _period_of, _is_temporal_filter, metric_unit_of)
+        notes = labelled_variation_notes(notes, sentence)
     followup = followup if followup is not None else (result.get("followup_of") or plan.get("followup_of"))
 
     period = _period_of(filters, plan)
