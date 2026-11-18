@@ -351,7 +351,7 @@
      "complejidad|src/docs_md/actualizador.py|puntuar_paginas": 1,
      "complejidad|src/docs_md/diccionario.py|_columnas_de_entrada": 1,
      "complejidad|src/docs_md/diccionario.py|_dependencias": 1,
-     "complejidad|src/docs_md/diccionario.py|_modelo_desde_csv": 1,
+     "complejidad|src/docs_md/diccionario.py|modelo_desde_csv": 1,
      "complejidad|src/docs_md/diccionario.py|_modelo_desde_hechos": 1,
      "complejidad|src/docs_md/diccionario.py|_origen_tabla": 1,
      "complejidad|src/docs_md/diccionario.py|_visual_documentado": 1,

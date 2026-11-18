@@ -141,7 +141,8 @@ def coincidencias(pagina: str, nombres: list[str]) -> list[str]:
 def _columnas_por_tabla(modelo: dict) -> dict[str, list[tuple[str, dict]]]:
     salida: dict[str, list] = {t: [] for t in modelo["tablas"]}
     for (tabla, col), c in modelo["columnas"].items():
-        salida.setdefault(tabla, []).append((col, c))
+        if not es_credencial(col):  # las credenciales constan solo en Observaciones
+            salida.setdefault(tabla, []).append((col, c))
     return salida
 
 
@@ -150,7 +151,6 @@ def _modo(tabla: dict) -> str:
 
 
 def _texto_tabla(t: dict, columnas: list[tuple[str, dict]], medidas: list[str]) -> str:
-    columnas = [(c, d) for c, d in columnas if not es_credencial(c)]  # constan solo en Observaciones
     cols = [c for c, d in columnas if not d.get("oculta")]
     calculadas = [c for c, d in columnas if d.get("calculada")]
     visibles = f", con {len(cols)} columnas visibles: {_lista(cols, MAX_COLUMNAS)}." if cols else ", sin columnas visibles."
