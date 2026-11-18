@@ -230,11 +230,14 @@ def _nombre(item: dict):
 def _columnas_calculadas(catalogo) -> list[tuple]:
     """[(tabla, columna, expresión)] de las columnas calculadas de un catálogo técnico."""
     tablas = catalogo.get("tables") if isinstance(catalogo, dict) else None
-    filas = [(_nombre(tabla), columna) for tabla in tablas or [] if isinstance(tabla, dict)
-             for columna in tabla.get("columns") or [] if isinstance(columna, dict)]
-    return [(tabla, _nombre(columna), expresion) for tabla, columna in filas
-            if (expresion := columna.get("expression") or columna.get("Expression"))
-            and isinstance(expresion, str) and tabla and _nombre(columna)]
+    filas = [(_nombre(tabla), columna) for tabla in _dicts(tablas) for columna in _dicts(tabla.get("columns"))]
+    filas = [(tabla, _nombre(columna), columna.get("expression") or columna.get("Expression"))
+             for tabla, columna in filas]
+    return [fila for fila in filas if all(fila) and isinstance(fila[2], str)]
+
+
+def _dicts(items) -> list[dict]:
+    return [item for item in items or [] if isinstance(item, dict)]
 
 
 def registrar_columnas_calculadas(catalogo) -> None:
