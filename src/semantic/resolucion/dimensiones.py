@@ -7,7 +7,7 @@ QueryPlanBuilder, métodos movidos sin cambios.
 """
 import re
 
-from src.comun.columnas_sensibles import es_sensible, sin_sensibles
+from src.comun.columnas_sensibles import es_sensible, registrar_columnas_calculadas, sin_sensibles
 from src.semantic.resolucion.texto import (
     _exact_phrase,
     _original_phrase,
@@ -62,6 +62,7 @@ class DimensionesMixin:
             report_name = report.get("report") or report.get("semantic_model")
             semantic_model = report.get("semantic_model")
             source_group = report.get("source_group")
+            self._technical_catalog(semantic_model)   # antes de clasificar sus campos: columnas calculadas
             for page in report.get("pages", []) or []:
                 page_name = page.get("page_display_name") or page.get("page_name")
                 for visual in page.get("visuals", []) or []:
@@ -264,6 +265,7 @@ class DimensionesMixin:
         except Exception:
             catalog = {}
         cache[key] = catalog if isinstance(catalog, dict) else {}
+        registrar_columnas_calculadas(cache[key])   # las que exponen un dato sensible lo heredan (specs/017)
         return cache[key]
 
     def _related_tables(self, semantic_model, table):

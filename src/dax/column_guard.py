@@ -24,7 +24,7 @@ import copy
 import re
 import unicodedata
 
-from src.comun.columnas_sensibles import CREDENCIAL, clase_sensible
+from src.comun.columnas_sensibles import CREDENCIAL, clase_sensible, registrar_columnas_calculadas
 from src.comun.dax_texto import referencias
 
 # Tablas automáticas de Power BI (no están en el catálogo y no se consultan).
@@ -48,6 +48,7 @@ class ModelSchema:
 
     def __init__(self, catalog):
         catalog = catalog if isinstance(catalog, dict) else {}
+        registrar_columnas_calculadas(catalog)   # columnas calculadas que exponen un dato sensible (specs/017)
         self.tables = {}      # fold(tabla) -> {"name", "columns": {fold: (nombre, tipo)}, "measures": {fold}}
         self.measures = set()
         for table in catalog.get("tables") or []:

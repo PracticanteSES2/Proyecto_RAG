@@ -22,6 +22,7 @@ from src.comun.columnas_sensibles import (  # noqa: E402
     PERSONAL,
     clase_sensible,
     referencias_sensibles,
+    registrar_columnas_calculadas,
 )
 from src.dax.column_guard import GuardedQueryPlanDAXGenerator, sensitive_plan_columns  # noqa: E402
 from src.dax.guardian_sensibles import respuesta_bloqueo, revisar_dax  # noqa: E402
@@ -111,6 +112,43 @@ class ClasificacionTest(unittest.TestCase):
     def test_dimensiones_operativas_y_categorias_no_se_bloquean(self):
         for tabla, columna in PERMITIDAS:
             self.assertIsNone(clase_sensible(columna, tabla), f"{tabla}[{columna}]")
+
+    def test_apellidos_abreviados_del_paciente(self):
+        for tabla, columna in (("TRIAGES_DIA", "GPAAPELLI"), ("TRIAGES_DIA", "GPASEGAPE"),
+                               ("ESPERA_ADMISION", "GPAAPELLI"), ("X", "PACPRIAPE"), ("X", "PACSEGAPE")):
+            self.assertEqual(clase_sensible(columna, tabla), PERSONAL, f"{tabla}[{columna}]")
+
+    def test_columna_calculada_que_expone_un_dato_personal_lo_hereda(self):
+        """NOMBRE_COMP = UPPER(CONCATENATE(GPANOMBRE, …)) es el nombre del paciente aunque su nombre no lo diga
+        (caso real de Tiempos Urgencias). Lo que solo deriva una categoría (edad, mes, ¿tiene teléfono?) no."""
+        catalogo = {"tables": [{"name": "TRIAGES_DIA_PRUEBA", "columns": [
+            {"name": "GPANOMBRE", "expression": None},
+            {"name": "NOMBRE_COMP", "expression":
+                'UPPER(CONCATENATE(TRIAGES_DIA_PRUEBA[GPANOMBRE],CONCATENATE(" ",TRIAGES_DIA_PRUEBA[GPAAPELLI])))'},
+            {"name": "CONTACTO", "expression": '[PACTELEFONO] & " / " & [GPAEMAIL]'},
+            {"name": "CUMPLE_TXT", "expression": 'FORMAT(TRIAGES_DIA_PRUEBA[FECHANACIMIENTO], "dd/mm")'},
+            {"name": "CLAVE_VISIBLE", "expression": "UPPER('USUARIOS'[USUCLAVE])"},
+            {"name": "EDAD_CALC", "expression": "DATEDIFF(TRIAGES_DIA_PRUEBA[FECHANACIMIENTO], TODAY(), YEAR)"},
+            {"name": "TIENE_TEL", "expression": 'IF(ISBLANK(TRIAGES_DIA_PRUEBA[PACTELEFONO]), "NO", "SI")'},
+            {"name": "MES_TRIAGE", "expression": "MONTH(TRIAGES_DIA_PRUEBA[FECHA])"},
+        ]}]}
+        tabla = "TRIAGES_DIA_PRUEBA"
+        self.assertIsNone(clase_sensible("NOMBRE_COMP", tabla), "antes de conocer el catálogo")
+        registrar_columnas_calculadas(catalogo)
+        for columna in ("NOMBRE_COMP", "CONTACTO", "CUMPLE_TXT"):
+            self.assertEqual(clase_sensible(columna, tabla), PERSONAL, columna)
+        self.assertEqual(clase_sensible("CLAVE_VISIBLE", tabla), CREDENCIAL)
+        for columna in ("EDAD_CALC", "TIENE_TEL", "MES_TRIAGE"):
+            self.assertIsNone(clase_sensible(columna, tabla), columna)
+        self.assertTrue(_refs(f"EVALUATE VALUES('{tabla}'[NOMBRE_COMP])"))
+        self.assertFalse(_refs(f"EVALUATE ROW(\"n\", DISTINCTCOUNT('{tabla}'[NOMBRE_COMP]))"))
+
+    def test_el_esquema_del_modelo_registra_sus_columnas_calculadas(self):
+        from src.dax.column_guard import ModelSchema
+        ModelSchema({"tables": [{"name": "ESPERA_PRUEBA", "columns": [
+            {"name": "NOM_COM", "expression": "UPPER(ESPERA_PRUEBA[GPANOMBRE] & \" \" & ESPERA_PRUEBA[GPAAPELLI])"},
+        ]}]})
+        self.assertEqual(clase_sensible("NOM_COM", "ESPERA_PRUEBA"), PERSONAL)
 
     def test_nombre_generico_solo_es_personal_en_un_registro_de_personas(self):
         self.assertEqual(clase_sensible("NOMBRE_COMPLETO", "PACIENTES URGENCIAS"), PERSONAL)

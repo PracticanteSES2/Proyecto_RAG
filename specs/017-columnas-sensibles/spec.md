@@ -1,4 +1,4 @@
-# Feature Specification: Columnas sensibles (credenciales y datos personales)
+﻿# Feature Specification: Columnas sensibles (credenciales y datos personales)
 
 **Feature Branch**: `agente/columnas-sensibles`
 
@@ -74,6 +74,7 @@ nominales (`FACTURADOR`, `ASESOR`, `Nombre_Medico`, `NOMBRE_COMPLETO`…) o sens
   (`src/comun/columnas_sensibles.py`: `clase_sensible`, `es_sensible`, `es_nominal`), más listas explícitas:
   `POWERBI_CREDENTIAL_COLUMNS`, `POWERBI_PERSONAL_COLUMNS`, `POWERBI_NOMINAL_COLUMNS`,
   `POWERBI_PERSONAL_ALLOWED_COLUMNS` (excepciones solo de la clase «personal»).
+- **FR-001b** Una columna calculada que devuelve un dato sensible (concatenarlo, mayúsculas, formato) hereda su clase:egistrar_columnas_calculadas (lo llaman `ModelSchema` y el índice de dimensiones al cargar el catálogo técnico). Caso real: `TRIAGES_DIA[NOMBRE_COMP]`, `CONSULTAS_DIA[NOM_COMP]`, `ESPERA_ADMISION[NOM_COM]` (Tiempos Urgencias). Edad, mes o «¿tiene teléfono?» no heredan.
 - **FR-002** No se ofrecen: fuera del índice de dimensiones de los visuales y del catálogo técnico, de los
   valores de filtros del informe, de los valores documentados, de los listados de dimensión y de detalle
   (`POWERBI_DETAIL_ALLOWED_COLUMNS` no las habilita).

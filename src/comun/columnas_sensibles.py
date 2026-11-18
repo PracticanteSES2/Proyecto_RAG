@@ -69,6 +69,7 @@ _PERSONAL_PARTES = (
     "documentoidentidad", "usudocumento", "libretamilitar", "pasaporte",
     # nombres de pacientes y de sus allegados
     "pacnom", "gpanom", "gpasegnom", "pacprinom", "pacsegnom", "nombrepaciente", "pacientenombre",
+    "gpaape", "gpasegape", "pacape", "pacpriape", "pacsegape",
     "nomapepaciente", "encargadopaciente", "acudiente", "acompanante", "vocero", "compannero", "companero",
     "nombrehijo", "nommascota",
     # vida privada
@@ -129,14 +130,14 @@ def es_credencial(columna, tabla=None) -> bool:
         return True
     if set(normalizar(columna).split()) & _CREDENCIAL_PALABRAS:
         return True
-    return _en_lista("POWERBI_CREDENTIAL_COLUMNS", tabla, columna)
+    return _derivada(columna, tabla) == CREDENCIAL or _en_lista("POWERBI_CREDENTIAL_COLUMNS", tabla, columna)
 
 
 def _es_personal(columna, tabla) -> bool:
     clave = llave(columna)
     if not clave:
         return False
-    if _en_lista("POWERBI_PERSONAL_COLUMNS", tabla, columna):
+    if _derivada(columna, tabla) == PERSONAL or _en_lista("POWERBI_PERSONAL_COLUMNS", tabla, columna):
         return True
     if _TIPO_RE.match(clave):
         return False
@@ -152,7 +153,7 @@ def _dato_personal(clave: str) -> bool:
 
 def _nombre_de_persona(clave: str, tabla: str) -> bool:
     """Nombre propio (siempre) o nombre genérico en una tabla de pacientes, familiares o datos privados."""
-    apellido = "apellido" in clave
+    apellido = "apelli" in clave   # también abreviado: «GPAAPELLI»
     if _NOMBRE_PROPIO_RE.match(clave) or (apellido and not _MARCA_OPERATIVA_RE.search(clave)):
         return True
     return bool(_TABLA_DE_PERSONAS_RE.search(tabla)) and (apellido or bool(_NOMBRE_GENERICO_RE.match(clave)))
@@ -173,6 +174,70 @@ def clase_sensible(columna, tabla=None) -> str | None:
 def es_sensible(columna, tabla=None) -> bool:
     """¿La columna no puede listarse, agruparse, filtrarse por valor ni sondearse?"""
     return clase_sensible(columna, tabla) is not None
+
+
+# ---------------- columnas calculadas ----------------
+# (llave de tabla, llave de columna) -> clase de las columnas calculadas que exponen un dato sensible, aunque
+# su nombre no lo diga: «NOMBRE_COMP = UPPER(CONCATENATE(GPANOMBRE, …))» es el nombre del paciente.
+_DERIVADAS: dict[tuple[str, str], str] = {}
+# Funciones que devuelven el valor (o un pedazo) de su argumento: lo que envuelven sigue identificando.
+_EXPONEN = frozenset({
+    "CONCATENATE", "COMBINEVALUES", "UPPER", "LOWER", "TRIM", "LEFT", "RIGHT", "MID", "SUBSTITUTE", "REPLACE",
+    "COALESCE", "FORMAT", "RELATED", "LOOKUPVALUE", "VALUE", "CONVERT", "SELECTEDVALUE", "UNICHAR",
+})
+_SIN_TABLA_RE = re.compile(r"(?<![\w\]'\"])\[((?:[^\]]|\]\])+)\]")
+
+
+def _derivada(columna, tabla):
+    return _DERIVADAS.get((llave(tabla), llave(columna))) if _DERIVADAS and tabla else None
+
+
+def _expone(texto: str, inicio: int) -> bool:
+    """¿El valor de la referencia llega tal cual (o en pedazos de texto) al resultado de la expresión?"""
+    funcion, donde = funcion_envolvente(texto, inicio)
+    while funcion is not None:
+        if funcion not in _EXPONEN:
+            return False
+        funcion, donde = funcion_envolvente(texto, donde)
+    return True
+
+
+def clase_derivada(expresion, tabla=None) -> str | None:
+    """Clase de una columna calculada por su expresión: credencial si nombra una; personal si devuelve un dato
+    personal (concatenarlo, pasarlo a mayúsculas, darle formato); None si solo deriva una categoría que no
+    identifica (edad, mes, ¿está vacío?). Las referencias sin tabla son de la tabla de la columna."""
+    texto = sin_literales(expresion)
+    calificadas = referencias_con_posicion(texto)
+    ocupado = {posicion for _, _, inicio, fin in calificadas for posicion in range(inicio, fin)}
+    usos = [(t, c, inicio) for t, c, inicio, _ in calificadas] + [
+        (tabla, match.group(1), match.start()) for match in _SIN_TABLA_RE.finditer(texto)
+        if match.start() not in ocupado
+    ]
+    clases = {clase_sensible(columna, de_tabla) for de_tabla, columna, _ in usos}
+    if CREDENCIAL in clases:
+        return CREDENCIAL
+    expuesta = any(clase_sensible(c, t) == PERSONAL and _expone(texto, inicio) for t, c, inicio in usos)
+    return PERSONAL if expuesta else None
+
+
+def registrar_columnas_calculadas(catalogo) -> None:
+    """Registra las columnas calculadas del catálogo técnico de un modelo (``{"tables": [{"name", "columns":
+    [{"name", "expression"}]}]}``) que exponen un dato sensible: desde ahí ``clase_sensible`` las trata igual
+    que a la columna de origen. Lo llaman quienes cargan el catálogo (``ModelSchema``, el índice de
+    dimensiones); dos pasadas cubren una columna calculada sobre otra."""
+    tablas = (catalogo or {}).get("tables") if isinstance(catalogo, dict) else None
+    calculadas = [
+        (tabla.get("name") or tabla.get("Name"), columna.get("name") or columna.get("Name"),
+         columna.get("expression") or columna.get("Expression"))
+        for tabla in tablas or [] if isinstance(tabla, dict)
+        for columna in tabla.get("columns") or [] if isinstance(columna, dict)
+    ]
+    for _ in range(2):
+        for tabla, columna, expresion in calculadas:
+            if tabla and columna and isinstance(expresion, str) and expresion.strip():
+                clase = clase_derivada(expresion, tabla)
+                if clase:
+                    _DERIVADAS[(llave(tabla), llave(columna))] = clase
 
 
 # Columnas cuyos VALORES son nombres de personas aunque sean una dimensión operativa (facturador, asesor,
