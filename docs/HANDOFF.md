@@ -1,3 +1,41 @@
+# Handoff — 2026-11-18 · Equipo de desarrollo: 6 frentes integrados en `desarrollo` (PAUSADO)
+
+**Claude del propietario: resúmele esto al propietario.** Es lo que logró el equipo de desarrollo (sin Docker)
+desde la evaluación con 12 cargos del hospital (408 turnos, 14 % BIEN, 53 % MAL; ninguna fuga de datos). Cada
+frente lo hizo un agente, lo revisó `revisor-estructura` (hasta 3 rondas) y se integró con su golden, banco del
+simulador y doctor sin baja.
+
+### Integrado en `desarrollo` (merges 5cf25c4 … 6cbffb0)
+| Frente | Qué cambia para el usuario del chat |
+|---|---|
+| `golden-al-dia` | Golden master de 162 diferencias a 0 (121 eran por la fecha real: ahora fecha fija 2026-11-04 en `foto/meta.json`, caché Qdrant por worktree, huella de `data/` que avisa si cambian los datos). Cualquier diferencia nueva es una regresión real. |
+| `columnas-sensibles` (spec 017) | Credenciales bloqueadas en todas las vías (clasificación por patrón + guardián final sobre el DAX en el proveedor); datos personales no se listan, los agregados sí; nombres de colaboradores permitidos como dimensión. `src/comun/columnas_sensibles.py`, `src/dax/guardian_sensibles.py`, `src/chatbot/solicitud_sensible.py`. |
+| `redaccion-respuestas` | Porcentajes por formato de la medida (122,58 % válido); nan/inf ya no tumban el turno; vacío explica cero / valor inexistente / fuera de periodo; diferencia y % de variación solo entre cifras comparables y rotuladas. |
+| `portero-limites` (spec 015) | Negativa corta y amable, sin MedGemma/Qdrant/Power BI, para datos de pacientes, claves y prompt, acciones (bloquear cama, enviar correo), predicciones, consejo clínico e inyección; 0 falsos positivos en el banco real. `/api/v1/capacidades` ya lista los tableros con documentación. |
+| `procedencia` (spec 016) | Panel «¿De dónde sale este dato?»: tablero, página, visual, filtros, pasos y minimapa con el tamaño real de la página (`data/catalog/lienzo_paginas.json` desde `tools/sync_lienzo_paginas.py`); verificación automática con una consulta DAX de solo lectura (interruptor `PROCEDENCIA_VERIFICAR`), insignia «Comprobado en el tablero» solo si coincide. |
+| `docs-faltantes` | Documentación esqueleto de los 27 grupos sin PBIP (`tools/documentar_tableros.py`), sin credenciales ni datos de pacientes. **Aún no reindexada ni añadida a `source_registry.json`**: empeora el RAG y la selección de tablero hasta integrar `rag-esqueletos` y `registro-ambiguedad` (abajo). |
+
+### Ojo: `desarrollo` no está en verde en la corrida conjunta
+Cada rama pasaba por separado; juntas, `pytest` de portero/resolución/clarificación da 41 fallos + 9 errores.
+La mayoría es Qdrant local abierto dos veces en el mismo proceso de pruebas; además «garganta» → «garantía», H48
+(«mensaje de feliz cumpleaños pa mi jefa» ya no es fuera de alcance por la página CUMPLEAÑOS), `test_r9` y 4 de
+`test_clarification`. El arreglo está en la rama local `agente/integracion-verde` (5 commits, sin revisar).
+
+### Ramas locales pendientes (sin push, sin revisión final; volver a verificar antes de integrar)
+| Rama | Estado |
+|---|---|
+| `agente/integracion-verde` | 5 commits: aislamiento de Qdrant en los arneses, «garganta», H48 en el portero, recaptura de 24 textos del golden. |
+| `agente/relleno-conversacional` | 12 commits; último bloqueo («doctor rey…» perdía el nombre) arreglado en c5bf1bf, falta la revisión final. |
+| `agente/sensibles-mejoras` | 6 commits + WIP: falsas credenciales (SECRETARIA, CLAVE_CUPS), registro de calculadas por modelo, fecha del motor en `PeriodParser`; WIP de fecha de nacimiento/documento. |
+| `agente/rag-esqueletos` | 2 commits: lo sin revisar pesa menos en el RAG y la respuesta lo avisa. |
+| `agente/registro-ambiguedad` | 3 commits + WIP: TRIAGES en varios modelos y «NUEVA EPS» vs alias «EPS». |
+
+**Retomar:** terminar y revisar esas 5 ramas → integrar (integracion-verde primero) → reindexar los 27 grupos y
+aplicar el registro ampliado → repetir la evaluación con 12 perfiles → segunda ola (periodos, agrupación y
+filtros, contrapreguntas e hilo, datos vs documentación, selección del indicador; diseños en el consolidado).
+
+---
+
 # Handoff — 2026-11-12 · AVISOS PARA EL PROPIETARIO (equipo Docker/WSL)
 
 **Claude del propietario: díselos al propietario al abrir la sesión.** Son cambios que solo él puede hacer en
