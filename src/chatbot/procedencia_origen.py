@@ -46,6 +46,14 @@ def filtro_del_tablero_reemplazado(result: dict) -> bool:
     return any(n.startswith(REPLACED_FILTER_NOTE_PREFIX) for n in notas_de(result))
 
 
+def es_valor_general(result: dict) -> bool:
+    """¿La cifra es el «valor general»? Cada visual filtra el indicador distinto, así que la expresión del plan
+    no trae los filtros de ningún visual (`filtros_tablero._with_visual_filters`, `board_filters_note`)."""
+    if metric_de(result).get("board_filters_note"):
+        return True
+    return any("valor general" in n.lower() for n in notas_de(result))
+
+
 def columnas(grupo) -> set:
     return {(clave(g.get("table")), clave(g.get("column"))) for g in grupo or [] if g.get("column")}
 

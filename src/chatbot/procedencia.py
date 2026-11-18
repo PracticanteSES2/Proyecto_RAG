@@ -25,9 +25,9 @@ from src.chatbot.procedencia_origen import (
     columnas,
     del_resultado,
     desglosa,
+    es_valor_general,
     filtro_del_tablero_reemplazado,
     metric_de,
-    notas_de,
     visual_de_origen,
 )
 from src.chatbot.procedencia_verificacion import verificar
@@ -55,15 +55,9 @@ def _razones_calculada(result, origen, filtros):
     yield filtro_del_tablero_reemplazado(result), "filtro_reemplazado", ""
 
 
-def _es_valor_general(result: dict) -> bool:
-    if metric_de(result).get("board_filters_note"):
-        return True
-    return any("valor general" in n.lower() for n in notas_de(result))
-
-
 def _razones_aproximada(result, origen, agrupacion, desglosado):
     yield bool(agrupacion) and not desglosado, "agrupacion", ", ".join(a.lower() for a in agrupacion)
-    yield _es_valor_general(result), "valor_general", ""
+    yield es_valor_general(result), "valor_general", ""
     pendientes = [str(t) for t in del_resultado(result, "unapplied_terms", []) if t]
     yield bool(pendientes), "sin_aplicar", ", ".join(pendientes)
     yield origen["inferido"], "inferido", ""

@@ -36,7 +36,7 @@ import weakref
 from datetime import date
 
 from src.chatbot import procedencia_pasos as textos
-from src.chatbot.procedencia_origen import filtro_del_tablero_reemplazado
+from src.chatbot.procedencia_origen import es_valor_general, filtro_del_tablero_reemplazado
 from src.comun.entorno import env_float
 
 LOG = logging.getLogger(__name__)
@@ -51,6 +51,8 @@ _SIN_COMPARAR = {
     "visual_no_visible": "No hay un visual visible del tablero con esta cifra: no se comparó automáticamente.",
     "desglosada": "El visual muestra la cifra desglosada, no el total: no se comparó automáticamente.",
     "otros_filtros": "La respuesta no usa los mismos filtros que el visual: no se comparó automáticamente.",
+    "valor_general": "Es el valor general del indicador, sin los filtros de cada visual: no se comparó "
+                     "automáticamente.",
     "sin_motor": "No se pudo consultar el tablero para comprobar la cifra automáticamente.",
     "tiempo": "La comprobación automática tardó demasiado y se canceló: usa los pasos para comprobar la cifra.",
     "error": "No se pudo comprobar la cifra automáticamente: usa los pasos para comprobarla.",
@@ -122,9 +124,17 @@ class _CacheComprobaciones:
             return None
 
     def leer(self, proveedor, clave):
+        """Valor guardado y vigente, o None (leer no crea entradas; la vencida se borra)."""
         with self._candado:
-            guardado = (self._de(proveedor) or {}).get(clave)
-        return guardado[1] if guardado and guardado[0] > time.monotonic() else None
+            try:
+                entradas = self._por_proveedor.get(proveedor) or {}
+            except TypeError:
+                return None
+            guardado = entradas.get(clave)
+            if guardado and guardado[0] <= time.monotonic():
+                entradas.pop(clave, None)
+                guardado = None
+        return guardado[1] if guardado else None
 
     def guardar(self, proveedor, clave, valor: dict) -> None:
         if cache_s() <= 0:
@@ -240,6 +250,8 @@ def _impedimento(result: dict, origen: dict | None, filtros: list[dict]) -> str 
         return "desglosada"
     if not any(f["como_aplicarlo"] == "no_disponible" for f in filtros) or filtro_del_tablero_reemplazado(result):
         return "otros_filtros"   # reemplazado: la expresión del plan ya no trae el filtro del visual
+    if es_valor_general(result):
+        return "valor_general"   # la expresión del plan no trae los filtros del visual
     return None
 
 

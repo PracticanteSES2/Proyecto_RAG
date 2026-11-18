@@ -128,6 +128,15 @@ class CacheTest(unittest.TestCase):
             verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
         self.assertEqual(len(proveedor.consultas), 2)
 
+    def test_leer_no_crea_entradas_y_borra_las_vencidas(self):
+        cache, proveedor = V._CacheComprobaciones(), ProveedorDoble()
+        self.assertIsNone(cache.leer(proveedor, "k"))
+        self.assertNotIn(proveedor, cache._por_proveedor)
+        cache.guardar(proveedor, "k", {"status": "success", "value": 1})
+        with mock.patch.object(V.time, "monotonic", return_value=V.time.monotonic() + 10_000):
+            self.assertIsNone(cache.leer(proveedor, "k"))
+        self.assertEqual(cache._por_proveedor[proveedor], {})
+
     def test_un_fallo_no_se_guarda(self):
         proveedor = ProveedorDoble(respuesta={"status": "error", "timed_out": True})
         verificada(A.caso_ocupacion_hoy(filtros=[A.SEDE]), proveedor)
@@ -195,13 +204,31 @@ class NoVerificadaTest(unittest.TestCase):
                 self.assertNotEqual(datos["etiqueta_nivel"], "Comprobado en el tablero")
         self.assertEqual(proveedor.consultas, [])
 
+    def test_valor_general_con_filtro_sin_segmentador_no_se_compara_ni_consulta(self):
+        """«Valor general»: la expresión del plan no trae los filtros del visual (cada visual filtra distinto),
+        así que quitar el filtro de la pregunta no reproduce lo que muestra el tablero: no se afirma cifra."""
+        proveedor = ProveedorDoble(valor=0.91)
+        por_nota = A.resultado(apariciones=[A.TARJETA_CAMAS], filtros=[A.SEDE],
+                               plan={"notes": ["Es el valor general, sin los filtros de cada página."]})
+        por_metrica = A.resultado(apariciones=[A.TARJETA_CAMAS], filtros=[A.SEDE])
+        por_metrica["query_plan"]["metric"].update(board_filters_note="filtros distintos en cada visual",
+                                                   dax_expression="[%OCUPACION]")
+        for nombre, result in {"nota": por_nota, "board_filters_note": por_metrica}.items():
+            with self.subTest(nombre):
+                datos = verificada(result, proveedor)
+                self.assertEqual((datos["verificacion"]["estado"], datos["verificacion"]["valor_tablero"]),
+                                 ("no_verificada", None))
+                self.assertIn("valor general", datos["verificacion"]["detalle"])
+        self.assertEqual(proveedor.consultas, [])
+
     def test_lo_que_no_es_una_cifra_de_una_tarjeta_visible_no_gasta_consulta(self):
         proveedor = ProveedorDoble()
         casos = {
             "sin visual": A.resultado(apariciones=[], filtros=[A.SEDE]),
             "tabla": A.resultado(origen=A.TARJETA_CAMAS, grupo=[A.POR_CAMA], filtros=[A.SEDE]),
             "gráfico": A.resultado(apariciones=[A.LINEA_INICIO], filtros=[A.SERVICIO]),
-            "valor general": A.resultado(plan={"notes": ["Es el valor general, sin los filtros de cada página."]}),
+            "valor general": A.resultado(apariciones=[A.TARJETA_CAMAS], filtros=[A.SEDE],
+                                         plan={"notes": ["Es el valor general, sin los filtros de cada página."]}),
             "sin datos": A.caso_ocupacion_hoy(status="empty_result", value=None),
         }
         for nombre, result in casos.items():
