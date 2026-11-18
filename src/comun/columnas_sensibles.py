@@ -207,17 +207,34 @@ def clase_derivada(expresion, tabla=None) -> str | None:
     personal (concatenarlo, pasarlo a mayúsculas, darle formato); None si solo deriva una categoría que no
     identifica (edad, mes, ¿está vacío?). Las referencias sin tabla son de la tabla de la columna."""
     texto = sin_literales(expresion)
+    usos = [(clase_sensible(columna, de_tabla), inicio) for de_tabla, columna, inicio in _usos(texto, tabla)]
+    if any(clase == CREDENCIAL for clase, _ in usos):
+        return CREDENCIAL
+    return PERSONAL if any(clase == PERSONAL and _expone(texto, inicio) for clase, inicio in usos) else None
+
+
+def _usos(texto: str, tabla) -> list[tuple]:
+    """[(tabla, columna, inicio)] de las referencias del texto; las que van sin tabla son de ``tabla``."""
     calificadas = referencias_con_posicion(texto)
     ocupado = {posicion for _, _, inicio, fin in calificadas for posicion in range(inicio, fin)}
-    usos = [(t, c, inicio) for t, c, inicio, _ in calificadas] + [
+    return [(t, c, inicio) for t, c, inicio, _ in calificadas] + [
         (tabla, match.group(1), match.start()) for match in _SIN_TABLA_RE.finditer(texto)
         if match.start() not in ocupado
     ]
-    clases = {clase_sensible(columna, de_tabla) for de_tabla, columna, _ in usos}
-    if CREDENCIAL in clases:
-        return CREDENCIAL
-    expuesta = any(clase_sensible(c, t) == PERSONAL and _expone(texto, inicio) for t, c, inicio in usos)
-    return PERSONAL if expuesta else None
+
+
+def _nombre(item: dict):
+    return item.get("name") or item.get("Name")
+
+
+def _columnas_calculadas(catalogo) -> list[tuple]:
+    """[(tabla, columna, expresión)] de las columnas calculadas de un catálogo técnico."""
+    tablas = catalogo.get("tables") if isinstance(catalogo, dict) else None
+    filas = [(_nombre(tabla), columna) for tabla in tablas or [] if isinstance(tabla, dict)
+             for columna in tabla.get("columns") or [] if isinstance(columna, dict)]
+    return [(tabla, _nombre(columna), expresion) for tabla, columna in filas
+            if (expresion := columna.get("expression") or columna.get("Expression"))
+            and isinstance(expresion, str) and tabla and _nombre(columna)]
 
 
 def registrar_columnas_calculadas(catalogo) -> None:
@@ -225,19 +242,12 @@ def registrar_columnas_calculadas(catalogo) -> None:
     [{"name", "expression"}]}]}``) que exponen un dato sensible: desde ahí ``clase_sensible`` las trata igual
     que a la columna de origen. Lo llaman quienes cargan el catálogo (``ModelSchema``, el índice de
     dimensiones); dos pasadas cubren una columna calculada sobre otra."""
-    tablas = (catalogo or {}).get("tables") if isinstance(catalogo, dict) else None
-    calculadas = [
-        (tabla.get("name") or tabla.get("Name"), columna.get("name") or columna.get("Name"),
-         columna.get("expression") or columna.get("Expression"))
-        for tabla in tablas or [] if isinstance(tabla, dict)
-        for columna in tabla.get("columns") or [] if isinstance(columna, dict)
-    ]
-    for _ in range(2):
+    calculadas = _columnas_calculadas(catalogo)
+    for _ in range(2 if calculadas else 0):
         for tabla, columna, expresion in calculadas:
-            if tabla and columna and isinstance(expresion, str) and expresion.strip():
-                clase = clase_derivada(expresion, tabla)
-                if clase:
-                    _DERIVADAS[(llave(tabla), llave(columna))] = clase
+            clase = clase_derivada(expresion, tabla)
+            if clase:
+                _DERIVADAS[(llave(tabla), llave(columna))] = clase
 
 
 # Columnas cuyos VALORES son nombres de personas aunque sean una dimensión operativa (facturador, asesor,

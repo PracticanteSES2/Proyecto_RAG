@@ -564,9 +564,9 @@ class PowerBIProvider:
         Power BI, venga de donde venga (specs/017-columnas-sensibles): se devuelve
         error_type="sensitive_columns" sin ejecutarla.
         """
-        return error_por_columnas_sensibles(dax, semantic_model) or self._ejecutar_dax(dax, semantic_model, timeout_s)
-
-    def _ejecutar_dax(self, dax, semantic_model, timeout_s):
+        blocked = error_por_columnas_sensibles(dax, semantic_model)
+        if blocked:
+            return blocked
         model = self._resolve_semantic_model(semantic_model)
 
         listener = getattr(self, "query_listener", None)
