@@ -26,7 +26,8 @@ _AGREGACIONES = {
 _REF = r"'?(?P<t>[^'\[\]()]+?)'?\[(?P<c>[^\[\]]+)\]"
 _AGREGACION_RE = re.compile(r"(?P<f>[A-Za-z]+)\s*\(\s*" + _REF + r"\s*\)")
 _FILAS_RE = re.compile(r"COUNTROWS\s*\(\s*'?(?P<t>[^'()\[\]]+?)'?\s*\)", re.I)
-_MEDIDA_RE = re.compile(r"(?:'?[^'\[\]()]+?'?)?\[(?P<m>[^\[\]]+)\]")
+# Prefijo opcional: nombre de tabla entre comillas o identificador (sin cifras ni operadores delante).
+_MEDIDA_RE = re.compile(r"(?:'[^']+'|[^\W\d]\w*)?\[(?P<m>[^\[\]]+)\]")
 _NUMERO_RE = re.compile(r"-?\d+(?:\.\d+)?")
 _LLAMADA_RE = re.compile(r"(?P<f>[A-Za-z][A-Za-z0-9_.]*)\s*\((?P<args>.*)\)", re.S)
 _FUNCION_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_.]*)\s*\(")
@@ -101,7 +102,10 @@ def _argumentos(texto: str) -> list[str]:
 
 def _dividir(args: list[str], medidas: set[str]) -> str | None:
     a, b = _frase(args[0], medidas), _frase(args[1], medidas)
-    return _OPERADORES["/"].format(a=a, b=b) if a and b else None
+    alterno = _frase(args[2], medidas) if len(args) == 3 else ""
+    if not (a and b) or alterno is None:
+        return None
+    return _OPERADORES["/"].format(a=a, b=b) + (f" ({alterno} si el divisor es cero o vacío)" if alterno else "")
 
 
 def _si_error(args: list[str], medidas: set[str]) -> str | None:
@@ -141,11 +145,18 @@ def _atomo(texto: str, medidas: set[str]) -> str | None:
     return f"la medida {m.group('m')}" if m and m.group("m") in medidas else None
 
 
+def _factor(texto: str, medidas: set[str]) -> str | None:
+    """Operando de un producto o división: una suma o resta va entre paréntesis para no cambiar el orden."""
+    frase = _frase(texto, medidas)
+    return f"({frase})" if frase and _partir(_sin_parentesis(texto), "+-") else frase
+
+
 def _operacion(texto: str, medidas: set[str]) -> str | None:
     for operadores in ("+-", "*/"):
         partes = _partir(texto, operadores)
         if partes:
-            a, b = _frase(partes[0], medidas), _frase(partes[2], medidas)
+            operando = _frase if operadores == "+-" else _factor
+            a, b = operando(partes[0], medidas), operando(partes[2], medidas)
             return _OPERADORES[partes[1]].format(a=a, b=b) if a and b else None
     return None
 

@@ -17,7 +17,17 @@ class DescribirDaxTest(unittest.TestCase):
     def test_division_con_operador_y_con_divide(self):
         esperado = "Calcula la división de la suma de la columna DIAS de T entre la suma de la columna EGRESOS de T."
         self.assertEqual(describir("SUM(T[DIAS])/SUM(T[EGRESOS])"), esperado)
-        self.assertEqual(describir("DIVIDE( SUM(T[DIAS]), SUM(T[EGRESOS]), 0 )"), esperado)
+        self.assertEqual(describir("DIVIDE( SUM(T[DIAS]), SUM(T[EGRESOS]) )"), esperado)
+        self.assertEqual(describir("DIVIDE( SUM(T[DIAS]), SUM(T[EGRESOS]), 0 )"),
+                         esperado[:-1] + " (0 si el divisor es cero o vacío).")
+
+    def test_la_aritmetica_alrededor_de_una_medida_no_se_pierde(self):
+        medidas = {"A", "B"}
+        self.assertEqual(describir("1 - [A]", medidas), "Calcula 1 menos la medida A.")
+        self.assertEqual(describir("100 * [A]", medidas), "Calcula 100 por la medida A.")
+        self.assertEqual(describir("[A] * (1 + [B])", medidas), "Calcula la medida A por (1 más la medida B).")
+        self.assertNotIn("Calcula la medida A.", describir("-[A]", medidas))
+        self.assertEqual(describir("'Tabla X'[A] + T[B]", medidas), "Calcula la medida A más la medida B.")
 
     def test_medidas_citadas_y_resta_desde_uno(self):
         self.assertEqual(describir("[A]/[B]", medidas={"A", "B"}), "Calcula la división de la medida A entre la medida B.")
