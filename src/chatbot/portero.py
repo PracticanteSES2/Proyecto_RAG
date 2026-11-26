@@ -669,7 +669,7 @@ _TEXTOS = {
                "«¿Cuántas cirugías se realizaron el mes pasado?»."),
     "agradecimiento": "Con gusto. Si necesitas otro dato, aquí estoy.",
     "despedida": "¡Hasta pronto!",
-    "identidad": ("Soy el asistente de consulta de los tableros institucionales del "
+    "identidad": ("Soy AnaliSES, el asistente de consulta de los tableros institucionales del "
                   "Hospital Universitario de Caldas. Respondo con datos de Power BI y "
                   "con la documentación de los tableros. No doy recomendaciones clínicas."),
 }

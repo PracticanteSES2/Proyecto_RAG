@@ -1,4 +1,4 @@
-# Contrato API v1 — Asistente de Gestión Clínica
+# Contrato API v1 — AnaliSES
 
 Base: `/api/v1`. JSON UTF-8. OpenAPI: `/api/v1/openapi.json` (Swagger en `/api/v1/docs`).
 Sin usuarios ni login. Identificador opcional del navegador: cabecera `X-Cliente-Id` (8–64 caracteres

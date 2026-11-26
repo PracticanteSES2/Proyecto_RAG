@@ -69,7 +69,7 @@ export function MinimapaPagina({ minimapa }: { minimapa: Minimapa }) {
         className="block max-h-80 w-full max-w-md rounded-md border border-border bg-surface"
       >
         {minimapa.visuales.map((visual) => (
-          <Pieza key={visual.id}visual={visual} escala={escala} />
+          <Pieza key={visual.id} visual={visual} escala={escala} />
         ))}
       </svg>
       <figcaption className="mt-1.5 text-xs text-fg-muted">

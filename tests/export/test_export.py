@@ -46,7 +46,7 @@ def test_export_contains_turns_options_and_reasoning():
         MESSAGES, meta={"MedGemma": "ready (medgemma:latest)", "Vacío": None},
         now=datetime(2026, 10, 13, 9, 30),
     )
-    assert text.startswith("# Conversación del Asistente de Gestión Clínica")
+    assert text.startswith("# Conversación con AnaliSES")
     assert "- Exportada: 2026-10-13 09:30:00" in text and "- Turnos del usuario: 2" in text
     assert "- MedGemma: ready (medgemma:latest)" in text and "Vacío" not in text
     assert "## Turno 1" in text and "## Turno 2" in text

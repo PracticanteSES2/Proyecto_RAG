@@ -29,7 +29,7 @@ def export_conversation_markdown(messages, meta=None, include_reasoning=True, no
     meta = meta or {}
     questions = sum(1 for message in messages if message.get("role") == "user")
     lines = [
-        "# Conversación del Asistente de Gestión Clínica",
+        "# Conversación con AnaliSES",
         "",
         f"- Exportada: {now.strftime('%Y-%m-%d %H:%M:%S')}",
         f"- Turnos del usuario: {questions}",

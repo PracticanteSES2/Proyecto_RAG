@@ -94,7 +94,7 @@ def create_app(ajustes: Ajustes | None = None, redis_api=None, redis_trabajador=
             await servicios.almacen.cerrar()
 
     app = FastAPI(
-        title="Asistente de Gestión Clínica — API", version="1.0.0", lifespan=ciclo_de_vida,
+        title="AnaliSES — API", version="1.0.0", lifespan=ciclo_de_vida,
         openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs", redoc_url=None,
         description="API del asistente que responde sobre los tableros de Power BI y su documentación. "
                     "Contrato: specs/006-api-backend/contracts/api-v1.md",

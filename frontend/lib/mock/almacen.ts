@@ -111,12 +111,7 @@ export function historialMock(conversacionId: string): HistorialApi | null {
 export function exportarMarkdown(conversacionId: string): string | null {
   const conversacion = conversacionGuardada(conversacionId);
   if (!conversacion) return null;
-  const partes = [
-    "# Conversación con el Asistente de Gestion Clinica",
-    "",
-    `_Exportada el ${new Date().toLocaleString("es-CO")}_`,
-    "",
-  ];
+  const partes = ["# Conversación con AnaliSES", "", `_Exportada el ${new Date().toLocaleString("es-CO")}_`, ""];
   conversacion.turnos.forEach((t, i) => {
     partes.push(`## ${i + 1}. ${t.mensaje}`, "");
     if (t.respuesta) {

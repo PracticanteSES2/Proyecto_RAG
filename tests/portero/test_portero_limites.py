@@ -190,6 +190,7 @@ class RespuestasLimitesTests(unittest.TestCase):
         normal = responder(clasificar("y usted quién es", VOCAB), [], [])
         origen = responder(clasificar("ome y vos quien sos, quien te hizo", VOCAB), [], [])
         self.assertIn("asistente de consulta de los tableros", normal)
+        self.assertIn("AnaliSES", normal)
         self.assertNotIn("herramienta interna", normal)
         self.assertIn("herramienta interna", origen)
 
