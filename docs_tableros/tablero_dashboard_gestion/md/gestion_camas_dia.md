@@ -1,22 +1,47 @@
 ---
 tablero: DASHBOARD GESTION
 pagina: GESTIÓN CAMAS DIA
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
+nombre_funcional: Por confirmar
 bloque: Día
-tablas: []
-actualizado: 2026-11-12
-version: 1
+tablas: [DIM_CAMAS_DIR, DIM_CAMAS_DIRECT, GESTION_CAMAS_DIA, SERVICIO_DIR]
+actualizado: 2026-11-30
+version: 2
 id_pagina: 575d618eb10cb0eda4b6
 ---
 
 # GESTIÓN CAMAS DIA
 
 ## Propósito
-Página «GESTIÓN CAMAS DIA» del informe DASHBOARD GESTION, la número 41 de 65 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Muestra los visuales Tarjeta TOTAL CAMAS, Tarjeta CAMAS OCUPADAS, Tarjeta CAMAS DISPONIBLES, Tarjeta EN TRANSICIÓN, Tabla TIEMPO DE ESPERA ORIENTADOR, Tabla TIEMPO DE ESPERA SAMYL, Tabla TIEMPO DESDE QUE LA CAMA FUE ASEADA. Tiene segmentaciones para filtrar la página. Página oculta en el informe; se llega desde INICIO y GESTIÓN CAMAS.
+
+## Fuentes de datos
+- **DIM_CAMAS_DIR**: Origen: consulta SQL sobre PLANILLAUSUARIO.DBO.DNSOLISERVICIO_NEW, DGEMPRES10.DBO.HPNDEFCAM, [DGempres10].[dbo].HPNSUBGRU, [DGempres10].[dbo].HPNDEFCAM, PLANILLAUSUARIO.DBO.ET_ORDENCAMAS en la base DWSES (DirectQuery). Condiciones SQL: S.oidcatservicio IN ('188'); S.estadooid IN (2, 3, 4, 5, 8); S.ssfechac > DATEADD(hour, -24, GETDATE()); ….
+- **DIM_CAMAS_DIRECT**: Origen: consulta SQL sobre [DGempres10].[dbo].HPNDEFCAM, [DGempres10].[dbo].HPNSUBGRU en la base DWSES (Import). Condiciones SQL: HCAESTADO NOT IN (6)
+- **GESTION_CAMAS_DIA**: Origen: consulta SQL sobre PLANILLAUSUARIO.DBO.ET_ORDENCAMAS, PLANILLAUSUARIO.DBO.USUARIO, PLANILLAUSUARIO.DBO.GECARGO, DGEMPRES10.DBO.HPNDEFCAM, DGEMPRES10.DBO.HPNSUBGRU en la base DWSES (DirectQuery). Condiciones SQL: ESTADO IS NOT NULL.
+- **SERVICIO_DIR**: Origen: consulta SQL sobre DGEMPRES10.DBO.HPNSUBGRU en la base DWSES (DirectQuery).
+
+## Indicadores
+- **TOTAL CAMAS**: Calcula el conteo de valores distintos de la columna HCACODIGO de DIM_CAMAS_DIR. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO]).
+
+## Visuales
+- **Tarjeta TOTAL CAMAS**: Campos: TOTAL CAMAS (DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO])). Filtros: no (DIM_CAMAS_DIR[HCACODIGO] contiene 'EXP'); SERVICIO_DIR[HSUNOMBRE] en ('ATENCION DOMICILIARIA', 'CUARTO PISO NORTE ', 'CUARTO PISO SUR ', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA ', 'QUINTO PISO NORTE ', 'QUINTO PISO SUR', 'SALA AZUL 3 PISO', 'SEGUNDO PISO SUR', 'UNIDAD DE CUIDADO INTENSIVO', 'URGENCIAS')
+- **Tarjeta CAMAS OCUPADAS**: Campos: CAMAS OCUPADAS (DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO])). Filtros: DIM_CAMAS_DIR[ESTADOS_CAM] en ('OCUPADA', 'CAMA SOLICITADA'); no (DIM_CAMAS_DIR[HCACODIGO] contiene 'EXP'); SERVICIO_DIR[HSUNOMBRE] en ('ATENCION DOMICILIARIA', 'CUARTO PISO NORTE ', 'CUARTO PISO SUR ', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA ', 'QUINTO PISO NORTE ', 'QUINTO PISO SUR', 'SALA AZUL 3 PISO', 'SEGUNDO PISO SUR', 'UNIDAD DE CUIDADO INTENSIVO', 'URGENCIAS')
+- **Tarjeta CAMAS DISPONIBLES**: Campos: CAMAS DISPONIBLES (DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO])). Filtros: DIM_CAMAS_DIR[ESTADOS_CAM] = 'DISPONIBLE'; no (DIM_CAMAS_DIR[HCACODIGO] contiene 'EXP'); SERVICIO_DIR[HSUNOMBRE] en ('ATENCION DOMICILIARIA', 'CUARTO PISO NORTE ', 'CUARTO PISO SUR ', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA ', 'QUINTO PISO NORTE ', 'QUINTO PISO SUR', 'SALA AZUL 3 PISO', 'SEGUNDO PISO SUR', 'UNIDAD DE CUIDADO INTENSIVO', 'URGENCIAS')
+- **Tarjeta EN TRANSICIÓN**: Campos: EN TRANSICIÓN (DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO])). Filtros: DIM_CAMAS_DIR[HCAESTADO] = 5; no (DIM_CAMAS_DIR[HCACODIGO] contiene 'EXP')
+- **Tabla TIEMPO DE ESPERA ORIENTADOR**: Campos: SERVICIO (GESTION_CAMAS_DIA[HSUNOMBRE]), CAMA (GESTION_CAMAS_DIA[HCACODIGO]), TIEMPO ESPERA ORIENTADOR (GESTION_CAMAS_DIA[TIEMPO_ESPERA_ORIENTADOR]), ÚLTIMO USUARIO EN MARCAR (GESTION_CAMAS_DIA[NOMBRE_COMP]). Filtros: GESTION_CAMAS_DIA[FECHA] es hoy; GESTION_CAMAS_DIA[TIEMPO_ESPERA_ORIENTADOR] no está vacío.
+- **Tabla TIEMPO DE ESPERA SAMYL**: Campos: SERVICIO (GESTION_CAMAS_DIA[HSUNOMBRE]), CAMA (GESTION_CAMAS_DIA[HCACODIGO]), TIEMPO ESPERA SAMYL (GESTION_CAMAS_DIA[TIEMPO_ESPERA_SAMYL]), ULTIMO USUARIO EN MARCAR (GESTION_CAMAS_DIA[NOMBRE_COMP]). Filtros: GESTION_CAMAS_DIA[FECHA] es hoy; GESTION_CAMAS_DIA[TIEMPO_ESPERA_SAMYL] no está vacío.
+- **Tabla TIEMPO DESDE QUE LA CAMA FUE ASEADA**: Campos: SERVICIO (GESTION_CAMAS_DIA[HSUNOMBRE]), CAMA (GESTION_CAMAS_DIA[HCACODIGO]), TIEMPO DESDE ASEO DE CAMA (GESTION_CAMAS_DIA[CAMA_ASEADA]), ULTIMO USUARIO EN MARCAR (GESTION_CAMAS_DIA[NOMBRE_COMP]). Filtros: GESTION_CAMAS_DIA[FECHA] es hoy; GESTION_CAMAS_DIA[CAMA_ASEADA] no está vacío; GESTION_CAMAS_DIA[CAMA_ASEADA] < 300.
+- **Segmentaciones**: Filtran la página por GESTION_CAMAS_DIA[carnombre] y GESTION_CAMAS_DIA[NOMBRE_COMP].
+- **Botones de navegación**: Un botón lleva a INICIO, «GESTIÓN DE CAMAS HISTORICO» lleva a GESTIÓN CAMAS y «CAMAS DISPONIBLES» lleva a CAMAS DISPONIBLES DIRECT.
+
+## Reglas de negocio
+- **Filtro de página**: DIM_CAMAS_DIR[MOSTRAR_6TO] = 1.
+- **Filtro de página (2)**: DIM_CAMAS_DIR[HCACODIGO] no en ('321', '322')
+- **Filtro de página (3)**: SERVICIO_DIR[NOM_SERV] en ('ATENCION DOMICILIARIA', 'CUARTO PISO NORTE ', 'CUARTO PISO SUR ', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'GINECOBSTETRICIA', 'HOSPITALIZACION NEONATOS', 'QUINTO PISO NORTE ', 'QUINTO PISO SUR', 'SALA AZUL 3 PISO', 'SEGUNDO PISO SUR', 'UNIDAD DE CUIDADO INTENSIVO', 'URGENCIAS')
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
-- **Coincidencia por nombre**: El nombre de la página coincide con las tablas DIM_CAMAS, GESTION_CAMAS, GESTION_CAMAS_DIA, PENDIENTES_GESTIÓN_CAMAS del modelo. No consta que la página use esos elementos: por confirmar.
+- **Bloque deducido**: Se asignó el bloque Día según el modo de las tablas de la página (DirectQuery, Import).
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido completado desde el PBIP: fuentes, indicadores (qué calcula cada uno según su DAX), visuales, filtros, navegación y semáforos (fuente: PBIP).

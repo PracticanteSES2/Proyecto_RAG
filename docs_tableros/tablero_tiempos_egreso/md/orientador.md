@@ -1,22 +1,38 @@
 ---
 tablero: TABLERO TIEMPOS EGRESO
 pagina: ORIENTADOR
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
-bloque: Histórico
-tablas: []
-actualizado: 2026-11-12
-version: 1
+nombre_funcional: Ingresos del día en espera de orientador
+bloque: Día
+tablas: [EGRESOS_DIA, QR_CAMAS_DIA, SERVICIOS]
+actualizado: 2026-11-30
+version: 2
 id_pagina: 577056b1d4930e043109
 ---
 
 # ORIENTADOR
 
 ## Propósito
-Página «ORIENTADOR» del informe TABLERO TIEMPOS EGRESO, la número 7 de 16 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Lista los ingresos del día de QR_CAMAS_DIA en Estado 1 con servicio, cama, fecha de retiro de invasivos y tiempo de espera (QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK]); la segunda tabla agrega la columna TIEMPO_ORIENTADOR. Página oculta en el informe; se llega desde INICIO.
+
+## Fuentes de datos
+- **EGRESOS_DIA**: Tabla en DirectQuery con consulta SQL a la base DWSES. Condiciones SQL: IM.HCITIPIND = 5; CAST(F.HCFECFOL AS DATE) = CAST(GETDATE() AS DATE); F.HCNTIPHIS IN (80); ….
+- **QR_CAMAS_DIA**: Tabla en DirectQuery con consulta SQL a la base DWSES. Condiciones SQL: I.OID=J.TFACTURACION; TFTIPPERFIL IN (1); A.ADNINGRESO IS NOT NULL; ….
+- **SERVICIOS**: Tabla en Import con consulta SQL a la base DWSES.
+
+## Indicadores
+- **TIEMPO ESPERA**: Suma de QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK]. Unidad: minutos. Cálculo: SUM(QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK]); QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK] es una columna calculada: DATEDIFF(QR_CAMAS_DIA[FechaCambio],IF(ISBLANK(QR_CAMAS_DIA[TIEMPO_ORIENTADOR_C]),TODAY()),MINUTE).
+
+## Visuales
+- **Tabla DOCUMENTO**: Campos: DOCUMENTO (QR_CAMAS_DIA[PACNUMDOC]), PACIENTE (QR_CAMAS_DIA[GPANOMCOM]), SERVICIO (SERVICIOS[HSUNOMBRE]), CAMA (QR_CAMAS_DIA[HCACODIGO]), FECHA_RETIRO_INVASIVOS (QR_CAMAS_DIA[FECHA_RETIRO_INVASIVOS]), TIEMPO ESPERA (SUM(QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK])). Filtros: SUM(EGRESOS_DIA[MINUTOS_DIF]) >= 0; QR_CAMAS_DIA[Estado] = 1; QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK] >= 0.
+- **Tabla DOCUMENTO (2)**: Campos: DOCUMENTO (QR_CAMAS_DIA[PACNUMDOC]), PACIENTE (QR_CAMAS_DIA[GPANOMCOM]), SERVICIO (SERVICIOS[HSUNOMBRE]), CAMA (QR_CAMAS_DIA[HCACODIGO]), FECHA_RETIRO_INVASIVOS (QR_CAMAS_DIA[FECHA_RETIRO_INVASIVOS]), TIEMPO_ORIENTADOR (QR_CAMAS_DIA[TIEMPO_ORIENTADOR]), TIEMPO ESPERA (SUM(QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK])). Filtros: SUM(EGRESOS_DIA[MINUTOS_DIF]) >= 0; QR_CAMAS_DIA[Estado] = 1; QR_CAMAS_DIA[TIEMPO_ORIENTADOR_OK] >= 0.
+- **Botones de navegación**: Un botón lleva a INICIO.
+
+## Reglas de negocio
+- **Filtro de página**: SERVICIOS[HSUNOMBRE] no en ('ATENCION DOMICILIARIA', 'BLOQUEAR', 'BLOQUEAR - AISLAMIENTO NEONATAL', 'BLOQUEAR - CUIDADO BASICO NEONATAL', 'BLOQUEAR - CUIDADO INTENSIVO NEONATAL', 'BLOQUEAR - CUIDADO INTERMEDIO NEONATAL', 'BLOQUEAR - MEDICINA PREPAGADA NORTE', 'BLOQUEAR - UNIDAD DE CUIDADOS INTENSIVOS', 'BLOQUEAR - URGENCIAS OBS SALA 2', 'BLOQUEAR - URGENCIAS OBS SALA 3', 'BLOQUEAR - URGENCIAS OBS SALA 4', 'BLOQUEAR-CUIDADO INTERMEDIO ADULTO', 'BLOQUEAR-UNIDAD POLIVALENTE', 'CAMAS MAL CREADAS EN EL SISTEMA', 'CUIDADO ESPECIAL', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'HOSPITALIZACION PARCIAL', 'IMAGENES', 'OBSTETRICIA', 'QUIROFANO', 'SALA TUCAN', 'SEGUNDO PISO SUR', 'UNIDAD NEUROCARDIOVASCULAR', 'URGENCIAS', 'POLIVALENTE', 'UNIDAD DE CUIDADO INTENSIVO')
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
-- **Coincidencia por nombre**: El nombre de la página coincide con las medidas VT_ORIENTADOR_CAMAS, %H_ORIENTADOR, VT_LLEGA_ORIENTADOR, %ORIENTADOR del modelo. No consta que la página use esos elementos: por confirmar.
+- **Bloque deducido**: Se asignó el bloque Día según el modo de las tablas de la página. Por confirmar.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido de la página completado desde el PBIP: tablas, indicadores, visuales, filtros y navegación (fuente: PBIP «TABLERO_TIEMPOS_EGRESO»).

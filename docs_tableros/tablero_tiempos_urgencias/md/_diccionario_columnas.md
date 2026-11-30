@@ -4,8 +4,8 @@ pagina: DICCIONARIO COLUMNAS
 nombre_funcional: Diccionario de columnas del tablero
 bloque: Diccionario
 tablas: []
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # DICCIONARIO COLUMNAS
@@ -155,7 +155,28 @@ Columnas calculadas y columnas clave (usadas en visuales o filtros) del tablero 
 - **TRIAGES_DIA[DESCRI_TRIGE]**: Clasificación de triage del paciente en texto. Tipo: texto. Valores: I, II, III, IV, V, MUERTO, EMERGENCIA OBSTETRICA, URGENCIA MEDICA OBSTETRICA, URGENCIA OBSTETRICA, NO URGENTE OBSTETRICA y CONSULTA EXTERNA OBSTETRICA; IIIU se agrupa como III e IIP e IIS como II. Se usa en: ADMISIONES DIA › Tabla «PACIENTES CON ADMISIÓN»; PACIENTES EN OBSERVACION › Tabla «PACIENTES OBSERVADOS».
 - **TRIAGES_DIA[FECHA]**: Fecha del triage (hoy); la tarjeta «Última fecha» muestra el día de los datos. Tipo: fecha. Se usa en: RESUMEN_D › Tarjeta «Última fecha: FECHA»; RESUMEN DIA › Tarjeta «Última fecha: FECHA».
 - **TRIAGES_DIA[MIN]**: Las tablas no tienen semáforo efectivo; sus reglas de color se refieren a TRIAGES_DIA[MIN], que no está en las tablas. Tipo: entero. Se usa en: ADMISIONES DIA › Tabla «PACIENTES CON ADMISIÓN»; PACIENTES EN OBSERVACION › Tabla «PACIENTES OBSERVADOS».
+- **EN ESPERA TRIAGE[Paciente]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: TIEMPOS TRIAGE DIA › Tabla «EN ESPERA TRIAGE».
+- **EN ESPERA TRIAGE[TIEMPO_MAX_ESPERA_PAC]**: Por confirmar. Tipo: entero. Se usa en: TIEMPOS TRIAGE DIA › Tabla «EN ESPERA TRIAGE».
+- **EN ESPERA TRIAGE[TURNO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: TIEMPOS TRIAGE DIA › Tabla «EN ESPERA TRIAGE».
+- **HISTORICO_HOSP[TIEMPO_HOSPI]**: Horas entre la admisión (AINFECING) y la asignación de cama (FecAsigCama). Columna HISTORICO_HOSP[TIEMPO_HOSPI]; no es el mismo intervalo que el del día. Tipo: entero. Se usa en: TIEMPO HOSPI › Tarjeta «TIEMPO PROMEDIO PARA HOSPITALIZACIÓN»; TIEMPO HOSPI › Gráfico de líneas «Date Mes».
+- **LABORATORIOS_DIA[FECHA_RESULTADO]**: Por confirmar. Tipo: fecha. Se usa en: LABORATORIOS › Tabla «EN ESPERA LABORATORIOS»; LABORATORIOS › Tabla «LABORATORIOS ÚLTIMAS 24 HORAS».
+- **LABORATORIOS_DIA[FECHA_SOLICITUD]**: Por confirmar. Tipo: fecha. Se usa en: LABORATORIOS › Tabla «EN ESPERA LABORATORIOS»; LABORATORIOS › Tabla «LABORATORIOS ÚLTIMAS 24 HORAS».
+- **LABORATORIOS_DIA[GPANOMCOM]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: LABORATORIOS › Tabla «EN ESPERA LABORATORIOS»; LABORATORIOS › Tabla «LABORATORIOS ÚLTIMAS 24 HORAS».
+- **LABORATORIOS_DIA[PACNUMDOC]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: LABORATORIOS › Tabla «EN ESPERA LABORATORIOS»; LABORATORIOS › Tabla «LABORATORIOS ÚLTIMAS 24 HORAS».
+- **LABORATORIOS_DIA[SIPDESCUP]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: LABORATORIOS › Tabla «EN ESPERA LABORATORIOS»; LABORATORIOS › Tabla «LABORATORIOS ÚLTIMAS 24 HORAS».
+- **LABORATORIOS_DIA[TIEMPO_RESULTADO]**: Minutos entre la solicitud del examen (HCSFECSOL) y el resultado (HCRFECRES); si está pendiente, hasta la hora actual. Columna LABORATORIOS_DIA[TIEMPO_RESULTADO]; en el histórico, EXAMENES[TIEMPO_RESPUESTA] en minutos y solo con respuesta. Tipo: entero. Se usa en: LABORATORIOS › Tabla «EN ESPERA LABORATORIOS»; LABORATORIOS › Tabla «LABORATORIOS ÚLTIMAS 24 HORAS».
+- **PRIORITARIAS_DIA[CCMPACNOM]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: CONSULTAS PRIORITARIAS › Tabla «CONSULTAS PRIORITARIAS».
+- **PRIORITARIAS_DIA[HORA]**: Por confirmar. Tipo: fecha. Se usa en: CONSULTAS PRIORITARIAS › Tabla «CONSULTAS PRIORITARIAS».
+- **PRIORITARIAS_DIA[HORA_ASIGNACION]**: Por confirmar. Tipo: fecha. Se usa en: CONSULTAS PRIORITARIAS › Tabla «CONSULTAS PRIORITARIAS».
+- **PRIORITARIAS_DIA[NOMBRE_MEDICO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: CONSULTAS PRIORITARIAS › Matriz «NOMBRE_MEDICO»; CONSULTAS PRIORITARIAS › Segmentación de PRIORITARIAS_DIA[NOMBRE_MEDICO]; CONSULTAS PRIORITARIAS › Tabla «CONSULTAS PRIORITARIAS».
+- **PRIORITARIAS_DIA[OID]**: Por confirmar. Tipo: entero. Se usa en: CONSULTAS PRIORITARIAS › Matriz «NOMBRE_MEDICO»; CONSULTAS PRIORITARIAS › Tarjeta «CONSULTAS ASIGNADAS».
+- **PRIORITARIAS_DIA[PACNUMDOC]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: CONSULTAS PRIORITARIAS › Tabla «CONSULTAS PRIORITARIAS».
+- **PRIORITARIAS_DIA[TramoHorario]**: Por confirmar. Tipo: fecha. Se usa en: CONSULTAS PRIORITARIAS › Matriz «NOMBRE_MEDICO».
+- **TRIAGES_DIA[GPADOCUME]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: TIEMPOS TRIAGE DIA › Tabla «PACIENTES ATENDIDOS EN TRIAGE».
+- **TRIAGES_DIA[HORA_LLEGADA]**: Por confirmar. Tipo: fecha. Se usa en: TIEMPOS TRIAGE DIA › Tabla «PACIENTES ATENDIDOS EN TRIAGE».
+- **TRIAGES_DIA[HORA_TRIAGE]**: Por confirmar. Tipo: fecha. Se usa en: TIEMPOS TRIAGE DIA › Tabla «PACIENTES ATENDIDOS EN TRIAGE».
 
 ## Historial de cambios
 - **2026-10-28 · v1**: Esqueleto generado desde data/model_metadata/tablero_tiempos_urgencias y hechos del PBIP.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Esqueleto actualizado con el modelo: 20 entradas nuevas y 0 obsoletas.

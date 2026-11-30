@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [AMBULATORIO, Calendario, FACTURACION, MATRIZ 2024, ONCOLOGICO, PERIOPERATORIA]
-actualizado: 2026-11-03
-version: 3
+actualizado: 2026-11-30
+version: 4
 ---
 
 # DICCIONARIO
@@ -53,6 +53,35 @@ Diccionario de variables del tablero TABLERO PERFIL DE MORBILIDAD: qué es cada 
 - **PERIOPERATORIA[rango_edad_p]**: Rango de edad del paciente a la fecha de cirugía en decenios, de 0-9 a 80-89 años, luego 90-98 años y 99 años y más. Tipo: texto. Cálculo: `IF('PERIOPERATORIA'[Edad]>=0 && 'PERIOPERATORIA'[Edad]<=9,"0-9 años",if('PERIOPERATORIA'[Edad]>=10 && 'PERIOPERATORIA'[Edad]<=19,"10-19 años",if('PERIOPERATORIA'[Edad]>=20 && 'PERIOPERATORIA'[Edad]<=29,"20-29 años",if('PERIOPERATORIA'[Edad]>=30 && 'PERIOPERATORIA'[Edad]<=39,"30-39 años",if('PERIOPERATORIA'[Edad]>=40 && 'PERIOPERATORIA'[Edad]<=49,"40-49 años",if('PERIOPERATORIA'[Edad]>=50 && 'PERIOPERATORIA'[Edad]<=59,"50-59 años",if('PERIOPERATORIA'[Edad]>=60 && 'PERIOPERATORIA'[Edad]<=69,"60-69 años",if('PERIOPERATORIA'[Edad]>=70 && 'PERIOPERATORIA'[Edad]<=79,"70-79 años",if('PERIOPERATORIA'[Edad]>=80 && 'PERIOPERATORIA'[Edad]<=89,"80-89 años",if('PERIOPERATORIA'[Edad]>=90 && 'PERIOPERATORIA'[Edad]<=98,"90-98 años",if('PERIOPERATORIA'[Edad]>=99,"99 años y mas")))))))))))`. Se usa en: sin dato (el PBIP no trae la definición de los visuales).
 - **PERIOPERATORIA[SEXO_OK]**: Sexo del paciente de la cirugía: FEMENINO si el código es F y MASCULINO si es M. Tipo: texto. Cálculo: `IF(PERIOPERATORIA[Sexo]="F","FEMENINO",IF(PERIOPERATORIA[Sexo]="M","MASCULINO"))`. Se usa en: sin dato (el PBIP no trae la definición de los visuales).
 
+## Columnas clave
+- **AMBULATORIO[ESPECIALIDAD_FOLIO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: ATENCIONES AMBULATORIAS › Segmentación de AMBULATORIO[ESPECIALIDAD_FOLIO]; PIRAMIDE POBLACIONAL AMBULATORIO › Segmentación de AMBULATORIO[ESPECIALIDAD_FOLIO].
+- **AMBULATORIO[GRD]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PIRAMIDE POBLACIONAL AMBULATORIO › Segmentación de AMBULATORIO[GRD].
+- **AMBULATORIO[Sexo]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: ATENCIONES AMBULATORIAS › Segmentación de AMBULATORIO[Sexo]; PIRAMIDE POBLACIONAL AMBULATORIO › TornadoChart «RANGO EDAD»; PIRAMIDE POBLACIONAL AMBULATORIO › Tarjeta «MUJERES»; PIRAMIDE POBLACIONAL AMBULATORIO › Tarjeta «HOMBRES»; PERFIL DE MORBILIDAD AMBULATORIO › Tabla «SEXO».
+- **AMBULATORIO[TERCERO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: ATENCIONES AMBULATORIAS › Segmentación de AMBULATORIO[TERCERO].
+- **Calendario[Date]**: Por confirmar. Tipo: fecha. Se usa en: INICIO › Segmentación de Calendario[Date] (Año); INICIO › Segmentación de Calendario[Date] (Mes); PIRAMIDE POBLACIONAL › Segmentación de Calendario[Date] (Año); PIRAMIDE POBLACIONAL › Segmentación de Calendario[Date] (Mes); FACTURACION › Segmentación de Calendario[Date] (Año); FACTURACION › Segmentación de Calendario[Date] (Mes) y 12 más.
+- **FACTURACION[VALOR_FACTURA]**: Por confirmar. Tipo: decimal. Se usa en: FACTURACION › Tabla «CMD»; FACTURACION › Tabla «GRD»; FACTURACION › Tabla «CIE10».
+- **MATRIZ 2024[Asegurador]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Segmentación de MATRIZ 2024[Asegurador]; FACTURACION › Segmentación de MATRIZ 2024[Asegurador].
+- **MATRIZ 2024[DI]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Gráfico de barras agrupadas «GRD»; INICIO › Gráfico de barras agrupadas «CMD»; INICIO › Gráfico de barras agrupadas «CIE10»; FACTURACION › Tabla «CIE10»; PERFIL DE MORBILIDAD › Tabla «RANGO EDAD».
+- **MATRIZ 2024[Edad]**: Por confirmar. Tipo: entero. Se usa en: INICIO › Tarjeta «Promedio de Edad»; PERFIL DE MORBILIDAD › Tarjeta «PROMEDIO (EDAD)»; las medidas [Moda_Edad_en_Rango_Moda], [moda].
+- **MATRIZ 2024[Egreso_Cod_CIE10]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PIRAMIDE POBLACIONAL › TornadoChart «RANGO EDAD»; las medidas [%DEFUNCIONES].
+- **MATRIZ 2024[Ingreso]**: Por confirmar. Tipo: entero. Se usa en: INICIO › Tarjeta «EGRESOS».
+- **MATRIZ 2024[Servicio]**: MATRIZ 2024[SERVICIOS] asigna un solo servicio con esta prioridad: URGENCIAS, SALA AZUL, HOSPITALIZACION, UCI/UCIN, NEONATOS, HOSPITALIZACION PARCIAL y GINECO. Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Segmentación de MATRIZ 2024[Servicio_Agrupado].
+- **MATRIZ 2024[Servicio_Agrupado]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Segmentación de MATRIZ 2024[Servicio_Agrupado]; PIRAMIDE POBLACIONAL › Segmentación de MATRIZ 2024[Servicio_Agrupado]; FACTURACION › Segmentación de MATRIZ 2024[Servicio_Agrupado]; PERFIL DE MORBILIDAD › Segmentación de MATRIZ 2024[Servicio_Agrupado].
+- **MATRIZ 2024[Sexo]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Segmentación de MATRIZ 2024[Sexo]; PIRAMIDE POBLACIONAL › TornadoChart «RANGO EDAD»; FACTURACION › Segmentación de MATRIZ 2024[Sexo]; PERFIL DE MORBILIDAD › Tabla «SEXO».
+- **MATRIZ 2024[Tipo_Salida]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Segmentación de MATRIZ 2024[Tipo_Salida].
+- **ONCOLOGICO[CMD]**: Categoría diagnóstica mayor. MATRIZ 2024[CMD_R] usa la CMD de ingreso en urgencias y la de egreso en los demás; si el GRD es «Neoplasia maligna de retroperitoneo» la cambia a «Sistema Digestivo». Tipo: texto. Valores: Por confirmar. Se usa en: ATENCIONES AMBULATORIAS › Gráfico de barras agrupadas «CMD».
+- **ONCOLOGICO[DIANOMBRE]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: ATENCIONES AMBULATORIAS › Gráfico de barras agrupadas «CIE10».
+- **ONCOLOGICO[GRD]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: ATENCIONES AMBULATORIAS › Segmentación de ONCOLOGICO[GRD]; ATENCIONES AMBULATORIAS › Gráfico de barras agrupadas «GRD».
+- **ONCOLOGICO[ONCOLOGICO]**: Diagnóstico marcado como oncológico en la tabla de relación de diagnósticos (ONCOLOGICO[ONCOLOGICO]). Tipo: texto. Valores: Por confirmar. Se usa en: INICIO › Segmentación de ONCOLOGICO[ONCOLOGICO]; PIRAMIDE POBLACIONAL › Segmentación de ONCOLOGICO[ONCOLOGICO]; FACTURACION › Segmentación de ONCOLOGICO[ONCOLOGICO]; PERFIL DE MORBILIDAD › Segmentación de ONCOLOGICO[ONCOLOGICO]; PERIOPERATORIA › Segmentación de ONCOLOGICO[ONCOLOGICO]; PIRAMIDE POBLACIONAL PERIOPERATORIA › Segmentación de ONCOLOGICO[ONCOLOGICO] y 5 más.
+- **PERIOPERATORIA[ASEGURADOR2]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERIOPERATORIA › Segmentación de PERIOPERATORIA[ASEGURADOR2]; PIRAMIDE POBLACIONAL PERIOPERATORIA › Segmentación de PERIOPERATORIA[ASEGURADOR2]; FACTURACION PERIOPERATORIA › Segmentación de PERIOPERATORIA[ASEGURADOR2].
+- **PERIOPERATORIA[CIRUGIA]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERIOPERATORIA › Segmentación de PERIOPERATORIA[TIPO_INGRESO]; PERIOPERATORIA › Gráfico de barras agrupadas «PACIENTES ATENDIDOS POR GRD»; PERIOPERATORIA › Gráfico de barras agrupadas «PACIENTES ATENDIDOS POR CIE10»; FACTURACION PERIOPERATORIA › Segmentación de PERIOPERATORIA[TIPO_INGRESO]; FACTURACION PERIOPERATORIA › Tabla «ATENCIONES POR GRD».
+- **PERIOPERATORIA[DESC_GRD]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERIOPERATORIA › Segmentación de PERIOPERATORIA[DESC_GRD]; PERIOPERATORIA › Gráfico de barras agrupadas «PACIENTES ATENDIDOS POR GRD»; PIRAMIDE POBLACIONAL PERIOPERATORIA › Segmentación de PERIOPERATORIA[DESC_GRD]; FACTURACION PERIOPERATORIA › Tabla «ATENCIONES POR GRD».
+- **PERIOPERATORIA[DIAGNOSTICO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERFIL DE MORBILIDAD PERIOPERATORIA › Segmentación de PERIOPERATORIA[DIAGNOSTICO].
+- **PERIOPERATORIA[Edad]**: Por confirmar. Tipo: entero. Se usa en: PERIOPERATORIA › Tarjeta «PROMEDIO EDAD»; PERFIL DE MORBILIDAD PERIOPERATORIA › Tarjeta «PROMEDIO EDAD»; FACTURACION PERIOPERATORIA › Tarjeta «PROMEDIO EDAD»; las medidas [moda_P].
+- **PERIOPERATORIA[ESPECIALIDAD]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERIOPERATORIA › Segmentación de PERIOPERATORIA[ESPECIALIDAD]; PERIOPERATORIA › Gráfico de barras agrupadas «ESPECIALIDAD»; PIRAMIDE POBLACIONAL PERIOPERATORIA › Segmentación de PERIOPERATORIA[ESPECIALIDAD]; PERFIL DE MORBILIDAD PERIOPERATORIA › Segmentación «Especialidad»; FACTURACION PERIOPERATORIA › Segmentación de PERIOPERATORIA[ESPECIALIDAD].
+- **PERIOPERATORIA[NOM_DIAGNOSTICO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERIOPERATORIA › Segmentación de PERIOPERATORIA[NOM_DIAGNOSTICO]; PERIOPERATORIA › Gráfico de barras agrupadas «PACIENTES ATENDIDOS POR CIE10»; PERFIL DE MORBILIDAD PERIOPERATORIA › Tabla «CI10».
+- **PERIOPERATORIA[TIPO_INGRESO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: PERIOPERATORIA › Segmentación de PERIOPERATORIA[TIPO_INGRESO]; PIRAMIDE POBLACIONAL PERIOPERATORIA › Segmentación de PERIOPERATORIA[TIPO_INGRESO]; FACTURACION PERIOPERATORIA › Segmentación de PERIOPERATORIA[TIPO_INGRESO].
+
 ## Relaciones
 - **FACTURACION[INGRESO] → MATRIZ 2024[Ingreso]**: Muchos a muchos, filtro en ambos sentidos entre FACTURACION y MATRIZ 2024, activa. Cruza cada egreso con las facturas de su ingreso para sumar la facturación por CMD, GRD y CIE10.
 - **MATRIZ 2024[COD_CIE10_R] → ONCOLOGICO[DIACODIGO]**: Muchos a uno, ONCOLOGICO filtra a MATRIZ 2024, activa. Permite filtrar los egresos por la marca oncológica del diagnóstico.
@@ -74,3 +103,4 @@ Diccionario de variables del tablero TABLERO PERFIL DE MORBILIDAD: qué es cada 
 - **2026-10-28 · v1**: Esqueleto generado desde data/model_metadata/tablero_perfil_de_morbilidad y hechos del PBIP.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe: descripciones, unidades, granularidad y observaciones.
 - **2026-11-03 · v3**: Resultados de la consulta morbilidad-01, morbilidad-02 contra el modelo publicado (2026-11-03) Autor: agente dic-pendientes.
+- **2026-11-30 · v4**: Esqueleto actualizado con el modelo: 27 entradas nuevas y 0 obsoletas.

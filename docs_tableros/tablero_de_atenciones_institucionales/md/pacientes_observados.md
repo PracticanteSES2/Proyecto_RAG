@@ -4,8 +4,8 @@ pagina: PACIENTES OBSERVADOS
 nombre_funcional: Pacientes en observación de urgencias por mes
 bloque: Histórico
 tablas: [OBSERVADOS, Calendario]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # PACIENTES OBSERVADOS
@@ -17,7 +17,7 @@ Muestra cuántos pacientes ingresan a observación de urgencias cada mes, compar
 - **OBSERVADOS**: Ingresos desde 2022-01-01 hasta hoy de tipo ambulatorio (AINTIPING = 1) que entran por urgencias (AINURGCON = 0) en las áreas 2 (urgencias) y 42 (gineco-obstetricia), con documento, aseguradora agrupada, fecha de ingreso, triage asociado (HCENTRIAGE) y grupo de edad. Se une al Calendario por fecha.
 
 ## Indicadores
-- **Total de observados**: Ingresos con triage del año elegido o, sin año elegido, del año cerrado. Medida del modelo TOTAL_OBS (conteo distinto de HCENTRIAGE). Por confirmar que sea la de la tarjeta.
+- **Total de observados**: Ingresos con triage del año elegido o, sin año elegido, del año cerrado. Tarjeta «TOTAL OBSERVADOS» con [TOTAL_OBS] (conteo distinto de HCENTRIAGE), confirmada en el PBIP en la página ATENCIONES PEDIATRICAS OBSERVACIONES.
 - **Promedio mensual de observados**: Observados del año elegido (o del año cerrado) divididos entre los meses de ese año con actividad hasta hoy. Medida Promedio_OBS_Dinamico.
 - **Promedio diario de observados**: Promedio de observados por día del mes elegido o, sin mes, de todo el año elegido o cerrado. Medida Promedio_OBS_Diario_Dinamico.
 - **Observados por año fijo**: Cálculo: OBSERVADOS_2025 = CALCULATE(COUNT(OBSERVADOS[HCENTRIAGE]), YEAR(OBSERVADOS[fecha]) = 2025); igual para 2024.
@@ -35,7 +35,7 @@ Muestra cuántos pacientes ingresan a observación de urgencias cada mes, compar
 - **Año por defecto**: Sin año elegido, las tarjetas muestran el año cerrado (año anterior al actual).
 
 ## Observaciones
-- **Nombre de página**: El PBIP actual no trae una página con este nombre; la página existe en la documentación del propietario. Puede corresponder a ATENCIONES PEDIATRICAS OBSERVACIONES, página del PBIP sin visuales. Por confirmar.
+- **Nombre de página**: El PBIP no trae una página PACIENTES OBSERVADOS; su página ATENCIONES PEDIATRICAS OBSERVACIONES tiene los mismos visuales (gráfico «PACIENTES OBSERVADOS POR MES» y tarjetas TOTAL, PROMEDIO MENSUAL y PROMEDIO DIARIO OBSERVADOS).
 - **Dos documentos**: La página está documentada en «Tablero Urgencias» y en «Pacientes Observados» con medidas distintas (OBSERVADOS_2024/2025 frente a las medidas dinámicas); las capturas más recientes usan las dinámicas.
 - **Conteo distinto**: TOTAL_OBS cuenta triages distintos y el gráfico y OBSERVADOS_20xx cuentan filas; los totales pueden diferir levemente.
 - **Columna MENORES repetida**: La consulta calcula MENORES dos veces con fórmulas equivalentes.
@@ -44,3 +44,4 @@ Muestra cuántos pacientes ingresan a observación de urgencias cada mes, compar
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medida de la tarjeta de total confirmada en el PBIP (página ATENCIONES PEDIATRICAS OBSERVACIONES) (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

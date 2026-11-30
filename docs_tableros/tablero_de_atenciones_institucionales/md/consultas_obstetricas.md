@@ -4,8 +4,8 @@ pagina: CONSULTAS OBSTÉTRICAS
 nombre_funcional: Volumen de consultas obstétricas prioritarias
 bloque: Histórico
 tablas: [CONSULTA_URGENCIAS, Calendario, TERCERO]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # CONSULTAS OBSTÉTRICAS
@@ -18,7 +18,7 @@ Muestra cuántas consultas obstétricas prioritarias de urgencias se atienden ca
 
 ## Indicadores
 - **Consultas prioritarias año actual**: Consultas cuyo primer folio es del año en curso. Cálculo: PRIORITARIAS_2025 = CALCULATE(COUNT(CONSULTA_URGENCIAS[DOCUMENTO]), YEAR(CONSULTA_URGENCIAS[FECHA_FOLIO]) = YEAR(TODAY())).
-- **Promedio mensual de consultas prioritarias**: Consultas del año en curso divididas por el número del mes actual. Medida por confirmar (en el modelo existe PROM_CONSULTAS con ese cálculo).
+- **Promedio mensual de consultas prioritarias**: Consultas del año en curso divididas por el número del mes actual. Tarjeta «PROMEDIO MENSUAL DE CONSULTAS PRIORITARIAS» con [PROM_CONSULTAS] = DIVIDE(CALCULATE(COUNT(CONSULTA_URGENCIAS[INGRESO]), YEAR(CONSULTA_URGENCIAS[FECHA_FOLIO]) = YEAR(TODAY())), MONTH(TODAY())) (PBIP).
 - **Consultas año anterior**: Medida PRIORITARIAS_2024 = CALCULATE(COUNT(CONSULTA_URGENCIAS[DOCUMENTO]), YEAR(CONSULTA_URGENCIAS[FECHA_FOLIO]) = YEAR(TODAY()-1)).
 
 ## Visuales
@@ -40,8 +40,9 @@ Muestra cuántas consultas obstétricas prioritarias de urgencias se atienden ca
 - **Nombres de medidas**: PRIORITARIAS_2025 y PRIORITARIAS_2024 se calculan con el año actual, no con 2025 ni 2024.
 - **Columna contada**: La documentación cuenta CONSULTA_URGENCIAS[OID_TRIAGE], que no existe en el modelo; el modelo cuenta DOCUMENTO.
 - **Consulta desactualizada**: El modelo tiene columnas que la consulta documentada no produce (IDENTIFICACION, INGRESO, DIACODIGO, TIEMPO_CONSULTA_CALCULADA) y no tiene TIEMPO_PARA_CONSULTA. Por confirmar la consulta vigente.
-- **Filtro obstétrico no documentado**: La torta solo muestra códigos -G; la documentación no dice dónde se aplica ese filtro. Por confirmar.
+- **Filtro obstétrico no documentado**: Según el PBIP la página filtra CONSULTA_URGENCIAS[TIPO_TRIAGE] a EMERGENCIA OBSTETRICA - I-G, URGENCIA MEDICA OBSTETRICA - II-G, URGENCIA OBSTETRICA - III-G y NO URGENTE OBSTETRICA - IV-G, y FECHA_FOLIO no vacía.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medida de la tarjeta de promedio y filtro de página confirmados en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

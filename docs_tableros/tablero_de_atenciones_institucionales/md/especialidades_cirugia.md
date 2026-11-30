@@ -4,8 +4,8 @@ pagina: ESPECIALIDADES CIRUGIA
 nombre_funcional: Cirugías realizadas por especialidad
 bloque: Histórico
 tablas: [CIRUGIAS, Calendario]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # ESPECIALIDADES CIRUGIA
@@ -19,7 +19,7 @@ Muestra cómo se distribuyen las cirugías realizadas entre las especialidades m
 ## Indicadores
 - **Cirugías realizadas**: Número de cirugías del periodo filtrado; mismo cálculo que en la página CIRUGÍAS.
 - **Promedio mensual de cirugías**: Cálculo PROM_CIRUGÍAS = COUNT(CIRUGIAS[INGRESO])/MONTH(TODAY()).
-- **Oportunidad de cirugía ambulatoria**: Promedio de días en que se presta la cirugía ambulatoria. Medida por confirmar.
+- **Oportunidad de cirugía ambulatoria**: Promedio de días en que se presta la cirugía ambulatoria. Cálculo: AVERAGE('OPORTUNIDAD CIRUGIA'[OPORTUNIDAD]), igual que en CIRUGÍAS. Unidad: días.
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes y ESPECIALIDAD.
@@ -33,8 +33,9 @@ Muestra cómo se distribuyen las cirugías realizadas entre las especialidades m
 
 ## Observaciones
 - **Nombre de página**: En Power BI la página se llama ESPECIALIDADES CIRUGIA; la documentación del propietario la titula «CIRUGÍAS ESPECIALIDADES».
-- **Medida de oportunidad no documentada**: La documentación no indica la medida del medidor de oportunidad. Por confirmar.
+- **Medida de oportunidad no documentada**: La documentación no indica la medida del medidor; el PBIP muestra que es el promedio de la columna OPORTUNIDAD de OPORTUNIDAD CIRUGIA.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medida del medidor de oportunidad confirmada en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

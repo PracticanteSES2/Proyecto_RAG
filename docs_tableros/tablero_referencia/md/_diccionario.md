@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [CONTRARREFERENCIA, DETALLE_RECEPCIONES, DETALLE_REMISIONES, REFERENCIA]
-actualizado: 2026-11-03
-version: 3
+actualizado: 2026-11-30
+version: 4
 ---
 
 # DICCIONARIO
@@ -62,6 +62,12 @@ Diccionario de variables del tablero TABLERO REFERENCIA: qué es cada tabla, med
 - **DETALLE_REMISIONES[Descripcion]**: Texto libre de la anotación de seguimiento de la remisión; puede contener información clínica sensible. Tipo: texto. Se usa en: no aparece en visuales ni filtros del informe.
 - **DETALLE_REMISIONES[EsAlerta]**: Indica si la anotación está marcada como alerta. Tipo: verdadero/falso. Se usa en: no aparece en visuales ni filtros del informe.
 - **DETALLE_REMISIONES[EsVerificado]**: Indica si la anotación fue verificada. Tipo: verdadero/falso. Se usa en: no aparece en visuales ni filtros del informe.
+- **CONTRARREFERENCIA[Cedula]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: DETALLE REMISION › Tabla «Cedula».
+- **CONTRARREFERENCIA[ConsecIngreso]**: Por confirmar. Tipo: entero. Se usa en: DETALLE REMISION › Gráfico circular «TIEMPO».
+- **CONTRARREFERENCIA[Paciente]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: DETALLE REMISION › Tabla «Cedula».
+- **DETALLE_REMISIONES[FechaRegistro]**: Por confirmar. Tipo: fecha. Se usa en: SEGUIMIENTOS REMISION › Tabla «FECHA REGISTRO».
+- **REFERENCIA[Identificacion]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: DETALLE NO ACEPTADOS RECEPCION › Tabla «IDENTIFICACIÓN»; DETALLE ACEPTADOS RECEPCION › Tabla «IDENTIFICACIÓN»; DETALLE_RECEPCIONES › Segmentación de REFERENCIA[Identificacion]; DETALLE_RECEPCIONES › Tabla «IDENTIFICACIÓN».
+- **REFERENCIA[NOMBRECOMPLETO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: DETALLE NO ACEPTADOS RECEPCION › Tabla «IDENTIFICACIÓN»; DETALLE ACEPTADOS RECEPCION › Tabla «IDENTIFICACIÓN»; DETALLE_RECEPCIONES › Tabla «IDENTIFICACIÓN».
 
 ## Relaciones
 - **DETALLE_RECEPCIONES[RecepcionSegOid] → REFERENCIA[OID]**: Cada anotación de seguimiento se asocia a su solicitud por RecepcionSegOid = OID. Muchos a muchos, REFERENCIA filtra a DETALLE_RECEPCIONES, activa.
@@ -78,3 +84,4 @@ Diccionario de variables del tablero TABLERO REFERENCIA: qué es cada tabla, med
 - **2026-10-28 · v1**: Esqueleto generado desde data/model_metadata/tablero_referencia y hechos del PBIP.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
 - **2026-11-03 · v3**: Fecha de no aceptación resuelta con la consulta SQL de REFERENCIA del PBIP (OUTER APPLY D) Autor: agente dic-pendientes.
+- **2026-11-30 · v4**: Esqueleto actualizado con el modelo: 6 entradas nuevas y 0 obsoletas.

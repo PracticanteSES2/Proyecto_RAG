@@ -4,8 +4,8 @@ pagina: DICCIONARIO COLUMNAS
 nombre_funcional: Diccionario de columnas del tablero
 bloque: Diccionario
 tablas: []
-actualizado: 2026-11-03
-version: 4
+actualizado: 2026-11-30
+version: 5
 ---
 
 # DICCIONARIO COLUMNAS
@@ -43,6 +43,8 @@ Columnas calculadas y columnas clave (usadas en visuales o filtros) del tablero 
 - **SERV[CODIGO]**: Código del servicio (HSUCODIGO) sin espacios; es la llave para relacionar INGRESOS y EGRESOS con el servicio. Tipo: texto. Cálculo: `TRIM(SERV[HSUCODIGO])`. Se usa en: no aparece en visuales ni filtros del informe.
 - **SOLICITUD CAMAS[SERVICIO SOLICITUD]**: Código interno de la unidad que corresponde al servicio de la solicitud (por ejemplo 1 pasa a 16 y 38 pasa a 1); los no listados quedan en 0. Es la llave hacia SERVICIO SOLICITUD. Tipo: entero. Cálculo: `IF('SOLICITUD CAMAS'[serviciooid]=1,16,IF('SOLICITUD CAMAS'[serviciooid]=18,14,IF('SOLICITUD CAMAS'[serviciooid]=20,28,IF('SOLICITUD CAMAS'[serviciooid]=38,1,IF('SOLICITUD CAMAS'[serviciooid]=39,2,IF('SOLICITUD CAMAS'[serviciooid]=64,2,IF('SOLICITUD CAMAS'[serviciooid]=40,3,IF('SOLICITUD CAMAS'[serviciooid]=42,7,IF('SOLICITUD CAMAS'[serviciooid]=45,12,IF('SOLICITUD CAMAS'[serviciooid]=52,19,IF('SOLICITUD CAMAS'[serviciooid]=63,5,IF('SOLICITUD CAMAS'[serviciooid]=74,27,IF('SOLICITUD CAMAS'[serviciooid]=75,21,IF('SOLICITUD CAMAS'[serviciooid]=19,24,IF('SOLICITUD CAMAS'[serviciooid]=80,25,IF('SOLICITUD CAMAS'[serviciooid]=73,26,0))))))))))))))))`. Se usa en: no aparece en visuales ni filtros del informe.
 - **TablaFechas[MesAño]**: Mes y año abreviados de la fecha (por ejemplo ene 2026). Tipo: texto. Cálculo: `FORMAT(TablaFechas[Date], "MMM YYYY")`. Se usa en: no aparece en visuales ni filtros del informe.
+- **EGRESOS PROBABLES[FECHA_REAL_sALIDA]**: Por confirmar. Tipo: fecha. Cálculo: `IF(NOT(ISBLANK('EGRESOS PROBABLES'[FECHA_ORDEN_SALIDA])),'EGRESOS PROBABLES'[FECHA_ORDEN_SALIDA],'EGRESOS PROBABLES'[FECHA_EPICRISIS])`. Se usa en: EGRESOS PROBABLES › Tabla «EGRESOS PROBABLES».
+- **EGRESOS PROBABLES[FILTRO_EFECTIVOS]**: Por confirmar. Tipo: texto. Cálculo: `IF('EGRESOS PROBABLES'[EGRESO_EFECTIVO]=1,"EFECTIVO")`. Se usa en: EGRESOS PROBABLES › Segmentación de EGRESOS PROBABLES[FILTRO_EFECTIVOS].
 
 ## Columnas clave
 - **AMBULATORIO_SS[CITA]**: Cita ambulatoria próxima; la matriz CONSULTAS PRÓXIMA SEMANA las cuenta por día y tramo horario. Tipo: entero. Se usa en: INICIO › Matriz «CONSULTAS PRÓXIMA SEMANA»; CONSULTAS PROXIMA SEMANA › Tarjeta «CONSULTAS AMBULATORIAS»; CONSULTAS PROXIMA SEMANA › Tarjeta «CONSULTAS IMÁGENES»; CONSULTAS PROXIMA SEMANA › Gráfico de columnas agrupadas «CONSULTAS PROXIMA SEMANA»; CONSULTAS PROXIMA SEMANA › Matriz «CONSULTAS PRÓXIMA SEMANA».
@@ -99,7 +101,7 @@ Columnas calculadas y columnas clave (usadas en visuales o filtros) del tablero 
 - **EGRESOS[SALIDA_SERV]**: Fecha y hora de salida del paciente del servicio. Tipo: fecha. Se usa en: INGRESOS Y EGRESOS › Tabla «EGRESOS».
 - **EGRESOS[SERVICIO]**: Servicio del que sale el paciente. Tipo: texto. Valores: nombres de servicios hospitalarios, por ejemplo URGENCIAS, CUARTO PISO SUR o UNIDAD DE CUIDADO INTENSIVO. Se usa en: INGRESOS Y EGRESOS › Filtro de la página; INGRESOS Y EGRESOS › Tarjeta «EGRESOS»; INGRESOS Y EGRESOS › Tabla «EGRESOS».
 - **EGRESOS PROBABLES[AINCONSEC]**: Consecutivo del ingreso con fecha probable de salida; las tarjetas y anillos lo cuentan. Tipo: entero. Se usa en: INICIO › Gráfico de anillos «SERVICIO»; EGRESOS PROBABLES › Tarjeta «EGRESOS PROBABLES»; EGRESOS PROBABLES › Gráfico de anillos «SERVICIO».
-- **EGRESOS PROBABLES[EGRESO_EFECTIVO_HOY]**: Marca 1 si el ingreso ya tiene epicrisis u orden de salida con fecha de hoy y 0 si no; la tarjeta EGRESOS EFECTIVOS HOY la suma. Tipo: entero. Se usa en: EGRESOS PROBABLES › Tarjeta «EGRESOS EFECTIVOS HOY».
+- **EGRESOS PROBABLES[EGRESO_EFECTIVO_HOY]**: Marca 1 si el ingreso ya tiene epicrisis u orden de salida con fecha de hoy y 0 si no; la tarjeta EGRESOS EFECTIVOS HOY la suma. Tipo: entero. Se usa en: EGRESOS PROBABLES › Tarjeta «EGRESOS EFECTIVOS HOY». Obsoleta: ya no existe en el modelo.
 - **EGRESOS PROBABLES[FechaSalida]**: Fecha probable de salida registrada del paciente; se relaciona con TablaFechas. Tipo: fecha. Se usa en: EGRESOS PROBABLES › Tabla «EGRESOS PROBABLES»; las medidas [TieneDatos].
 - **EGRESOS PROBABLES[GDENOMBRE]**: Nombre del plan o contrato del paciente. Tipo: texto. Valores: nombres de planes de beneficios. Se usa en: EGRESOS PROBABLES › Segmentación de EGRESOS PROBABLES[GDENOMBRE].
 - **EGRESOS PROBABLES[GPANOMCOM]**: Nombre completo del paciente. Tipo: texto. Valores: nombres de personas, no se documentan. Se usa en: EGRESOS PROBABLES › Tabla «EGRESOS PROBABLES».
@@ -204,9 +206,12 @@ Columnas calculadas y columnas clave (usadas en visuales o filtros) del tablero 
 - **TURNOS_AMBULATORIO[DIGITURNO]**: Código del turno asignado (prefijo y número). Tipo: texto. Valores: prefijos PPE, PPV, EPSE, EPSV, SOAT, LPE, LPV, FMG, PCDL, PCDF y PPL seguidos del número. Se usa en: CONSULTAS PROXIMA SEMANA › Gráfico de barras agrupadas «DIGITURNOS POR TIPO»; CONSULTAS PROXIMA SEMANA › Matriz «HISTORICO DE DIGITURNOS ASIGNADOS POR TRAMO HORARIO».
 - **TURNOS_AMBULATORIO[TramoHorario]**: Hora del turno redondeada hacia abajo a la hora en punto. Tipo: fecha. Se usa en: CONSULTAS PROXIMA SEMANA › Matriz «HISTORICO DE DIGITURNOS ASIGNADOS POR TRAMO HORARIO».
 - **TURNOS_AMBULATORIO[TURNO]**: Descripción del tipo de turno. Tipo: texto. Valores: descripciones de los tipos de turno de los prefijos listados. Se usa en: CONSULTAS PROXIMA SEMANA › Gráfico de barras agrupadas «DIGITURNOS POR TIPO».
+- **EGRESOS PROBABLES[EGRESO_EFECTIVO]**: Por confirmar. Tipo: entero. Se usa en: EGRESOS PROBABLES › Tarjeta «EGRESOS EFECTIVOS».
+- **PACIENTES X ASEGURADORA[DIAS_ESTANCIA]**: Por confirmar. Tipo: entero. Se usa en: SEGUIMIENTO OCUPACION › Tabla «PACIENTES CON MAS DE 3 INTERCONSULTAS EL DIA ANTERIOR»; SEGUIMIENTO OCUPACION › Tabla «PACIENTES POR ASEGURADORA».
 
 ## Historial de cambios
 - **2026-10-28 · v1**: Esqueleto generado desde data/model_metadata/briefing_hospitalario y hechos del PBIP.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
 - **2026-11-03 · v3**: Se completó con el PBIP (consultas SQL de las particiones TMDL, campos, agregaciones y filtros de los visuales, relaciones): valores de TIPO_CONSULTA usados en los filtros de los visuales. Autor: agente dic-pendientes.
 - **2026-11-03 · v4**: Resultados de la consulta briefing-01, briefing-02 contra el modelo publicado (2026-11-03) Autor: agente dic-pendientes.
+- **2026-11-30 · v5**: Esqueleto actualizado con el modelo: 157 entradas nuevas y 1 obsoletas.

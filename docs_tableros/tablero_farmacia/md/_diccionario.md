@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [ALMACENES, CANTIDAD_MINIMA, Consulta1, PENDIENTES_FARMACIA, PRODUCTO, PRODUCTOS_DESECHADOS, PRODUCTOS_VENCIDOS, TIEMPOS_DISPENSACIÓN, VENCIMIENTO_PRODUCTOS]
-actualizado: 2026-11-03
-version: 3
+actualizado: 2026-11-30
+version: 4
 ---
 
 # DICCIONARIO
@@ -65,6 +65,18 @@ Diccionario de variables del tablero TABLERO FARMACIA: qué es cada tabla, medid
 - **VENCIMIENTO_PRODUCTOS[IPRDESCOR]**: Descripción corta del producto del lote (columna PRODUCTO de la tabla de vencimientos). Tipo: texto. Valores: nombres de medicamento (texto) Se usa en: MEDICAMENTOS VENCIDOS › Tabla «PRODUCTOS EN VENCIMIENTO ENTRE 0-30 DÍAS».
 - **VENCIMIENTO_PRODUCTOS[mes]**: Meses calendario entre el mes en curso y el mes de vencimiento del lote (0 a 4 en el gráfico); 0 agrupa el mes en curso y los lotes ya vencidos. Las tarjetas y tablas usan mes <= 1 como «0-30 días», que en realidad llega hasta el fin del mes siguiente (cerca de 60 días), y mes 2 a 4 como «30-120 días». Tipo: entero. Se usa en: INICIO › Gráfico de columnas agrupadas «VENCIMIENTO EN MESES»; MEDICAMENTOS VENCIDOS › Tarjeta «MEDICAMENTOS EN VENCIMIENTO 0-30 DÍAS»; MEDICAMENTOS VENCIDOS › Tarjeta «MEDICAMENTOS EN VENCIMIENTO 30-120 DÍAS»; MEDICAMENTOS VENCIDOS › Tabla «PRODUCTOS EN VENCIMIENTO ENTRE 0-30 DÍAS».
 - **VENCIMIENTO_PRODUCTOS[NombreZona]**: Zona de almacenamiento del lote dentro de la farmacia (columna ZONA de la tabla de vencimientos). Tipo: texto. Valores: ZONA 1 a ZONA 14, o vacío si el lote no tiene zona. Se usa en: MEDICAMENTOS VENCIDOS › Tabla «PRODUCTOS EN VENCIMIENTO ENTRE 0-30 DÍAS».
+- **CANTIDAD_MINIMA[CANDINAMICA]**: Por confirmar. Tipo: entero. Se usa en: STOCK MINIMO › Tabla «PRODUCTO»; las medidas [SumaFaltanteMayorQueCero], [TOTAL_DINAMICA].
+- **CANTIDAD_MINIMA[CANFALTANTE]**: Por confirmar. Tipo: decimal. Se usa en: STOCK MINIMO › Tabla «PRODUCTO»; las medidas [PRODUCTOS_AGRUPADOS], [TOTAL_FALTANTE].
+- **CANTIDAD_MINIMA[DESCRIPCION]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: STOCK MINIMO › Segmentación de CANTIDAD_MINIMA[DESCRIPCION]; Duplicado de STOCK MINIMO › Segmentación de CANTIDAD_MINIMA[DESCRIPCION].
+- **CANTIDAD_MINIMA[STOCKCANTI]**: Por confirmar. Tipo: entero. Se usa en: STOCK MINIMO › Tabla «PRODUCTO»; Duplicado de STOCK MINIMO › Tabla «CODIGO»; las medidas [%FALTA], [%FALTANTE_REAL], [FALTANTE_REAL], [SumaFaltanteMayorQueCero].
+- **PENDIENTES_FARMACIA[AINCONSEC]**: Por confirmar. Tipo: entero. Se usa en: SUMINISTROS PENDIENTES › Tarjeta «SUMINISTROS PENDIENTES»; SUMINISTROS PENDIENTES › Tabla «CONSECUTIVO».
+- **PENDIENTES_FARMACIA[CANTIDAD]**: Por confirmar. Tipo: decimal. Se usa en: SUMINISTROS PENDIENTES › Tabla «CONSECUTIVO».
+- **PENDIENTES_FARMACIA[FECHA_SOLICITUD]**: Por confirmar. Tipo: fecha. Se usa en: SUMINISTROS PENDIENTES › Tabla «CONSECUTIVO».
+- **PENDIENTES_FARMACIA[GASNOMBRE]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: SUMINISTROS PENDIENTES › Tabla «CONSECUTIVO».
+- **PENDIENTES_FARMACIA[Medicamento]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: SUMINISTROS PENDIENTES › Tabla «CONSECUTIVO».
+- **PENDIENTES_FARMACIA[minutos]**: Minutos desde la solicitud (HCSFECSOL) hasta el cierre (IDFECCON) o, si no hay cierre, hasta el momento de la actualización; está en PENDIENTES_FARMACIA[minutos] y se agrupa en HORAS_SUMINISTRO (horas enteras). Tipo: entero. Se usa en: INICIO › Tarjeta «OPORTUNIDAD DE DISPENSACIÓN»; SUMINISTROS PENDIENTES › Tarjeta «OPORTUNIDAD DE DISPENSACIÓN»; SUMINISTROS PENDIENTES › Tabla «CONSECUTIVO».
+- **PRODUCTO[IPRCODIGO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: Duplicado de STOCK MINIMO › Tabla «CODIGO».
+- **PRODUCTO[IPRDESCOR]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: STOCK MINIMO › Tabla «PRODUCTO»; Duplicado de STOCK MINIMO › Tabla «CODIGO».
 
 ## Relaciones
 - **PENDIENTES_FARMACIA[OID_ALMACEN] → ALMACENES[OID]**: Muchos a uno, ALMACENES filtra a PENDIENTES_FARMACIA, activa. Permite filtrar PENDIENTES_FARMACIA por el almacén elegido en el filtro ALMACEN.
@@ -90,3 +102,4 @@ Diccionario de variables del tablero TABLERO FARMACIA: qué es cada tabla, medid
 - **2026-10-28 · v1**: Esqueleto generado desde data/model_metadata/tablero_farmacia y hechos del PBIP.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
 - **2026-11-03 · v3**: Resultados de la consulta farmacia-01, farmacia-02, farmacia-03, farmacia-04 contra el modelo publicado (2026-11-03) Autor: agente dic-pendientes.
+- **2026-11-30 · v4**: Esqueleto actualizado con el modelo: 12 entradas nuevas y 0 obsoletas.

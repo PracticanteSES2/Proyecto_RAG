@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [FACTURACION, FACTU_AREA, FACTURACION_PENDIENTE, REFACTURACION, FACTURACION_DIARIA, INGRESOS_AB_DIARIO, CONSOLIDADO_INGRESOS_ABIERTOS+, CUPS, COSTOS, ANALISIS_RENTABILIDAD, ACTIVIDADES, TERCEROS, AcreedoresConFactura, AREAS DE SERVICIO, FiltroRefacturacion, CALENDARIO]
-actualizado: 2026-11-03
-version: 4
+actualizado: 2026-11-30
+version: 5
 ---
 
 # DICCIONARIO
@@ -70,6 +70,26 @@ Diccionario de variables del tablero TABLERO FINANCIERA: qué es cada tabla, med
 - **[%VARIACION]**: Variación absoluta del costo frente al mes anterior: |[COSTO_MES] − [Costo Mes Anterior]| / [Costo Mes Anterior]; devuelve «N/A» si hay error. Unidad: %. Tabla: COSTOS. Cálculo: `IFERROR(ABS((COSTOS[COSTO_MES]-COSTOS[Costo Mes Anterior])/COSTOS[Costo Mes Anterior]),"N/A")`. Se usa en: sin dato (no hay PBIP de este tablero y ninguna página .md la nombra).
 - **[MANO_OBRA_ANTERIOR]**: Costo de mano de obra (COSTOS[COSTOMANOOBRA]) del mes anterior al del contexto. Unidad: pesos. Tabla: COSTOS. Cálculo: `CALCULATE(SUM([COSTOMANOOBRA]), PARALLELPERIOD(CALENDARIO[Date],-1,MONTH))`. Se usa en: las medidas [%VARIACION_MO].
 - **[%VARIACION_MO]**: Variación absoluta del costo de mano de obra frente al mes anterior; devuelve «N/A» si hay error. Unidad: %. Tabla: COSTOS. Cálculo: `IFERROR(ABS((SUM(COSTOS[COSTOMANOOBRA])-COSTOS[MANO_OBRA_ANTERIOR])/COSTOS[MANO_OBRA_ANTERIOR]),"N/A")`. Se usa en: sin dato (no hay PBIP de este tablero y ninguna página .md la nombra).
+
+## Columnas calculadas
+- **ANALISIS_RENTABILIDAD[FECHA]**: Por confirmar. Tipo: fecha. Cálculo: `FORMAT(DATE(ANALISIS_RENTABILIDAD[AÑO],ANALISIS_RENTABILIDAD[MES],1),"DD-MM-YYYY")`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[RENTABILIDAD FRENTE A COSTO ESTIMADO]**: Por confirmar. Tipo: decimal. Cálculo: `IF(NOT ISBLANK(ANALISIS_RENTABILIDAD[COSTOVARIACION])&& ANALISIS_RENTABILIDAD[VLRSERVICIOENORDEN]>0,([VENTA_UNITARIA]-ANALISIS_RENTABILIDAD[COSTOVARIACION]),BLANK())`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[RENTABILIDAD FRENTE A COSTO SES]**: Por confirmar. Tipo: decimal. Cálculo: `IF(NOT (ISBLANK(ANALISIS_RENTABILIDAD[COSTOHIST]))&& ANALISIS_RENTABILIDAD[VLRMAXCUPS]>0,ANALISIS_RENTABILIDAD[VLRMAXCUPS]-ANALISIS_RENTABILIDAD[COSTOHIST],BLANK())`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[RENTABILIDAD_TOTAL]**: Por confirmar. Tipo: decimal. Cálculo: `ANALISIS_RENTABILIDAD[venta_tot]-(ANALISIS_RENTABILIDAD[TOTAL_COSTO])`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[TOTAL_COSTO]**: Por confirmar. Tipo: decimal. Cálculo: `ANALISIS_RENTABILIDAD[CANT]*ANALISIS_RENTABILIDAD[COSTOHIST]`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[VENTA]**: Por confirmar. Tipo: decimal. Cálculo: `ANALISIS_RENTABILIDAD[VLRSERVICIOENORDEN]/ANALISIS_RENTABILIDAD[CANT]`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[venta_tot]**: Por confirmar. Tipo: decimal. Cálculo: `ANALISIS_RENTABILIDAD[CANT]*ANALISIS_RENTABILIDAD[VLRMAXCUPS]`. Se usa en: no aparece en visuales ni filtros del informe.
+- **ANALISIS_RENTABILIDAD[VLR_VENTA_UNITARIO]**: Por confirmar. Tipo: entero. Cálculo: `DIVIDE(ANALISIS_RENTABILIDAD[VLRSERVICIOENORDEN],ANALISIS_RENTABILIDAD[CANT])`. Se usa en: no aparece en visuales ni filtros del informe.
+- **CALENDARIO[Año]**: Por confirmar. Tipo: entero. Cálculo: `YEAR(CALENDARIO[Date])`. Se usa en: no aparece en visuales ni filtros del informe.
+- **CALENDARIO[Mes]**: Por confirmar. Tipo: texto. Cálculo: `FORMAT(CALENDARIO[Date], "MMMM")`. Se usa en: no aparece en visuales ni filtros del informe.
+- **CALENDARIO[MesNum]**: Por confirmar. Tipo: entero. Cálculo: `MONTH(CALENDARIO[Date])`. Se usa en: las medidas [Facturacion_2024_Mensual], [Facturacion_2025_Mensual].
+- **COSTOS[%RENTAB]**: Por confirmar. Tipo: decimal. Cálculo: `COSTOS[RENTABILIDAD_TOTAL]/COSTOS[COSTOACTIVIDAD]`. Se usa en: no aparece en visuales ni filtros del informe.
+- **COSTOS[CIF]**: Por confirmar. Tipo: decimal. Cálculo: `COSTOS[COSTOHORAACTIVOS]-COSTOS[COSTOGASTOSGENERALES]`. Se usa en: no aparece en visuales ni filtros del informe.
+- **COSTOS[Costo_Mes_Anterior]**: Por confirmar. Tipo: decimal. Cálculo: `CALCULATE(SUM(COSTOS[COSTOACTIVIDAD]), PREVIOUSMONTH(COSTOS[FECHA]))`. Se usa en: no aparece en visuales ni filtros del informe.
+- **COSTOS[FECHA]**: Por confirmar. Tipo: fecha. Cálculo: `FORMAT(DATE(COSTOS[AÑO],COSTOS[MES],1),"DD-MM-YYYY")`. Se usa en: no aparece en visuales ni filtros del informe.
+- **COSTOS[ValorAsignado]**: Por confirmar. Tipo: decimal. Cálculo: `VAR UltimoValor = CALCULATE( LASTNONBLANK(COSTOS[COSTOACTIVIDAD], 1), FILTER( ALL(COSTOS), COSTOS[FECHA] <= MAX(COSTOS[FECHA]) && COSTOS[CUPS] = EARLIER(COSTOS[CUPS]) ) ) RETURN UltimoValor`. Se usa en: no aparece en visuales ni filtros del informe.
+- **CUPS[Costo Total por CUPS]**: Por confirmar. Tipo: decimal. Cálculo: `VAR CostoUnitario = CALCULATE( AVERAGE('COSTOS'[COSTOACTIVIDAD]), FILTER( 'COSTOS', 'COSTOS'[GENSERIPS] = RELATED('ACTIVIDADES'[oid]) && MONTH('COSTOS'[FECHA]) = MONTH('CUPS'[FECHA]) && YEAR('COSTOS'[FECHA]) = YEAR('CUPS'[FECHA]) ) ) RETURN 'CUPS'[Cantidad] * CostoUnitario`. Se usa en: no aparece en visuales ni filtros del informe.
+- **FACTURACION[VLR_ENT_PART]**: Por confirmar. Tipo: decimal. Cálculo: `IF(FACTURACION[NUMDOCTERCERO]="99",FACTURACION[VLRPACIENTE],FACTURACION[VLRENTIDADORDEN])`. Se usa en: no aparece en visuales ni filtros del informe.
 
 ## Columnas clave
 - **FACTURACION[TOTALAREASERVORDEN]**: Valor facturado en pesos por orden y área de servicio; con él se calculan la tarjeta FACTURACIÓN de INICIO y las matrices de facturación. Tipo: decimal. Se usa en: INICIO › Tarjeta facturación; FACTURACIÓN GENERAL; Duplicado de Duplicado de FACTURACIÓN GENERAL; FACTURACION X EPS.
@@ -176,3 +196,4 @@ Diccionario de variables del tablero TABLERO FINANCIERA: qué es cada tabla, med
 - **2026-11-03 · v2**: Se contrastó con el modelo sincronizado del Power BI (data/model_metadata/tablero_financiera, 2026-10-29): DAX de todas las medidas, unidades por formato, valores de Modo, PERDIDA, validacion, NUEVOS_INGRESOS y RECAUDADO_FRANQUICIA, modo de almacenamiento, tablas calculadas, 17 medidas y 25 relaciones que faltaban. Autor: agente dic-pendientes.
 - **2026-11-03 · v3**: La consulta SQL de origen pendiente se concentra en una sola observación en lugar de repetirse en cada tabla. Autor: agente dic-pendientes.
 - **2026-11-03 · v4**: Resultados de las consultas financiera-01 a financiera-07 contra el modelo publicado (2026-11-03) Autor: agente dic-pendientes.
+- **2026-11-30 · v5**: Esqueleto actualizado con el modelo: 18 entradas nuevas y 0 obsoletas.

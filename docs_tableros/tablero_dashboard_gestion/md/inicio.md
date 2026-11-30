@@ -1,21 +1,105 @@
 ---
 tablero: DASHBOARD GESTION
 pagina: INICIO
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
+nombre_funcional: Por confirmar
 bloque: Histórico
-tablas: []
-actualizado: 2026-11-12
-version: 1
+tablas: [CALENDARIO, CENTRAL_AUTORIZACIONES, DIM_CAMAS, DIM_CAMAS_DIR, DIM_INGRESOS, DIM_UNIDAD, DISPONIBILIDAD, ESTANCIAS PROLONGADAS, FACT_CIRUGIAS_PROGRAMADAS, FACT_EGRESOS_PROBABLES, FACT_REFERENCIA, FACT_REMISION, FACT_SOLICITUD_CAMAS, MEDICAMENTOS_DESABASTECIDOS, NEDOCS, ORDEN_HOSPITALIZACION, PACIENTES X ASEGURADORA, PACIENTES_X_ESPECIALIDAD, PRUEBA_ESTADOS_CAMA, RECAMBIO_CAMA, REINGRESOS, SEGUIMIENTO_REMISIONES, SERVICIO_DIR, TIEMPO_PARA_EGRESO, prom_estancia]
+actualizado: 2026-11-30
+version: 2
 id_pagina: ReportSection362cbb4fd6d7326e800b
 ---
 
 # INICIO
 
 ## Propósito
-Página «INICIO» del informe DASHBOARD GESTION, la número 1 de 65 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Muestra los visuales Medidor %OCUPACIONAL, Tarjeta PROMEDIO ESTANCIA, Medidor %OCUPACIÓN, Tarjeta GIRO CAMA, Tarjeta CAMAS DISPONIBLES, Tarjeta CANTIDAD SOLICITUDES, Tarjeta EGRESOS PROBABLES, Tarjeta CANTIDAD DE CIRUGÍAS y 16 visuales más. Página visible del informe; se llega desde %OCUPACIONAL_ES, PORCENTAJES OCUPACIONAL, PROMEDIO ESTANC, PROMEDIO ESTANCIA UCI, GIRO CAMA , GIRO CAMA UCI, OCUPACION, CAMAS DISPONIBLES, CAMAS DISPONIBLES DIRECT, SOLICITUDES CAMA, EGRESOS PROBABLES, CIRUGÍAS AGENDADAS, REFERENCIA, COMPARATIVO REFERENCIA, REMISIONES, COMPARATIVO REMISIONES, REINGRESOS, ESTANCIAS PROLONGADAS, INGRESOS, EGRESOS, INGRESOS/EGRESOS, SOLICITUD/ASIGNACION, RECAMBIO DE CAMA, TIEMPO DE ESPERA EGRESO, MEDICAMENTOS DESABASTECIDOS, SEGUIMIENTO REMISIONES, ORDEN HOSPITALIZACION, PACIENTES POR ESPECIALIDAD, DISPONIBILIDAD, PACIENTES X ASEGURADORA, GESTIÓN CAMAS, GESTIÓN CAMAS DIA y INICIO TRÁMITE.
+
+## Fuentes de datos
+- **CALENDARIO**: Origen: tabla calculada con DAX `CALENDAR("2023-01-01",TODAY())` (Import). Tabla calculada con DAX: CALENDAR("2023-01-01",TODAY())
+- **CENTRAL_AUTORIZACIONES**: Origen: consulta SQL sobre DN_CENTRAL_AUTORIZACIONES_DW, DN_CATEGORIAS_DW, HISTORIAL_DETECCION_NECESIDADES, DIM_USUARIOS, DIM_INGRESO en la base DWSES (Import). Condiciones SQL: AA.SSOID=A.Oid; AA.ESTADOOID IN (3,4); B.Oid IN (171,174,172,177,289,179,181,178,182,183,180,229,375,367,377,384,404); ….
+- **DIM_CAMAS**: Origen: consulta SQL sobre DIM_CAMAS, DIM_UNIDAD en la base DWSES (Import). Condiciones SQL: HCAESTADO NOT IN (6)
+- **DIM_CAMAS_DIR**: Origen: consulta SQL sobre PLANILLAUSUARIO.DBO.DNSOLISERVICIO_NEW, DGEMPRES10.DBO.HPNDEFCAM, [DGempres10].[dbo].HPNSUBGRU, [DGempres10].[dbo].HPNDEFCAM, PLANILLAUSUARIO.DBO.ET_ORDENCAMAS en la base DWSES (DirectQuery). Condiciones SQL: S.oidcatservicio IN ('188'); S.estadooid IN (2, 3, 4, 5, 8); S.ssfechac > DATEADD(hour, -24, GETDATE()); ….
+- **DIM_INGRESOS**: Origen: consulta SQL sobre DIM_INGRESO, DIM_CAMAS, DIM_UNIDAD en la base DWSES (Import). Condiciones SQL: CAST(AINFECING AS DATE) BETWEEN '2023-01-01' AND CAST(GETDATE() AS DATE); C.OID<>'16'.
+- **DIM_UNIDAD**: Origen: consulta SQL sobre DIM_UNIDAD en la base DWSES (Import).
+- **DISPONIBILIDAD**: Origen: consulta SQL sobre DIM_DISPONIBILIDAD en la base DWSES (Import).
+- **ESTANCIAS PROLONGADAS**: Origen: consulta SQL sobre DIM_INGRESO, DIM_EPICRI, DIM_PACIENTES, DIM_EGRESO, DIM_CAMAS en la base DWSES (Import). Condiciones SQL: d.ADEFECSAL IS NULL; CAST(A.AINFECING AS DATE) BETWEEN CAST(GETDATE()-30 AS DATE) AND CAST(GETDATE() AS DATE); HPNDEFCAM is not null.
+- **FACT_CIRUGIAS_PROGRAMADAS**: Origen: consulta SQL sobre FACT_CIRUGIAS_PROGRAMADAS en la base DWSES (Import).
+- **FACT_EGRESOS_PROBABLES**: Origen: consulta SQL sobre FACT_EGRESOS_PROBABLES en la base DWSES (Import).
+- **FACT_REFERENCIA**: Origen: consulta SQL sobre fact_referencia en la base DWSES (Import).
+- **FACT_REMISION**: Origen: consulta SQL sobre fact_remision en la base DWSES (Import).
+- **FACT_SOLICITUD_CAMAS**: Origen: consulta SQL sobre fact_solicitud_cama en la base DWSES (Import).
+- **MEDICAMENTOS_DESABASTECIDOS**: Origen: consulta SQL sobre planillausuario.dbo.DnSoliServicio_new, DGempres10.dbo.INNPRODUC en la base DWSES (DirectQuery). Condiciones SQL: INNPRODUC is not null; estadooid not in (4,5)
+- **NEDOCS**: Origen: consulta SQL sobre [planillaUsuario].[dbo].[GH_NEDOCS] en la base DWSES (DirectQuery).
+- **ORDEN_HOSPITALIZACION**: Origen: consulta SQL sobre PLANILLAUSUARIO.dbo.DnSoliServicio_new, DGempres10.dbo.ADNINGRESO, DGempres10.dbo.HPNESTANC, DGempres10.dbo.HPNDEFCAM, DGEMPRES10.DBO.GENPACIEN en la base DWSES (DirectQuery). Condiciones SQL: (A.EstadoOid IN (1, 2, 3)); (A.OidCatServicio = 188); (A.ServicioOid = 1); ….
+- **PACIENTES X ASEGURADORA**: Origen: consulta SQL sobre DGEMPRES10.DBO.HPNDEFCAM, DGEMPRES10.DBO.ADNINGRESO, DGEMPRES10.DBO.GENPACIEN, DGEMPRES10.DBO.GENDETCON, DGEMPRES10.DBO.HPNSUBGRU en la base DWSES (DirectQuery). Condiciones SQL: A.HCAESTADO IN (2)
+- **PACIENTES_X_ESPECIALIDAD**: Origen: consulta SQL sobre PLANILLAUSUARIO.DBO.setespecialidad, DGempres10.dbo.GENESPECI, PLANILLAUSUARIO.DBO.Et_ConsultaGrl en la base DWSES (Import).
+- **PRUEBA_ESTADOS_CAMA**: Origen: consulta SQL sobre [dwses].[dbo].[estados_camas], [dwses].[dbo].[camas_ocupadas] en la base DWSES (Import).
+- **RECAMBIO_CAMA**: Origen: consulta SQL sobre FACT_CAMBIOS_SERVICIO, DIM_CAMAS, DIM_UNIDAD en la base DWSES (Import). Condiciones SQL: cast(HESFECING as date) between '2023-01-01' and cast(getdate() as date)
+- **REINGRESOS**: Origen: consulta SQL sobre DIM_INGRESO, DIM_EGRESO, DIM_EPICRI, DIM_PACIENTES, DIM_CAMAS en la base DWSES (Import). Condiciones SQL: CAST(AINFECING AS DATE) BETWEEN CAST(GETDATE()-30 AS DATE) AND CAST(GETDATE() AS DATE); AEEGRCORCU <>'1'.
+- **SEGUIMIENTO_REMISIONES**: Origen: consulta SQL sobre planillausuario.dbo.Con_SeguimientoRemisiones en la base DWSES (Import). Condiciones SQL: ((FechaIngreso BETWEEN CONVERT (DATETIME,GETDATE()-200,102) AND GETDATE())); EstadoOid = '1'; EstadosRecOid = 4.
+- **SERVICIO_DIR**: Origen: consulta SQL sobre DGEMPRES10.DBO.HPNSUBGRU en la base DWSES (DirectQuery).
+- **TIEMPO_PARA_EGRESO**: Origen: consulta SQL sobre DIM_ORDEN_SALIDA, DIM_INGRESO, DIM_CAMAS, DIM_UNIDAD, DIM_EGRESO en la base DWSES (Import). Condiciones SQL: Q.ADNINGRES=B.OID; C.ADNINGRESO=B.AINCONSEC; E.OID=1; ….
+- **prom_estancia**: Origen: consulta SQL sobre DIM_EPICRI, DIM_INGRESO, DIM_EGRESO, DIM_CAMAS, DIM_UNIDAD en la base DWSES (Import). Condiciones SQL: cast(FACT_CAMBIOS_SERVICIO.HESFECSAL as date) BETWEEN cast(getdate()-31 as date) AND cast(getdate() as date); DIM_UNIDAD2.HSUCODIGO=DIM_UNIDAD.HSUCODIGO; DIM_INGRESO.AINESTADO <> '2'; ….
+
+## Indicadores
+- **%OCUPACIONAL**: Muestra la medida [%OCUPACIONALC]. Calcula la división de la suma de la columna OCUPADA de PRUEBA_ESTADOS_CAMA entre la suma de la columna DISPONIBLE de PRUEBA_ESTADOS_CAMA. Unidad: porcentaje (formato 0.00 %). Cálculo: PRUEBA_ESTADOS_CAMA[%OCUPACIONALC]; medida: SUM(PRUEBA_ESTADOS_CAMA[OCUPADA])/SUM(PRUEBA_ESTADOS_CAMA[DISPONIBLE]).
+- **PROMEDIO ESTANCIA**: Muestra la medida [PROMEDIO_ESTANCIA_IND]. Calcula la división de la suma de la columna Dias_Estancia de ESTANCIAS entre el conteo de valores de la columna INGRESO de EGRESOS_TRASLADO (0 si hay error). Unidad: por confirmar. Cálculo: CALENDARIO[PROMEDIO_ESTANCIA_IND]; medida: IFERROR(SUM(ESTANCIAS[Dias_Estancia])/COUNT(EGRESOS_TRASLADO[INGRESO]),0).
+- **%OCUPACIÓN**: Muestra la medida [%OCUPACIONHOS]. Calcula la división de la medida TOTAL_OCUPADAS entre la suma de la columna CAMAS NO EXP de DIM_CAMAS. Unidad: porcentaje (formato 0.00 %). Cálculo: DIM_CAMAS[%OCUPACIONHOS]; medida: DIM_CAMAS[TOTAL_OCUPADAS]/SUM(DIM_CAMAS[CAMAS NO EXP]).
+- **GIRO CAMA**: Muestra la medida [GIRO_CAMA_IND]. Calcula la división de el conteo de valores de la columna INGRESO de EGRESOS_TRASLADO entre el conteo de valores distintos de la columna HCACODIGO de DIM_CAMAS. Unidad: por confirmar. Cálculo: CALENDARIO[GIRO_CAMA_IND]; medida: COUNT(EGRESOS_TRASLADO[INGRESO])/DISTINCTCOUNT(DIM_CAMAS[HCACODIGO]).
+- **CAMAS DISPONIBLES**: Calcula el conteo de valores distintos de la columna HCACODIGO de DIM_CAMAS_DIR. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO]).
+- **CANTIDAD SOLICITUDES**: Calcula el conteo de valores distintos de la columna oid de FACT_SOLICITUD_CAMAS. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(FACT_SOLICITUD_CAMAS[oid]).
+- **EGRESOS PROBABLES**: Calcula el conteo de valores de la columna GPANOMCOM de FACT_EGRESOS_PROBABLES. Unidad: cantidad (conteo). Cálculo: COUNT(FACT_EGRESOS_PROBABLES[GPANOMCOM]).
+- **CANTIDAD DE CIRUGÍAS**: Calcula el conteo de valores de la columna OIDQX de FACT_CIRUGIAS_PROGRAMADAS. Unidad: cantidad (conteo). Cálculo: COUNT(FACT_CIRUGIAS_PROGRAMADAS[OIDQX]).
+- **CANTIDAD SOLICITUDES (2)**: Calcula el conteo de valores de la columna OID de FACT_REFERENCIA. Unidad: cantidad (conteo). Cálculo: COUNT(FACT_REFERENCIA[OID]).
+- **CANTIDAD SOLICITUDES (3)**: Calcula el conteo de valores de la columna OID de FACT_REMISION. Unidad: cantidad (conteo). Cálculo: COUNT(FACT_REMISION[OID]).
+- **REINGRESOS ÚLTIMOS 30 DÍAS**: Calcula el conteo de valores de la columna GENPACIEN de REINGRESOS. Unidad: cantidad (conteo). Cálculo: COUNT(REINGRESOS[GENPACIEN]).
+- **NÚMERO DE PACIENTES**: Calcula el conteo de valores distintos de la columna PACNUMDOC de ESTANCIAS PROLONGADAS. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(ESTANCIAS PROLONGADAS[PACNUMDOC]).
+- **TIEMPO PROMEDIO DE RECAMBIO**: Calcula el promedio de la columna TIEMPO_RECAMBIO de RECAMBIO_CAMA. Unidad: horas. Cálculo: AVERAGE(RECAMBIO_CAMA[TIEMPO_RECAMBIO]); RECAMBIO_CAMA[TIEMPO_RECAMBIO] es una columna calculada: DATEDIFF(RECAMBIO_CAMA[HESFECSAL],RECAMBIO_CAMA[fecha_cambio],HOUR).
+- **TIEMPO PARA EL EGRESO**: Calcula el promedio de la columna TIEMPO_EGRESO_ENT_HISTORIA de TIEMPO_PARA_EGRESO. Unidad: minutos. Cálculo: AVERAGE(TIEMPO_PARA_EGRESO[TIEMPO_EGRESO_ENT_HISTORIA]); TIEMPO_PARA_EGRESO[TIEMPO_EGRESO_ENT_HISTORIA] es una columna calculada: DATEDIFF(TIEMPO_PARA_EGRESO[FECHAENTREGA],TIEMPO_PARA_EGRESO[FECORDENSALIDADGH],MINUTE).
+- **INGRESOS**: Calcula el conteo de valores distintos de la columna OID de DIM_INGRESOS. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(DIM_INGRESOS[OID]).
+- **TIEMPO PROMEDIO DE ASIGNACIÓN**: Calcula el promedio de la columna TIEMPO_ASIGNACION de FACT_SOLICITUD_CAMAS. Unidad: minutos. Cálculo: AVERAGE(FACT_SOLICITUD_CAMAS[TIEMPO_ASIGNACION]); FACT_SOLICITUD_CAMAS[TIEMPO_ASIGNACION] es una columna calculada: DATEDIFF(FACT_SOLICITUD_CAMAS[ssfechac],FACT_SOLICITUD_CAMAS[fecasigcama],MINUTE).
+- **TOTAL PACIENTES**: Calcula el conteo de valores distintos de la columna DOCUMENTO de PACIENTES_X_ESPECIALIDAD. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(PACIENTES_X_ESPECIALIDAD[DOCUMENTO]).
+- **MEDICAMENTOS DESABASTECIDOS**: Calcula el conteo de valores distintos de la columna nombre de MEDICAMENTOS_DESABASTECIDOS. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(MEDICAMENTOS_DESABASTECIDOS[nombre]).
+- **PACIENTES EN REMISIÓN**: Calcula el conteo de valores distintos de la columna Ingreso de SEGUIMIENTO_REMISIONES. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(SEGUIMIENTO_REMISIONES[Ingreso]).
+- **ORDENES HOSPITALIZACIÓN**: Calcula el conteo de valores distintos de la columna DOCUMENTO de ORDEN_HOSPITALIZACION. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(ORDEN_HOSPITALIZACION[DOCUMENTO]).
+- **NEDOCS**: Muestra la medida [TotalN]. Calcula -20 más 85,8 por la división de la suma de la columna A1 de NEDOCS entre la suma de la columna A2 de NEDOCS más 600 por la división de la suma de la columna B1 de NEDOCS entre la suma de la columna B2 de NEDOCS más 5,64 por la suma de la columna C de NEDOCS más 0,93 por la suma de la columna D de NEDOCS más 13,4 por la suma de la columna E de NEDOCS. Unidad: puntos de la escala NEDOCS. Cálculo: NEDOCS[TotalN]; medida: (-20 + 85.8 * (SUM(NEDOCS[A1]) / SUM(NEDOCS[A2])) + 600 * (SUM(NEDOCS[B1]) / SUM(NEDOCS[B2])) + 5.64 * SUM(NEDOCS[C]) + 0.93 * SUM(NEDOCS[D]) + 13.4 * SUM(NEDOCS[E])).
+- **CANTIDAD DE PACIENTES**: Calcula el conteo de valores distintos de la columna PACNUMDOC de PACIENTES X ASEGURADORA. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(PACIENTES X ASEGURADORA[PACNUMDOC]).
+- **SOLICITUDES**: Calcula el conteo de valores distintos de la columna OID_SOLICITUD de CENTRAL_AUTORIZACIONES. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(CENTRAL_AUTORIZACIONES[OID_SOLICITUD]).
+- **PERSONAL DISPONIBLE**: Calcula el conteo de valores de la columna OidUsuario de DISPONIBILIDAD. Unidad: cantidad (conteo). Cálculo: COUNT(DISPONIBILIDAD[OidUsuario]).
+
+## Visuales
+- **Medidor %OCUPACIONAL**: Campos: %OCUPACIONAL (PRUEBA_ESTADOS_CAMA[%OCUPACIONALC]). Filtros: no (PRUEBA_ESTADOS_CAMA[codcama] contiene 'EXP'); PRUEBA_ESTADOS_CAMA[SERVICIO] no en ('ATENCION DOMICILIARIA', 'HOSPITALIZACION PARCIAL', 'IMAGENES', 'QUIROFANO', 'UNIDAD NEUROCARDIOVASCULAR', 'URGENCIAS'); PRUEBA_ESTADOS_CAMA[codcama] no en ('321', '322')
+- **Tarjeta PROMEDIO ESTANCIA**: Campos: PROMEDIO ESTANCIA (CALENDARIO[PROMEDIO_ESTANCIA_IND]). Filtros: prom_estancia[HSUNOMBRE] en ('CUARTO PISO NORTE', 'CUARTO PISO SUR', 'CUIDADO ESPECIAL', 'QUINTO PISO NORTE', 'QUINTO PISO SUR', 'SEGUNDO PISO SUR'); CALENDARIO[Date] es el mes anterior; no (DIM_CAMAS[HCACODIGO] contiene 'EXP')
+- **Medidor %OCUPACIÓN**: Campos: %OCUPACIÓN (DIM_CAMAS[%OCUPACIONHOS]). Filtros: DIM_UNIDAD[HSUNOMBRE] en ('CUARTO PISO NORTE', 'CUARTO PISO SUR', 'CUIDADO ESPECIAL', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA', 'QUINTO PISO NORTE', 'QUINTO PISO SUR', 'SEGUNDO PISO SUR', 'UCI NORTE', 'UNIDAD DE CUIDADO CRITICO'). Con semáforo en %OCUPACIÓN.
+- **Tarjeta GIRO CAMA**: Campos: GIRO CAMA (CALENDARIO[GIRO_CAMA_IND]). Filtros: no (DIM_CAMAS[HCACODIGO] contiene 'EXP'); DIM_UNIDAD[HSUNOMBRE] en ('CUARTO PISO NORTE', 'CUARTO PISO SUR', 'CUIDADO ESPECIAL', 'QUINTO PISO NORTE', 'QUINTO PISO SUR', 'SEGUNDO PISO SUR', 'URGENCIAS'); CALENDARIO[Date] es el mes anterior.
+- **Tarjeta CAMAS DISPONIBLES**: Campos: CAMAS DISPONIBLES (DISTINCTCOUNT(DIM_CAMAS_DIR[HCACODIGO])). Filtros: DIM_CAMAS_DIR[ESTADO] = 1; no (DIM_CAMAS_DIR[HCACODIGO] contiene 'EXP'); SERVICIO_DIR[HSUNOMBRE] en ('ATENCION DOMICILIARIA', 'CUARTO PISO NORTE ', 'CUARTO PISO SUR ', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA ', 'QUINTO PISO NORTE ', 'QUINTO PISO SUR', 'SALA AZUL 3 PISO', 'SEGUNDO PISO SUR', 'UNIDAD DE CUIDADO INTENSIVO', 'URGENCIAS'); DIM_CAMAS_DIR[MOSTRAR_6TO] = 1; DIM_CAMAS_DIR[HCACODIGO] ≠ '321' y DIM_CAMAS_DIR[HCACODIGO] ≠ '322'; DIM_CAMAS_DIR[ESTADOS_CAM] = 'DISPONIBLE'.
+- **Tarjeta CANTIDAD SOLICITUDES**: Campos: CANTIDAD SOLICITUDES (DISTINCTCOUNT(FACT_SOLICITUD_CAMAS[oid])). Filtros: DIM_UNIDAD[HSUNOMBRE] en ('CUARTO PISO SUR', 'CUIDADO ESPECIAL', 'QUIROFANO', 'UCI NORTE', 'UNIDAD DE CUIDADO CRITICO', 'URGENCIAS', 'CUARTO PISO NORTE', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA', 'QUINTO PISO NORTE', 'QUINTO PISO SUR', 'SEGUNDO PISO SUR', 'SEXTO PISO'); FACT_SOLICITUD_CAMAS[ssfechafin] está vacío; FACT_SOLICITUD_CAMAS[estadooid] en (2, 3); FACT_SOLICITUD_CAMAS[camaoid] está vacío.
+- **Tarjeta EGRESOS PROBABLES**: Campos: EGRESOS PROBABLES (COUNT(FACT_EGRESOS_PROBABLES[GPANOMCOM]))
+- **Tarjeta CANTIDAD DE CIRUGÍAS**: Campos: CANTIDAD DE CIRUGÍAS (COUNT(FACT_CIRUGIAS_PROGRAMADAS[OIDQX]))
+- **Tarjeta CANTIDAD SOLICITUDES (2)**: Campos: CANTIDAD SOLICITUDES (COUNT(FACT_REFERENCIA[OID])). Filtros: FACT_REFERENCIA[FECHALLAM] entre el día de ahora + 1 día(s) - 30 día(s) y hoy.
+- **Tarjeta CANTIDAD SOLICITUDES (3)**: Campos: CANTIDAD SOLICITUDES (COUNT(FACT_REMISION[OID])). Filtros: FACT_REMISION[FECHAREMISION] entre el día de ahora + 1 día(s) - 30 día(s) y hoy.
+- **Tarjeta REINGRESOS ÚLTIMOS 30 DÍAS**: Campos: REINGRESOS ÚLTIMOS 30 DÍAS (COUNT(REINGRESOS[GENPACIEN])). Filtros: REINGRESOS[VALIDACION_REINGRESO] = 'REINGRESO'; REINGRESOS[FECHA_EGRESO] no está vacío; DIM_UNIDAD[HSUNOMBRE] no en (vacío, 'HOSPITALIZACION PARCIAL', 'URGENCIAS', 'QUIROFANO')
+- **Tarjeta NÚMERO DE PACIENTES**: Campos: NÚMERO DE PACIENTES (DISTINCTCOUNT(ESTANCIAS PROLONGADAS[PACNUMDOC])). Filtros: DIM_UNIDAD[HSUNOMBRE] en ('CUARTO PISO NORTE', 'CUARTO PISO SUR', 'CUIDADO ESPECIAL', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA', 'QUINTO PISO NORTE', 'QUINTO PISO SUR', 'SEGUNDO PISO SUR', 'UCI NORTE', 'UNIDAD DE CUIDADO CRITICO'); ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] no en (0, 1, 2, 3, 4)
+- **Tarjeta TIEMPO PROMEDIO DE RECAMBIO**: Campos: TIEMPO PROMEDIO DE RECAMBIO (AVERAGE(RECAMBIO_CAMA[TIEMPO_RECAMBIO])). Filtros: RECAMBIO_CAMA[HSUNOMBRE] no en ('ATENCION DOMICILIARIA', 'HOSPITALIZACION PARCIAL', 'QUIROFANO'); no (RECAMBIO_CAMA[HCACODIGO] contiene 'EXP')
+- **Tarjeta TIEMPO PARA EL EGRESO**: Campos: TIEMPO PARA EL EGRESO (AVERAGE(TIEMPO_PARA_EGRESO[TIEMPO_EGRESO_ENT_HISTORIA])). Filtros: TIEMPO_PARA_EGRESO[TiempoMinutos2] ≠ -1; TIEMPO_PARA_EGRESO[SUBGRUPO] no en ('ATENCION DOMICILIARIA', 'HOSPITALIZACION PARCIAL')
+- **Tarjeta INGRESOS**: Campos: INGRESOS (DISTINCTCOUNT(DIM_INGRESOS[OID])). Filtros: DIM_INGRESOS[SERVICIO] no en (vacío, 'ATENCION DOMICILIARIA', 'HOSPITALIZACION PARCIAL', 'IMAGENES', 'SEXTO PISO', 'QUIROFANO')
+- **Tarjeta TIEMPO PROMEDIO DE ASIGNACIÓN**: Campos: TIEMPO PROMEDIO DE ASIGNACIÓN (AVERAGE(FACT_SOLICITUD_CAMAS[TIEMPO_ASIGNACION]))
+- **Tarjeta TOTAL PACIENTES**: Campos: TOTAL PACIENTES (DISTINCTCOUNT(PACIENTES_X_ESPECIALIDAD[DOCUMENTO])). Filtros: MEDICAMENTOS_DESABASTECIDOS[TIPO] = 'MEDICAMENTO'.
+- **Tarjeta MEDICAMENTOS DESABASTECIDOS**: Campos: MEDICAMENTOS DESABASTECIDOS (DISTINCTCOUNT(MEDICAMENTOS_DESABASTECIDOS[nombre])). Filtros: MEDICAMENTOS_DESABASTECIDOS[TIPO] = 'MEDICAMENTO'.
+- **Tarjeta PACIENTES EN REMISIÓN**: Campos: PACIENTES EN REMISIÓN (DISTINCTCOUNT(SEGUIMIENTO_REMISIONES[Ingreso]))
+- **Tarjeta ORDENES HOSPITALIZACIÓN**: Campos: ORDENES HOSPITALIZACIÓN (DISTINCTCOUNT(ORDEN_HOSPITALIZACION[DOCUMENTO]))
+- **Tarjeta NEDOCS**: Campos: NEDOCS (NEDOCS[TotalN]). Con semáforo en NEDOCS.
+- **Tarjeta CANTIDAD DE PACIENTES**: Campos: CANTIDAD DE PACIENTES (DISTINCTCOUNT(PACIENTES X ASEGURADORA[PACNUMDOC])). Filtros: MEDICAMENTOS_DESABASTECIDOS[TIPO] = 'MEDICAMENTO'.
+- **Tarjeta SOLICITUDES**: Campos: SOLICITUDES (DISTINCTCOUNT(CENTRAL_AUTORIZACIONES[OID_SOLICITUD])). Filtros: CENTRAL_AUTORIZACIONES[EstadoOid] ≠ 4; CENTRAL_AUTORIZACIONES[SsFechaC] >= el segundo de '2024-11-01'.
+- **Tarjeta PERSONAL DISPONIBLE**: Campos: PERSONAL DISPONIBLE (COUNT(DISPONIBILIDAD[OidUsuario])). Filtros: MEDICAMENTOS_DESABASTECIDOS[TIPO] = 'MEDICAMENTO'; DISPONIBILIDAD[FechaTurno] es el semana actual.
+- **Botones de navegación**: «%OCUPACIONAL» lleva a %OCUPACIONAL_ES, «PROMEDIO ESTANCIA» lleva a PROMEDIO ESTANC, «OCUPACIÓN» lleva a OCUPACION, «GIRO CAMA» lleva a GIRO CAMA , «GESTIÓN DE CAMAS» lleva a GESTIÓN CAMAS DIA, «CAMAS SOLICITADAS» lleva a SOLICITUDES CAMA, «EGRESOS PROBABLES» lleva a EGRESOS PROBABLES, «CIRUGÍAS AGENDADAS» lleva a CIRUGÍAS AGENDADAS, «REFERENCIA» lleva a REFERENCIA, «REMISIONES» lleva a REMISIONES, «REINGRESOS» lleva a REINGRESOS, «ESTANCIAS PROLONGADAS» lleva a ESTANCIAS PROLONGADAS, «INGRESOS/EGRESOS» lleva a INGRESOS, «SOLICITUD/ASIGNACIÓN» lleva a SOLICITUD/ASIGNACION, «RECAMBIOS DE CAMA» lleva a RECAMBIO DE CAMA, «TIEMPO PARA EL EGRESO» lleva a TIEMPO DE ESPERA EGRESO, «SEGUIMIENTO REMISIONES» lleva a SEGUIMIENTO REMISIONES, «PACIENTES POR ESPECIALIDAD» lleva a PACIENTES POR ESPECIALIDAD, «MEDICAMENTOS DESABASTECIDOS» lleva a MEDICAMENTOS DESABASTECIDOS, «ORDENES HOSPITALIZACIÓN» lleva a ORDEN HOSPITALIZACION, «DISPONIBILIDAD» lleva a DISPONIBILIDAD, «PACIENTES POR ASEGURADORA» lleva a PACIENTES X ASEGURADORA y «CENTRAL AUTORIZACIONES» lleva a INICIO TRÁMITE.
+
+## Reglas de negocio
+- **Semáforo %OCUPACIÓN**: Verde de 0 a 0.6, amarillo más de 0.6 y hasta 1, naranja más de 1 y hasta 1.4 y rojo más de 1.4 y menos de 1.8. Valores en proporción (1 = 100 %), porque el campo tiene formato de porcentaje. Se aplica en Medidor %OCUPACIÓN.
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
+- **Bloque deducido**: Se asignó el bloque Histórico según el modo de las tablas de la página (DirectQuery, Import).
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido completado desde el PBIP: fuentes, indicadores (qué calcula cada uno según su DAX), visuales, filtros, navegación y semáforos (fuente: PBIP).

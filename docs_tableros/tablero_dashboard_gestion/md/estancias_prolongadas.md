@@ -1,22 +1,51 @@
 ---
 tablero: DASHBOARD GESTION
 pagina: ESTANCIAS PROLONGADAS
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
+nombre_funcional: Por confirmar
 bloque: Histórico
-tablas: []
-actualizado: 2026-11-12
-version: 1
+tablas: [DIM_CAMAS, DIM_ESTADOS_ACEPTACION, DIM_ESTADO_REMISION, DIM_UNIDAD, ESTANCIAS PROLONGADAS, FACT_CIRUGIAS_PROGRAMADAS]
+actualizado: 2026-11-30
+version: 2
 id_pagina: ReportSectionf2d240968068353f9f8b
 ---
 
 # ESTANCIAS PROLONGADAS
 
 ## Propósito
-Página «ESTANCIAS PROLONGADAS» del informe DASHBOARD GESTION, la número 24 de 65 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Muestra los visuales Tarjeta NÚMERO DE PACIENTES, Tarjeta DÍAS ESTANCIA PROMEDIO, Tarjeta ESTANCIAS ENTRE 5 Y 10 DÍAS, Tarjeta ESTANCIAS ENTRE 11 Y 15 DÍAS, Tarjeta ESTANCIAS ENTRE 16 Y 20 DÍAS, Tarjeta ESTANCIAS MAYORES A 20 DÍAS, Gráfico combinado de líneas y columnas SERVICIO, Gráfico de anillos RANGOS ESTANCIA. Página oculta en el informe; se llega desde INICIO.
+
+## Fuentes de datos
+- **DIM_CAMAS**: Origen: consulta SQL sobre DIM_CAMAS, DIM_UNIDAD en la base DWSES (Import). Condiciones SQL: HCAESTADO NOT IN (6)
+- **DIM_ESTADOS_ACEPTACION**: Origen: consulta SQL sobre DIM_ESTADOS_ACEPTACION en la base DWSES (Import).
+- **DIM_ESTADO_REMISION**: Origen: consulta SQL sobre dim_estado_remision en la base DWSES (Import).
+- **DIM_UNIDAD**: Origen: consulta SQL sobre DIM_UNIDAD en la base DWSES (Import).
+- **ESTANCIAS PROLONGADAS**: Origen: consulta SQL sobre DIM_INGRESO, DIM_EPICRI, DIM_PACIENTES, DIM_EGRESO, DIM_CAMAS en la base DWSES (Import). Condiciones SQL: d.ADEFECSAL IS NULL; CAST(A.AINFECING AS DATE) BETWEEN CAST(GETDATE()-30 AS DATE) AND CAST(GETDATE() AS DATE); HPNDEFCAM is not null.
+- **FACT_CIRUGIAS_PROGRAMADAS**: Origen: consulta SQL sobre FACT_CIRUGIAS_PROGRAMADAS en la base DWSES (Import).
+
+## Indicadores
+- **NÚMERO DE PACIENTES**: Calcula el conteo de valores distintos de la columna GENPACIEN de ESTANCIAS PROLONGADAS. Unidad: cantidad (conteo). Cálculo: DISTINCTCOUNT(ESTANCIAS PROLONGADAS[GENPACIEN]).
+- **DÍAS ESTANCIA PROMEDIO**: Calcula el promedio de la columna DIAS_ESTANCIA de ESTANCIAS PROLONGADAS. Unidad: días. Cálculo: AVERAGE(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA]); ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] es una columna calculada: DATEDIFF('ESTANCIAS PROLONGADAS'[AINFECING],TODAY(),DAY).
+- **ESTANCIAS ENTRE 5 Y 10 DÍAS**: Calcula el conteo de valores de la columna DIAS_ESTANCIA de ESTANCIAS PROLONGADAS. Unidad: cantidad (conteo). Cálculo: COUNT(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA]); ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] es una columna calculada: DATEDIFF('ESTANCIAS PROLONGADAS'[AINFECING],TODAY(),DAY).
+- **Recuento de RANGO_ESTANCIA**: Calcula el conteo de valores de la columna RANGO_ESTANCIA de ESTANCIAS PROLONGADAS. Unidad: cantidad (conteo). Cálculo: COUNT(ESTANCIAS PROLONGADAS[RANGO_ESTANCIA]); ESTANCIAS PROLONGADAS[RANGO_ESTANCIA] es una columna calculada: IF('ESTANCIAS PROLONGADAS'[DIAS_ESTANCIA]>=5 && 'ESTANCIAS PROLONGADAS'[DIAS_ESTANCIA]<=10,"5-10 DIAS", IF('ESTANCIAS PROLONGADAS'[DIAS_ESTANCIA]>=11 && 'ESTANCIAS PROLONGADAS'[DIAS_ESTANCIA]<=15,"11….
+
+## Visuales
+- **Tarjeta NÚMERO DE PACIENTES**: Campos: NÚMERO DE PACIENTES (DISTINCTCOUNT(ESTANCIAS PROLONGADAS[GENPACIEN]))
+- **Tarjeta DÍAS ESTANCIA PROMEDIO**: Campos: DÍAS ESTANCIA PROMEDIO (AVERAGE(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA]))
+- **Tarjeta ESTANCIAS ENTRE 5 Y 10 DÍAS**: Campos: ESTANCIAS ENTRE 5 Y 10 DÍAS (COUNT(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA])). Filtros: ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] >= 5 y ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] <= 10.
+- **Tarjeta ESTANCIAS ENTRE 11 Y 15 DÍAS**: Campos: ESTANCIAS ENTRE 11 Y 15 DÍAS (COUNT(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA])). Filtros: ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] >= 11 y ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] <= 15.
+- **Tarjeta ESTANCIAS ENTRE 16 Y 20 DÍAS**: Campos: ESTANCIAS ENTRE 16 Y 20 DÍAS (COUNT(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA])). Filtros: ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] >= 16 y ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] <= 20.
+- **Tarjeta ESTANCIAS MAYORES A 20 DÍAS**: Campos: ESTANCIAS MAYORES A 20 DÍAS (COUNT(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA])). Filtros: ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] > 20.
+- **Gráfico combinado de líneas y columnas SERVICIO**: Campos: SERVICIO (DIM_UNIDAD[HSUNOMBRE]), NÚMERO DE PACIENTES (DISTINCTCOUNT(ESTANCIAS PROLONGADAS[GENPACIEN])), PROMEDIO DÍAS ESTANCIA (AVERAGE(ESTANCIAS PROLONGADAS[DIAS_ESTANCIA]))
+- **Gráfico de anillos RANGOS ESTANCIA**: Campos: RANGO_ESTANCIA (ESTANCIAS PROLONGADAS[RANGO_ESTANCIA]), Recuento de RANGO_ESTANCIA (COUNT(ESTANCIAS PROLONGADAS[RANGO_ESTANCIA]))
+- **Botones de navegación**: Un botón lleva a INICIO, «GENERAL» lleva a el marcador «ESTANC_GEN» (ESTANCIAS PROLONGADAS), «HOSPITALIZACIÓN» lleva a el marcador «ESTANC_HOSP» (ESTANCIAS PROLONGADAS), «SEXTO PISO» lleva a el marcador «ESTANC_SEXTO» (ESTANCIAS PROLONGADAS), «OBSTETRICIA» lleva a el marcador «ESTANC_OBS» (ESTANCIAS PROLONGADAS) y «CUIDADO INTENSIVO» lleva a el marcador «ESTANC_UCI» (ESTANCIAS PROLONGADAS)
+
+## Reglas de negocio
+- **Filtro de página**: DIM_UNIDAD[HSUNOMBRE] en ('CUARTO PISO NORTE', 'CUARTO PISO SUR', 'CUIDADO ESPECIAL', 'HOSPITALIZACION NEONATOS', 'OBSTETRICIA', 'QUINTO PISO NORTE', 'QUINTO PISO SUR', 'SEGUNDO PISO SUR', 'UCI NORTE', 'UNIDAD DE CUIDADO CRITICO')
+- **Filtro de página (2)**: ESTANCIAS PROLONGADAS[DIAS_ESTANCIA] no en (0, 1, 2, 3, 4)
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
-- **Coincidencia por nombre**: El nombre de la página coincide con las tablas ESTANCIAS PROLONGADAS, ESTANCIAS del modelo. No consta que la página use esos elementos: por confirmar.
+- **Bloque deducido**: Se asignó el bloque Histórico según el modo de las tablas de la página (Import).
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido completado desde el PBIP: fuentes, indicadores (qué calcula cada uno según su DAX), visuales, filtros, navegación y semáforos (fuente: PBIP).

@@ -4,8 +4,8 @@ pagina: URGENCIAS
 nombre_funcional: Consultas médicas de urgencias por mes y clasificación
 bloque: Histórico
 tablas: [CONSULTA_URGENCIAS, Calendario, TERCERO]
-actualizado: 2026-11-03
-version: 3
+actualizado: 2026-11-30
+version: 4
 ---
 
 # URGENCIAS
@@ -17,16 +17,16 @@ Muestra cuántas consultas médicas de urgencias se hacen cada mes, compara los 
 - **CONSULTA_URGENCIAS**: Ingresos por urgencias con triage, fecha de admisión, primer folio (consulta), clasificación, aseguradora agrupada, plan de beneficio, causa de ingreso, diagnóstico principal, grupo de edad y minutos hasta la consulta. Se une al Calendario por FECHA_ADMISION. Detalle de filtros en OPORTUNIDAD URGENCIAS.
 
 ## Indicadores
-- **Consultas de urgencias**: Número de consultas del periodo. Medida del modelo Total_consultas_urgencias = COUNT(CONSULTA_URGENCIAS[DOCUMENTO]). Por confirmar que sea la del gráfico.
+- **Consultas de urgencias**: Número de consultas del periodo. El gráfico y la matriz usan [CLASIFICACION URGENCIAS] = COUNTROWS(CONSULTA_URGENCIAS); la tarjeta «TOTAL ANUAL» usa [Total_Consultas_urgencias_Dinamico]: [Total_consultas_urgencias] (COUNT(CONSULTA_URGENCIAS[INGRESO]) en el PBIP) del año elegido o, sin año elegido, del año cerrado.
 - **Consultas del año en curso**: Cálculo: PRIORITARIAS_ACT = CALCULATE(DISTINCTCOUNT(CONSULTA_URGENCIAS[DOCUMENTO]), YEAR(CONSULTA_URGENCIAS[FECHA_FOLIO]) = YEAR(TODAY())). La documentación la define con COUNT.
-- **Promedio mensual de consultas**: Consultas del año en curso divididas entre el número del mes actual. Medida del modelo PROM_CONSULTAS. Por confirmar que sea la de la tarjeta.
+- **Promedio mensual de consultas**: Consultas del año en curso divididas entre el número del mes actual. Tarjeta «PROMEDIO MENSUAL DE CONSULTAS MÉDICAS DE URGENCIAS» con [PROM_CONSULTAS] = DIVIDE(CALCULATE(COUNT(CONSULTA_URGENCIAS[INGRESO]), YEAR(CONSULTA_URGENCIAS[FECHA_FOLIO]) = YEAR(TODAY())), MONTH(TODAY())) (PBIP).
 - **Consultas por año**: PRIORITARIAS_2023 cuenta 2023; PRIORITARIAS_2024 y PRIORITARIAS_2025 cuentan en realidad el año en curso (YEAR(TODAY()-1) y YEAR(TODAY())).
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes y Día.
 - **Botones de vista**: GENERAL, URGENCIAS y OBSTETRICIA cambian los visuales al grupo de consultas elegido.
 - **Botones de grupo de edad**: MAYORES DE EDAD y MENORES DE EDAD.
-- **Tarjetas de consultas**: «CONSULTAS MÉDICAS DE URGENCIAS» y «PROMEDIO MENSUAL DE CONSULTAS MÉDICAS DE URGENCIAS».
+- **Tarjetas de consultas**: «TOTAL ANUAL» y «PROMEDIO MENSUAL DE CONSULTAS MÉDICAS DE URGENCIAS» en el PBIP; la documentación del propietario muestra la primera como «CONSULTAS MÉDICAS DE URGENCIAS».
 - **Gráfico de consultas por mes**: Líneas «CONSULTAS MÉDICAS DE URGENCIAS» con el número de consultas por mes, una línea por año.
 - **Gráfico por clasificación**: Torta «CONSULTAS por CLASIFICACION» con la proporción de cada código de triage.
 - **Tabla de detalle anual**: Matriz de consultas por año (filas) y mes (columnas).
@@ -48,3 +48,4 @@ Muestra cuántas consultas médicas de urgencias se hacen cada mes, compara los 
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
 - **2026-11-03 · v3**: Resultados de la consulta atenciones-06 contra el modelo publicado (2026-11-03) Autor: agente dic-pendientes.
+- **2026-11-30 · v4**: Medidas del gráfico y de las tarjetas confirmadas en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

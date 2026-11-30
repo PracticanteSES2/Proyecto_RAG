@@ -4,8 +4,8 @@ pagina: TIPO LABORATORIO PATOLOGICO
 nombre_funcional: Laboratorios de patología por aseguradora y categoría EPS
 bloque: Histórico
 tablas: [LABORATORIOS_PATOLOGICOS, Calendario]
-actualizado: 2026-11-03
-version: 3
+actualizado: 2026-11-30
+version: 4
 ---
 
 # TIPO LABORATORIO PATOLOGICO
@@ -17,10 +17,10 @@ Muestra cuántos laboratorios de patología corresponden a cada aseguradora y a 
 - **LABORATORIOS_PATOLOGICOS**: La misma tabla de LABORATORIO PATOLOGICO: solicitudes de patología desde 2025-01-01 con aseguradora (nombre del tercero) y categoría EPS.
 
 ## Indicadores
-- **Laboratorios por aseguradora**: Conteo de laboratorios por Aseguradora. Medida por confirmar (en la página principal es Count de Consecutivo).
+- **Laboratorios por aseguradora**: Conteo de laboratorios por Aseguradora. El mapa de árbol usa COUNT(LABORATORIOS_PATOLOGICOS[TipoLaboratorio]) y el anillo por categoría EPS COUNT(LABORATORIOS_PATOLOGICOS[Consecutivo]) (PBIP).
 - **Laboratorios por categoría EPS**: Conteo y porcentaje del total por CategoriaEPS.
-- **Total laboratorios anual**: Igual que en LABORATORIO PATOLOGICO. Por confirmar que use el mismo filtro de fecha de solicitud.
-- **Promedio mensual**: Igual que en LABORATORIO PATOLOGICO (Promedio_Laboratorio_pat). Por confirmar.
+- **Total laboratorios anual**: Igual que en LABORATORIO PATOLOGICO: COUNT(LABORATORIOS_PATOLOGICOS[Consecutivo]) con filtro FechaSolicitud en el año actual (PBIP).
+- **Promedio mensual**: Igual que en LABORATORIO PATOLOGICO: [Promedio_Laboratorio_pat] (PBIP).
 
 ## Visuales
 - **Segmentadores**: ASEGURADORA, Año, Mes y TIPO PATOLOGIA.
@@ -43,3 +43,4 @@ Muestra cuántos laboratorios de patología corresponden a cada aseguradora y a 
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
 - **2026-11-03 · v3**: Correspondencia de la página confirmada con la navegación del PBIR. Autor: agente dic-pendientes.
+- **2026-11-30 · v4**: Medidas del mapa, del anillo y de las tarjetas confirmadas en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

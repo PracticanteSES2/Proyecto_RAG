@@ -4,8 +4,8 @@ pagina: HOSPITALIZACIÓN PARCIAL
 nombre_funcional: Atenciones mensuales en hospitalización parcial
 bloque: Histórico
 tablas: [HOSPITALIZACION_PARCIAL, Calendario, MostrarProyeccion]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # HOSPITALIZACIÓN PARCIAL
@@ -19,8 +19,8 @@ Muestra cuántas atenciones de hospitalización parcial hay cada mes en los últ
 ## Indicadores
 - **Atenciones de hospitalización parcial**: Número de filas (atenciones) del periodo filtrado. Cálculo: ATENCION_HP = COUNTROWS('HOSPITALIZACION_PARCIAL').
 - **Atenciones por año**: Atenciones de un año fijo. Cálculo: ATEHP2025 = CALCULATE([ATENCION_HP], Calendario[Año] = 2025); igual para 2024 y 2026.
-- **Promedio de atenciones**: Promedio mensual de atenciones. Medida por confirmar (en el modelo PROM_ATENCION_HP usa el año anterior cuando no hay filtro de tiempo).
-- **Proyección de atenciones**: Atenciones proyectadas por mes según el crecimiento de los dos años anteriores. Medida por confirmar (en el modelo PROYECCION_ATENHP); solo se ve con «Mostrar proyección» = SI.
+- **Promedio de atenciones**: Promedio mensual de atenciones. Tarjeta «PROMEDIO ATENCIONES» con [PROM_ATENCION_HP]: sin filtro de tiempo, ingresos del año anterior al último año del Calendario divididos entre 12; con años elegidos, suma los promedios de cada año.
+- **Proyección de atenciones**: Atenciones proyectadas por mes según el crecimiento de los dos años anteriores. Línea «PROYECCION» del gráfico con [PROYECCION_ATENHP]; solo se ve con «Mostrar proyección» = SI.
 
 ## Visuales
 - **Segmentadores**: ASEGURADORA, Año, Mes y DIAGNOSTICO.
@@ -36,9 +36,10 @@ Muestra cuántas atenciones de hospitalización parcial hay cada mes en los últ
 
 ## Observaciones
 - **Nombre de página**: Coincide con la página HOSPITALIZACIÓN PARCIAL del PBIP.
-- **Medidas no documentadas**: La documentación lista solo ATENCION_HP y ATEHP2024/2025/2026; las medidas de promedio y proyección de las tarjetas y del gráfico no aparecen. Por confirmar.
-- **Campo del filtro de diagnóstico**: No se documenta qué columna usa el segmentador DIAGNOSTICO (CIE10, CMD o GRD). Por confirmar.
+- **Medidas no documentadas**: La documentación lista solo ATENCION_HP y ATEHP2024/2025/2026; el PBIP confirma que la tarjeta de promedio usa [PROM_ATENCION_HP] y la línea de proyección [PROYECCION_ATENHP].
+- **Campo del filtro de diagnóstico**: Resuelto con el PBIP: el segmentador DIAGNOSTICO usa HOSPITALIZACION_PARCIAL[CIE10].
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medidas de promedio y proyección y campo del segmentador de diagnóstico confirmados en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

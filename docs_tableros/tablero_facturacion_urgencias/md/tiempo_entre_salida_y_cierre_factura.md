@@ -1,21 +1,35 @@
 ---
 tablero: TABLERO FACTURACION URGENCIAS
 pagina: TIEMPO ENTRE SALIDA Y CIERRE FACTURA
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
+nombre_funcional: Tiempo promedio entre la orden de salida y el cierre de la factura
 bloque: Histórico
-tablas: []
-actualizado: 2026-11-12
-version: 1
+tablas: [CALENDARIO, FACTU_PENDIENTE, INGRESOS]
+actualizado: 2026-11-30
+version: 2
 id_pagina: 63f21a18550483588054
 ---
 
 # TIEMPO ENTRE SALIDA Y CIERRE FACTURA
 
 ## Propósito
-Página «TIEMPO ENTRE SALIDA Y CIERRE FACTURA» del informe TABLERO FACTURACION URGENCIAS, la número 11 de 12 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Muestra el promedio en días entre la orden de salida y el cierre de las facturas realizadas por los colaboradores, por mes y comparado por año. Página oculta; se llega con el botón «TIEMPO ENTRE SALIDA Y CIERRE DE FACTURA» de INICIO.
+
+## Fuentes de datos
+- **CALENDARIO**: Tabla calculada con DAX `CALENDAR("2024-01-01",TODAY())`: un día por fila desde 2024-01-01 hasta hoy; filtra las demás tablas por su fecha.
+- **FACTU_PENDIENTE**: Consulta SQL en Import a la base DWSES: ingresos de la unidad de urgencias (URG01, subgrupo de camas 16, AINURGCON = 0) desde 2024-01-01 con su factura, egreso y orden de salida.
+- **INGRESOS**: Consulta SQL en Import a la base DWSES (ADNINGRESO con factura, egreso, usuario del ingreso, usuario de la factura y orden de salida): ingresos desde 2024-01-01 hasta hoy, con estado, anulación y tiempos de cierre.
+
+## Indicadores
+- **Promedio de TIEMPO_SALIDA_CIERRE**: Días promedio entre la orden de salida y la fecha de la factura, en ingresos de la unidad de urgencias. Unidad: días. Cálculo: AVERAGE(FACTU_PENDIENTE[TIEMPO_SALIDA_CIERRE]).
+
+## Visuales
+- **Gráfico de líneas TIEMPO PROMEDIO ENTRE SALIDA Y CIERRE FACTURA (DÍAS)**: Promedio de TIEMPO_SALIDA_CIERRE por mes, una línea por año de CALENDARIO[Date]; filtros sobre INGRESOS: FECHA_FACTURA no vacía, [PRP_ANULADOS] de 0 o más y TIEMPO_CIERRE_FACTURA de 0 o más.
+- **Segmentaciones**: Año, Mes y Día de CALENDARIO[Date].
+- **Botones de navegación**: Un botón lleva a INICIO.
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
+- **Tabla distinta a INICIO**: Esta página promedia FACTU_PENDIENTE (solo unidad de urgencias URG01); la tarjeta de INICIO promedia INGRESOS[TIEMPO_SALIDA_FACTURA] (todos los ingresos desde 2024).
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido completado: propósito, fuentes, indicadores, visuales, filtros y navegación (fuente: Word «1 Documentacion Tablero Facturación Urgencias - Inicio.docx» / PBIP).

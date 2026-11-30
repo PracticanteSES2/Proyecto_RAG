@@ -4,8 +4,8 @@ pagina: TRIAGES OBSTÉTRICOS
 nombre_funcional: Volumen y clasificación de triages obstétricos
 bloque: Histórico
 tablas: [OPORTUNIDAD_TRIAGE, Calendario, TERCERO]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # TRIAGES OBSTÉTRICOS
@@ -17,9 +17,9 @@ Muestra cuántos triages obstétricos se hacen cada mes, compara los años y su 
 - **OPORTUNIDAD_TRIAGE**: Triages desde 2023-01-01 hasta hoy con clasificación, asegurador, fecha, hora, día de la semana, grupo de edad y minutos de espera; excluye el código UA. Es la misma tabla de la página TRIAGE general.
 
 ## Indicadores
-- **Total triages**: Número de triages obstétricos del periodo. Medida de la tarjeta por confirmar; la documentación lista TRIAGES_2024, TRIAGES_2025 y TRIAGES_2026.
+- **Total triages**: Número de triages obstétricos del año en curso. Tarjeta «TOTAL TRIAGES» con DISTINCTCOUNT(OPORTUNIDAD_TRIAGE[OID_TRIAGE]) y filtro de visual Calendario[Date] en el año actual (PBIP).
 - **Triages por año**: Triages de un año fijo. Cálculo: TRIAGES_2025 = CALCULATE(COUNT(OPORTUNIDAD_TRIAGE[OID_TRIAGE]), YEAR(OPORTUNIDAD_TRIAGE[FECHA]) = 2025); igual para 2024 y 2026.
-- **Promedio mensual triages**: Promedio de triages por mes. Medida por confirmar.
+- **Promedio mensual triages**: Triages del periodo divididos entre el número del mes actual. Tarjeta «PROMEDIO MENSUAL TRIAGES» con [PROM_TRIAGE] = DISTINCTCOUNT(OPORTUNIDAD_TRIAGE[OID_TRIAGE])/MONTH(TODAY()) y filtro de visual en el año actual (PBIP).
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes y casillas MAYORES DE EDAD / MENORES DE EDAD.
@@ -36,10 +36,11 @@ Muestra cuántos triages obstétricos se hacen cada mes, compara los años y su 
 
 ## Observaciones
 - **Nombre de página**: Coincide con la página TRIAGES OBSTÉTRICOS del PBIP.
-- **Filtro obstétrico no documentado**: La consulta trae todos los triages; la documentación no dice cómo la página se limita a los códigos -G (la captura solo muestra códigos -G). Por confirmar.
+- **Filtro obstétrico no documentado**: Según el PBIP la página filtra OPORTUNIDAD_TRIAGE[DESCRI_TRIGE] a CONSULTA EXTERNA OBSTETRICA, EMERGENCIA OBSTETRICA, NO URGENTE OBSTETRICA, URGENCIA MEDICA OBSTETRICA y URGENCIA OBSTETRICA.
 - **Medidas de año fijo**: Las medidas TRIAGES_2024/2025/2026 tienen el año escrito en la fórmula y no siguen al año seleccionado.
-- **Total distinto a la torta**: En la captura la tarjeta de total no coincide con la suma de la torta; la tarjeta parece limitarse a un año. Por confirmar.
+- **Total distinto a la torta**: Según el PBIP la tarjeta de total se limita al año actual y la torta a los años 2024 y 2025 (OPORTUNIDAD_TRIAGE[AÑO]); por eso no coinciden.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medidas de las tarjetas y filtros de página y de la torta confirmados en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

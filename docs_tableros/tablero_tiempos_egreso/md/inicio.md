@@ -1,21 +1,46 @@
 ---
 tablero: TABLERO TIEMPOS EGRESO
 pagina: INICIO
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
-bloque: Histórico
-tablas: []
-actualizado: 2026-11-12
-version: 1
+nombre_funcional: Tiempos promedio del egreso del día por etapa y total
+bloque: Día
+tablas: [CALENDARIO, EGRESOS_DIA, FACTURACION_DIA, QR_CAMAS_DIA]
+actualizado: 2026-11-30
+version: 2
 id_pagina: c0bdf99b73fb789b8af3
 ---
 
 # INICIO
 
 ## Propósito
-Página «INICIO» del informe TABLERO TIEMPOS EGRESO, la número 1 de 16 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Muestra en tarjetas los tiempos promedio del día (tablas en DirectQuery) de cada etapa del egreso: egreso de enfermería, egreso por facturación, llegada del orientador y retiro de invasivos, y el tiempo promedio total por ingreso [TIEMPO_PROMEDIO_DIA]. Sus botones llevan a ENFERMERIA, FACTURACIÓN, RETIRO INVASIVOS, ORIENTADOR y DATOS HISTORICOS. Página visible del informe; se llega desde HISTORICOS, DATOS HISTORICOS, FACTURACIÓN, ENFERMERIA, RETIRO INVASIVOS, ORIENTADOR y DATOS EGRESO.
+
+## Fuentes de datos
+- **CALENDARIO**: Tabla calculada con DAX: CALENDAR("2025-01-01",TODAY()).
+- **EGRESOS_DIA**: Tabla en DirectQuery con consulta SQL a la base DWSES. Condiciones SQL: IM.HCITIPIND = 5; CAST(F.HCFECFOL AS DATE) = CAST(GETDATE() AS DATE); F.HCNTIPHIS IN (80); ….
+- **FACTURACION_DIA**: Tabla en DirectQuery con consulta SQL a la base DWSES. Condiciones SQL: Z.ADNINGRESO = B.OID; Q.ADNINGRES = B.OID; C.ADNINGRESO=B.AINCONSEC; ….
+- **QR_CAMAS_DIA**: Tabla en DirectQuery con consulta SQL a la base DWSES. Condiciones SQL: I.OID=J.TFACTURACION; TFTIPPERFIL IN (1); A.ADNINGRESO IS NOT NULL; ….
+
+## Indicadores
+- **TIEMPO PROMEDIO EGRESO ENFERMERÍA**: Promedio de EGRESOS_DIA[MINUTOS_DIF]. Unidad: minutos. Cálculo: AVERAGE(EGRESOS_DIA[MINUTOS_DIF]).
+- **TIEMPO PROMEDIO EGRESO FACTURACIÓN**: Promedio de FACTURACION_DIA[TIEMPO_FACTURACION]. Unidad: minutos. Cálculo: AVERAGE(FACTURACION_DIA[TIEMPO_FACTURACION]).
+- **TIEMPO PROMEDIO ORIENTADOR**: Promedio de QR_CAMAS_DIA[TIEMPO_ORIENTADOR_C]. Unidad: minutos. Cálculo: AVERAGE(QR_CAMAS_DIA[TIEMPO_ORIENTADOR_C]).
+- **TIEMPO PROMEDIO RETIRO DE INVASIVOS**: Promedio de QR_CAMAS_DIA[TIEMPO_SALIDA_ENFERMERIA]. Unidad: minutos. Cálculo: AVERAGE(QR_CAMAS_DIA[TIEMPO_SALIDA_ENFERMERIA]); QR_CAMAS_DIA[TIEMPO_SALIDA_ENFERMERIA] es una columna calculada: DATEDIFF(QR_CAMAS_DIA[FECHA_SALIDA_FACT],QR_CAMAS_DIA[FechaCambio],MINUTE).
+- **TIEMPO_PROMEDIO_DIA**: Medida [TIEMPO_PROMEDIO_DIA]: calcula la división de la medida TIEMPO_TOTAL_EGRESO entre la medida EGRESOS_DIA. Unidad: minutos por ingreso ([TIEMPO_TOTAL_EGRESO] en minutos entre [EGRESOS_DIA]). Cálculo: CALENDARIO[TIEMPO_PROMEDIO_DIA]; medida: DIVIDE([TIEMPO_TOTAL_EGRESO],[EGRESOS_DIA]).
+
+## Visuales
+- **Tarjeta TIEMPO PROMEDIO EGRESO ENFERMERÍA**: Campos: TIEMPO PROMEDIO EGRESO ENFERMERÍA (AVERAGE(EGRESOS_DIA[MINUTOS_DIF])). Filtros: EGRESOS_DIA[MINUTOS_DIF] >= 0 y EGRESOS_DIA[MINUTOS_DIF] ≠ vacío.
+- **Tarjeta TIEMPO PROMEDIO EGRESO FACTURACIÓN**: Campos: TIEMPO PROMEDIO EGRESO FACTURACIÓN (AVERAGE(FACTURACION_DIA[TIEMPO_FACTURACION])). Filtros: FACTURACION_DIA[TIEMPO_FACTURACION] >= 0.
+- **Tarjeta TIEMPO PROMEDIO ORIENTADOR**: Campos: TIEMPO PROMEDIO ORIENTADOR (AVERAGE(QR_CAMAS_DIA[TIEMPO_ORIENTADOR_C])). Filtros: QR_CAMAS_DIA[TIEMPO_ORIENTADOR_C] >= 0.
+- **Tarjeta TIEMPO PROMEDIO RETIRO DE INVASIVOS**: Campos: TIEMPO PROMEDIO RETIRO DE INVASIVOS (AVERAGE(QR_CAMAS_DIA[TIEMPO_SALIDA_ENFERMERIA])). Filtros: QR_CAMAS_DIA[TIEMPO_SALIDA_ENFERMERIA] >= 0.
+- **Tarjeta TIEMPO_PROMEDIO_DIA**: Campos: TIEMPO_PROMEDIO_DIA (CALENDARIO[TIEMPO_PROMEDIO_DIA]). Filtros: QR_CAMAS_DIA[TIEMPO_ORIENTADOR_C] >= 0.
+- **Botones de navegación**: Un botón lleva a ENFERMERIA, un botón lleva a FACTURACIÓN, un botón lleva a RETIRO INVASIVOS, un botón lleva a ORIENTADOR y «DATOS HISTÓRICOS» lleva a DATOS HISTORICOS.
+
+## Reglas de negocio
+- **Filtro de página**: SERVICIOS[HSUNOMBRE] no en ('ATENCION DOMICILIARIA', 'BLOQUEAR', 'BLOQUEAR - AISLAMIENTO NEONATAL', 'BLOQUEAR - CUIDADO BASICO NEONATAL', 'BLOQUEAR - CUIDADO INTENSIVO NEONATAL', 'BLOQUEAR - CUIDADO INTERMEDIO NEONATAL', 'BLOQUEAR - MEDICINA PREPAGADA NORTE', 'BLOQUEAR - UNIDAD DE CUIDADOS INTENSIVOS', 'BLOQUEAR - URGENCIAS OBS SALA 2', 'BLOQUEAR - URGENCIAS OBS SALA 3', 'BLOQUEAR - URGENCIAS OBS SALA 4', 'BLOQUEAR-CUIDADO INTERMEDIO ADULTO', 'BLOQUEAR-UNIDAD POLIVALENTE', 'CAMAS MAL CREADAS EN EL SISTEMA', 'CUIDADO ESPECIAL', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'HOSPITALIZACION PARCIAL', 'IMAGENES', 'OBSTETRICIA', 'QUIROFANO', 'SALA AZUL 3 PISO', 'SALA TUCAN', 'UNIDAD DE CUIDADO INTENSIVO', 'UNIDAD NEUROCARDIOVASCULAR', 'URGENCIAS', 'POLIVALENTE', 'URGENCIAS 2 PISO')
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
+- **Bloque deducido**: Se asignó el bloque Día según el modo de las tablas de la página. Por confirmar.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido de la página completado desde el PBIP: tablas, indicadores, visuales, filtros y navegación (fuente: PBIP «TABLERO_TIEMPOS_EGRESO»).

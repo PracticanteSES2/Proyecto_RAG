@@ -4,8 +4,8 @@ pagina: OPORTUNIDAD TRIAGE
 nombre_funcional: Tiempo de espera para la clasificación de triage
 bloque: Histórico
 tablas: [OPORTUNIDAD_TRIAGE, Calendario, TERCERO]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # OPORTUNIDAD TRIAGE
@@ -17,7 +17,7 @@ Muestra el tiempo promedio, en minutos, entre la llegada del paciente y su clasi
 - **OPORTUNIDAD_TRIAGE**: La misma tabla de la página TRIAGE: triages desde 2023-01-01 hasta hoy, sin el código UA, con la columna MIN de minutos de espera.
 
 ## Indicadores
-- **Oportunidad del triage**: Minutos entre el registro de llegada (HCCFECTUR) y la hora del triage (HCTFECTRI). Columna OPORTUNIDAD_TRIAGE[MIN]; el gráfico muestra su promedio por mes (medida del gráfico por confirmar).
+- **Oportunidad del triage**: Minutos entre el registro de llegada (HCCFECTUR) y la hora del triage (HCTFECTRI). Columna OPORTUNIDAD_TRIAGE[MIN]; el gráfico usa [PROMEDIO_TRIAGE_2025] y [PROMEDIO_TRIAGE_2026] (AVERAGE de MIN por año de FECHA) y la matriz AVERAGE(OPORTUNIDAD_TRIAGE[MIN]).
 - **Promedio de triage por año fijo**: Cálculo: PROMEDIO_TRIAGE_2025 = CALCULATE(AVERAGE(OPORTUNIDAD_TRIAGE[MIN]), YEAR(OPORTUNIDAD_TRIAGE[FECHA]) = 2025); igual para 2026.
 - **Tiempo de triage calculado**: Columna TIEMPO_TRIAGE_PROM = DATEDIFF(OPORTUNIDAD_TRIAGE[LLEGADA_PORTERO], OPORTUNIDAD_TRIAGE[FECHA_TRIAGE], MINUTE); la usan las medidas pediátricas.
 
@@ -40,7 +40,9 @@ Muestra el tiempo promedio, en minutos, entre la llegada del paciente y su clasi
 - **Promedio 2024 del modelo**: En el modelo PROMEDIO_TRIAGE_2024 filtra el año 2025, aunque la documentación dice 2024.
 - **Sin meta**: La documentación no define meta ni semáforo para este tiempo. Por confirmar.
 - **Etiqueta sin formato**: En una captura el valor de febrero de 2026 aparece con muchos decimales (5,469387755102041).
+- **Filtro de página obstétrico**: En el PBIP esta página tiene el mismo filtro de página que OPORTUNIDAD TRIAGE OBSTETRICO (DESCRI_TRIGE en las clasificaciones obstétricas). Por confirmar si es intencional.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medidas del gráfico confirmadas en el PBIP; se anota el filtro de página (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

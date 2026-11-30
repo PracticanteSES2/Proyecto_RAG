@@ -4,8 +4,8 @@ pagina: OBSERVACIONES OBSTETRICAS
 nombre_funcional: Pacientes obstétricas en observación por mes
 bloque: Histórico
 tablas: [OBSERVADOS, Calendario, TERCERO]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # OBSERVACIONES OBSTETRICAS
@@ -19,7 +19,7 @@ Muestra cuántas pacientes obstétricas quedan en observación cada mes y compar
 ## Indicadores
 - **Observados por año**: Ingresos en observación de un año fijo. Cálculo: OBSERVADOS_2025 = CALCULATE(COUNT(OBSERVADOS[HCENTRIAGE]), YEAR(OBSERVADOS[fecha]) = 2025); igual para 2024.
 - **Promedio pacientes observados**: Total del año dividido por los meses con datos hasta hoy. Medida Promedio_OBS_Dinamico: usa el año seleccionado o, si no hay, el año anterior cerrado, y solo cuenta meses con actividad.
-- **Observados año actual**: Total de pacientes en observación del año en curso. Medida de la tarjeta por confirmar.
+- **Observados año actual**: Pacientes en observación. Tarjeta «OBSERVADOS AÑO ACTUAL» con [TOTAL_OBS]: triages distintos (HCENTRIAGE) del año elegido o, sin año elegido, del año cerrado; no del año en curso como dice su rótulo.
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes y casillas MAYORES DE EDAD / MENORES DE EDAD.
@@ -35,10 +35,11 @@ Muestra cuántas pacientes obstétricas quedan en observación cada mes y compar
 
 ## Observaciones
 - **Nombre de página**: En Power BI la página se llama OBSERVACIONES OBSTETRICAS; la documentación del propietario la titula «PACIENTES OBSERVADOS OBSTETRICIA».
-- **Filtro obstétrico no documentado**: La consulta incluye también el área 2 (urgencias); la documentación no dice qué filtro deja solo las pacientes obstétricas. Por confirmar.
+- **Filtro obstétrico no documentado**: Según el PBIP la página filtra OPORTUNIDAD_TRIAGE[DESCRI_TRIGE] a CONSULTA EXTERNA OBSTETRICA, EMERGENCIA OBSTETRICA, NO URGENTE OBSTETRICA, URGENCIA MEDICA OBSTETRICA y URGENCIA OBSTETRICA.
 - **Columna MENORES repetida**: La consulta calcula dos veces la columna MENORES; en el modelo quedan MENORES y MENORES2.
-- **Tarjeta año actual**: Las medidas documentadas son de años fijos (2024 y 2025) o del año anterior cerrado; ninguna corresponde a «año actual». Por confirmar.
+- **Tarjeta año actual**: Según el PBIP la tarjeta usa [TOTAL_OBS], que sin año elegido muestra el año cerrado; el rótulo «AÑO ACTUAL» no coincide con el cálculo.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medida de la tarjeta y filtro de página confirmados en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

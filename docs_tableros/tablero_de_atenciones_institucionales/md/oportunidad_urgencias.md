@@ -4,8 +4,8 @@ pagina: OPORTUNIDAD URGENCIAS
 nombre_funcional: Tiempo de espera para la consulta médica de urgencias
 bloque: Histórico
 tablas: [CONSULTA_URGENCIAS, Calendario, TERCERO]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # OPORTUNIDAD URGENCIAS
@@ -20,7 +20,7 @@ Muestra el tiempo promedio, en minutos, hasta la consulta médica de urgencias, 
 - **Tiempo calculado para la consulta**: Minutos hasta el primer folio. Columna TIEMPO_CONSULTA_CALCULADA: desde la admisión si el triage es II o no hay triage; desde la hora del triage en los demás casos.
 - **Tiempo desde la admisión**: Columna tiempo_consulta = DATEDIFF(CONSULTA_URGENCIAS[FECHA_ADMISION], CONSULTA_URGENCIAS[FECHA_FOLIO], MINUTE).
 - **Oportunidad del año en curso**: Cálculo: TIEMPO_OPORTUNIDAD_PRIORITARIAS_ACT = CALCULATE(AVERAGE(CONSULTA_URGENCIAS[tiempo_consulta]), YEAR(CONSULTA_URGENCIAS[FECHA_FOLIO]) = YEAR(TODAY())); existen versiones fijas para 2023, 2025 y 2026.
-- **Promedio del gráfico**: Promedio de minutos por mes. Columna promediada por confirmar (tiempo_consulta o TIEMPO_CONSULTA_CALCULADA).
+- **Promedio del gráfico**: Promedio de minutos por mes. El gráfico y la matriz usan AVERAGE(CONSULTA_URGENCIAS[TIEMPO_CONSULTA_CALCULADA]) (PBIP).
 
 ## Visuales
 - **Segmentadores**: Clasificación Triage, ASEGURADOR, Año, Mes, Día y casillas MAYORES DE EDAD / MENORES DE EDAD.
@@ -44,3 +44,4 @@ Muestra el tiempo promedio, en minutos, hasta la consulta médica de urgencias, 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Columna promediada por el gráfico confirmada en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

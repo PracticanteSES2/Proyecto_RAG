@@ -1,21 +1,44 @@
 ---
 tablero: TABLERO TIEMPOS EGRESO
 pagina: DATOS HISTORICOS
-nombre_funcional: Contenido por confirmar (solo consta el nombre de la página)
+nombre_funcional: Medidores de los tiempos promedio históricos del egreso
 bloque: Histórico
-tablas: []
-actualizado: 2026-11-12
-version: 1
+tablas: [CALENDARIO, HISTORICO, SERVICIOS]
+actualizado: 2026-11-30
+version: 2
 id_pagina: 7f411710e18b4004d915
 ---
 
 # DATOS HISTORICOS
 
 ## Propósito
-Página «DATOS HISTORICOS» del informe TABLERO TIEMPOS EGRESO, la número 3 de 16 en Power BI. Solo consta su nombre en el catálogo de enlaces: no hay PBIP con sus visuales, filtros ni segmentadores, así que su contenido está por confirmar. El modelo completo (tablas, columnas, medidas y relaciones) está en la página GENERAL y en el diccionario del tablero.
+Muestra en medidores los tiempos promedio históricos de entrega de documentos, orden de salida, retiro de invasivos y orientador (tabla HISTORICO), con segmentadores de año, mes y servicio. Sus botones llevan a las páginas de detalle de cada tiempo. Página oculta en el informe; se llega desde INICIO, TIEMPO ENTRE EL MEDICO Y EGRESO ENFERMERIA , TIEMPO ENTRE ENFERMERIA Y FACTURACION, TIEMPO ENTRE DOCUMENTACION E ENVASIVOS, TIEMPO LLEGADA ORIENTADOR CAMA, TIEMPO EGRESO  ENFERMERIA , TIEMPO EGRESO FACTURACION, TIEMPO RETIRO INVASIVOS y TIEMPO LLEGADA ORIENTADOR.
+
+## Fuentes de datos
+- **CALENDARIO**: Tabla calculada con DAX: CALENDAR("2025-01-01",TODAY()).
+- **HISTORICO**: Tabla en Import con consulta SQL a la base DWSES. Condiciones SQL: IM.HCITIPIND = 5; F.HCFECFOL >= '2025-01-01'; F.HCFECFOL < DATEADD(DAY, 1, CAST(GETDATE() AS DATE)); ….
+- **SERVICIOS**: Tabla en Import con consulta SQL a la base DWSES.
+
+## Indicadores
+- **TIEMPO PROMEDIO ENTREGA DOCUMENTOS**: Promedio de HISTORICO[TIEMPO_ENFERMERIA]. Unidad: horas. Cálculo: AVERAGE(HISTORICO[TIEMPO_ENFERMERIA]).
+- **TIEMPO PROMEDIO ORDEN SALIDA**: Medida [PROM_TIEMPO_FACTURACION_HISTORICO]: promedio de HISTORICO[TIEMPO_FACTURACION] en las filas con valor mayor o igual a 0, redondeado a 2 decimales. Unidad: minutos (HISTORICO[TIEMPO_FACTURACION] es un DATEDIFF en minutos). Cálculo: HISTORICO[PROM_TIEMPO_FACTURACION_HISTORICO]; medida: ROUND( AVERAGEX( FILTER( HISTORICO, HISTORICO[TIEMPO_FACTURACION] >= 0 ), HISTORICO[TIEMPO_FACTURACION] ), 2 ).
+- **TIEMPO PROMEDIO RETIRO INVASIVOS**: Promedio de HISTORICO[TIEMPO_RETIRO]. Unidad: minutos. Cálculo: AVERAGE(HISTORICO[TIEMPO_RETIRO]).
+- **TIEMPO PROMEDIO ORIENTADOR**: Promedio de HISTORICO[TIEMPO_ORIENTADOR]. Unidad: minutos. Cálculo: AVERAGE(HISTORICO[TIEMPO_ORIENTADOR]).
+
+## Visuales
+- **Medidor TIEMPO PROMEDIO ENTREGA DOCUMENTOS**: Campos: TIEMPO PROMEDIO ENTREGA DOCUMENTOS (AVERAGE(HISTORICO[TIEMPO_ENFERMERIA])). Filtros: HISTORICO[TIEMPO_ENFERMERIA] >= 0.
+- **Medidor TIEMPO PROMEDIO ORDEN SALIDA**: Campos: TIEMPO PROMEDIO ORDEN SALIDA (HISTORICO[PROM_TIEMPO_FACTURACION_HISTORICO]). Filtros: HISTORICO[TIEMPO_FACTURACION] >= 0 y HISTORICO[TIEMPO_FACTURACION] <= 300.
+- **Medidor TIEMPO PROMEDIO RETIRO INVASIVOS**: Campos: TIEMPO PROMEDIO RETIRO INVASIVOS (AVERAGE(HISTORICO[TIEMPO_RETIRO])). Filtros: HISTORICO[TIEMPO_RETIRO] >= 0 y HISTORICO[TIEMPO_RETIRO] <= 480.
+- **Medidor TIEMPO PROMEDIO ORIENTADOR**: Campos: TIEMPO PROMEDIO ORIENTADOR (AVERAGE(HISTORICO[TIEMPO_ORIENTADOR])). Filtros: HISTORICO[TIEMPO_ORIENTADOR] >= 0.
+- **Segmentaciones**: Filtran la página por CALENDARIO[Date] (Año), CALENDARIO[Date] (Mes) y SERVICIOS[HSUNOMBRE].
+- **Botones de navegación**: Un botón lleva a INICIO, «TIEMPO EGRESO ENFERMERIA» lleva a TIEMPO EGRESO ENFERMERIA , «TIEMPO EGRESO FACTURACION» lleva a TIEMPO EGRESO FACTURACION, «TIEMPO RETIRO INVASIVOS» lleva a TIEMPO RETIRO INVASIVOS y «TIEMPO LLEGADA ORIENTADOR» lleva a TIEMPO LLEGADA ORIENTADOR.
+
+## Reglas de negocio
+- **Filtro de página**: SERVICIOS[HSUNOMBRE] no en ('ATENCION DOMICILIARIA', 'BLOQUEAR', 'BLOQUEAR - AISLAMIENTO NEONATAL', 'BLOQUEAR - CUIDADO BASICO NEONATAL', 'BLOQUEAR - CUIDADO INTENSIVO NEONATAL', 'BLOQUEAR - CUIDADO INTERMEDIO NEONATAL', 'BLOQUEAR - MEDICINA PREPAGADA NORTE', 'BLOQUEAR - UNIDAD DE CUIDADOS INTENSIVOS', 'BLOQUEAR - URGENCIAS OBS SALA 2', 'BLOQUEAR - URGENCIAS OBS SALA 3', 'BLOQUEAR - URGENCIAS OBS SALA 4', 'BLOQUEAR-CUIDADO INTERMEDIO ADULTO', 'BLOQUEAR-UNIDAD POLIVALENTE', 'CAMAS MAL CREADAS EN EL SISTEMA', 'CUIDADO ESPECIAL', 'CUIDADO INTERMEDIO NORTE', 'CUIDADO INTERMEDIO SUR', 'HOSPITALIZACION NEONATOS', 'HOSPITALIZACION PARCIAL', 'IMAGENES', 'OBSTETRICIA', 'QUIROFANO', 'SALA AZUL 3 PISO', 'SALA TUCAN', 'UNIDAD NEUROCARDIOVASCULAR', 'URGENCIAS', 'URGENCIAS 2 PISO', 'POLIVALENTE', 'UNIDAD DE CUIDADO INTENSIVO')
 
 ## Observaciones
-- **Contenido por confirmar**: No constan los visuales, indicadores, filtros ni segmentadores de esta página. Por confirmar con el propietario del tablero o con el PBIP del informe.
+- **Bloque deducido**: Se asignó el bloque Histórico según el modo de las tablas de la página. Por confirmar.
 
 ## Historial de cambios
 - **2026-11-12 · v1**: Página registrada desde el catálogo de enlaces de Power BI; contenido por confirmar.
+- **2026-11-30 · v2**: Contenido de la página completado desde el PBIP: tablas, indicadores, visuales, filtros y navegación (fuente: PBIP «TABLERO_TIEMPOS_EGRESO»).

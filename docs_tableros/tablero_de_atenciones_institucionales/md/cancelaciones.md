@@ -4,8 +4,8 @@ pagina: CANCELACIONES
 nombre_funcional: Cirugías canceladas por mes y por asegurador
 bloque: Histórico
 tablas: [CIRUGIAS_PENDIENTES, Calendario]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # CANCELACIONES
@@ -17,7 +17,7 @@ Muestra cuántas cirugías programadas se cancelan cada mes y con qué asegurado
 - **Solicitudes de cirugía**: Solicitudes de cirugía programada (TipoCirugiaOid = 1) planeadas desde 2025-01-01, con paciente, EPS, especialidad, procedimientos, médico, estado actual y la primera fecha de cada estado quirúrgico. FECHA es la fecha en que se planeó. Tabla del modelo por confirmar (CIRUGIAS_PENDIENTES u OPORTUNIDAD CIRUGIA, que traen las mismas columnas).
 
 ## Indicadores
-- **Cirugías canceladas**: Número de solicitudes canceladas. Cálculo por confirmar (conteo de solicitudes con estado cancelado).
+- **Cirugías canceladas**: Número de solicitudes en estado «Paciente Cancelado». Cálculo: COUNT(CIRUGIAS_PENDIENTES[PROCEDIMIENTO]) con el filtro CIRUGIAS_PENDIENTES[ESTADO ACTUAL] = 'Paciente Cancelado' en el gráfico, en las barras por asegurador y en la matriz.
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes y ESPECIALIDAD.
@@ -32,10 +32,11 @@ Muestra cuántas cirugías programadas se cancelan cada mes y con qué asegurado
 
 ## Observaciones
 - **Nombre de página**: Coincide con la página CANCELACIONES del PBIP.
-- **Misma consulta que PENDIENTES**: La documentación usa la misma consulta para CANCELACIONES y PENDIENTES y no indica el filtro que separa las canceladas. Por confirmar si se filtra por ESTADO ACTUAL o por la fecha de «Paciente Cancelado».
+- **Misma consulta que PENDIENTES**: CANCELACIONES y PENDIENTES usan la misma tabla CIRUGIAS_PENDIENTES; según el PBIP las canceladas se separan con el filtro de visual ESTADO ACTUAL = 'Paciente Cancelado', no por la fecha de ese estado.
 - **Rótulos de eje**: En la captura, el eje del gráfico de líneas y el de barras dicen «PENDIENTES» aunque muestran cancelaciones.
 - **Periodo descrito**: La documentación dice «desde el año anterior hasta la fecha», pero la consulta tiene la fecha fija 2025-01-01.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Cálculo de cirugías canceladas confirmado en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

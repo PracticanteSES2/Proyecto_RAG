@@ -4,8 +4,8 @@ pagina: TRIAGE
 nombre_funcional: Volumen mensual de triages y su clasificación
 bloque: Histórico
 tablas: [OPORTUNIDAD_TRIAGE, Calendario, TERCERO, MostrarProyeccion]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # TRIAGE
@@ -22,7 +22,7 @@ Muestra cuántos triages se hacen cada mes, compara los años, proyecta el año 
 - **Triages del año anterior**: Cálculo: Triages_Año_Anterior = CALCULATE([TOTAL_TRIAGES], SAMEPERIODLASTYEAR(Calendario[Date])).
 - **Crecimiento de triages**: Variación frente al mismo periodo del año anterior. Cálculo: Crecimiento_TRIAGES = DIVIDE([TOTAL_TRIAGES] - [Triages_Año_Anterior], [Triages_Año_Anterior]).
 - **Proyección mensual de triages**: Medida Proyeccion_Mensual_Visible: triages del mismo mes del año anterior × (1 + crecimiento de ese mes entre los dos años anteriores); solo con «Mostrar proyección» = SI.
-- **Tarjetas de triages**: Total anual, promedio mensual y promedio diario de triages. Medidas por confirmar; el modelo tiene Total_Triages_Dinamico, Promedio_Triages_Dinamico y Promedio_Triages_Diario_Dinamico, que usan el año elegido o, sin año elegido, el año cerrado.
+- **Tarjetas de triages**: Total anual, promedio mensual y promedio diario de triages del año elegido o, sin año elegido, del año cerrado. Tarjetas «TRIAGES ANUALES» con [Total_Triages_Dinamico], «PROMEDIO MENSUAL TRIAGES» con [Promedio_Triages_Dinamico] y «PROMEDIO TRIAGES DIARIOS» con [Promedio_Triages_Diario_Dinamico] (PBIP).
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes y Día.
@@ -45,9 +45,10 @@ Muestra cuántos triages se hacen cada mes, compara los años, proyecta el año 
 - **Nombre de página**: Coincide con la página TRIAGE del PBIP.
 - **Conteo distinto entre medidas**: TOTAL_TRIAGES cuenta triages distintos y TRIAGES_20xx cuenta filas; pueden diferir si un triage se repite.
 - **Proyección distinta al modelo**: La documentación toma el año con MAX(Calendario[Año]); el modelo usa el año elegido o, si no hay, el año en curso. Los comentarios de la fórmula hablan de «cirugías» porque se copió de esa página.
-- **Torta con otro periodo**: En la captura la torta suma varios años mientras las tarjetas muestran solo el año en curso. Por confirmar.
+- **Torta con otro periodo**: Según el PBIP la torta cuenta COUNT(OPORTUNIDAD_TRIAGE[OID_TRIAGE]) con el contexto de los segmentadores, mientras la tarjeta de total fija el año (elegido o cerrado); sin año elegido suman periodos distintos.
 - **Medidas sin uso claro**: La documentación lista PROMEDIO_TRIAGE_20xx y medidas pediátricas que no corresponden a ningún visual de esta página.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medidas de las tarjetas confirmadas en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

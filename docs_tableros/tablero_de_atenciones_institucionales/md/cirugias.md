@@ -4,8 +4,8 @@ pagina: CIRUGÍAS
 nombre_funcional: Volumen mensual de cirugías realizadas y oportunidad quirúrgica
 bloque: Histórico
 tablas: [CIRUGIAS, OPORTUNIDAD CIRUGIA, Calendario, MostrarProyeccion]
-actualizado: 2026-10-28
-version: 2
+actualizado: 2026-11-30
+version: 3
 ---
 
 # CIRUGÍAS
@@ -15,15 +15,15 @@ Muestra cuántas cirugías se realizan cada mes, compara los años y permite ver
 
 ## Fuentes de datos
 - **CIRUGIAS**: Cirugías realizadas (vista CIRUGIAS_DWSES) con su ingreso, aseguradora y EPS; FECHA es la fecha de la cirugía sin hora. La consulta no tiene filtro de fechas (el filtro está comentado).
-- **OPORTUNIDAD CIRUGIA**: Solicitudes de cirugía programada (TipoCirugiaOid = 1) planeadas desde 2025-01-01, con la primera fecha en que pasaron por cada estado quirúrgico. Por confirmar que es la fuente del indicador de oportunidad.
+- **OPORTUNIDAD CIRUGIA**: Solicitudes de cirugía programada (TipoCirugiaOid = 1) planeadas desde 2025-01-01, con la primera fecha en que pasaron por cada estado quirúrgico. Es la fuente del medidor de oportunidad (columna calculada OPORTUNIDAD).
 
 ## Indicadores
-- **Cirugías realizadas**: Número de cirugías del periodo filtrado. Cálculo: TOTAL_CIRUGIAS = COUNT(CIRUGIAS[CEDULA]) (medida tomada del modelo; por confirmar que es la de la tarjeta).
+- **Cirugías realizadas**: Número de cirugías del periodo filtrado. La tarjeta «CIRUGÍAS REALIZADAS» y la matriz usan COUNT(CIRUGIAS[INGRESO]) (PBIP). El modelo tiene además [TOTAL_CIRUGIAS] = COUNT(CIRUGIAS[CEDULA]), que usan [Cirugias_Año_Actual] y la proyección.
 - **Promedio mensual de cirugías**: Cirugías divididas por el número del mes actual. Cálculo: PROM_CIRUGÍAS = COUNT(CIRUGIAS[INGRESO])/MONTH(TODAY()).
 - **Cirugías año actual**: Cirugías del año en curso. Cálculo: Cirugias_Año_Actual = CALCULATE([TOTAL_CIRUGIAS], Calendario[Año]=YEAR(TODAY())).
 - **Cirugías año anterior**: Cirugías del año anterior según la fecha de cirugía. Cálculo: CALCULATE(COUNT(CIRUGIAS[CUPS]), YEAR(CIRUGIAS[FECHA_CIRUGIA]) = YEAR(TODAY())-1).
 - **Proyección de cirugías**: Para cada mes, cirugías del mismo mes del año anterior multiplicadas por (1 + crecimiento entre ese mes del año anterior y el de hace dos años). Medida PROYECCION_CIRUGIAS; solo se muestra si «Mostrar proyección» = SI.
-- **Oportunidad de cirugía ambulatoria**: Promedio de días de oportunidad de la cirugía ambulatoria. Medida por confirmar (posiblemente la columna OPORTUNIDAD de OPORTUNIDAD CIRUGIA, días entre Planeada y Paciente En Salida).
+- **Oportunidad de cirugía ambulatoria**: Promedio de días de oportunidad de la cirugía ambulatoria. Cálculo: AVERAGE('OPORTUNIDAD CIRUGIA'[OPORTUNIDAD]); OPORTUNIDAD = DATEDIFF en días entre Planeada y Paciente En Salida (los extremos se invierten cuando la solicitud pasó por Paciente En Tramite Clinico/ADM). Unidad: días.
 
 ## Visuales
 - **Segmentadores**: ASEGURADOR, Año, Mes, ESPECIALIDAD y TIPO INGRESO en la parte superior, más un segmentador TIPO que filtra la cirugía según su tipo de origen.
@@ -44,8 +44,11 @@ Muestra cuántas cirugías se realizan cada mes, compara los años y permite ver
 - **Proyección sin año seleccionado**: PROYECCION_CIRUGIAS toma el año con SELECTEDVALUE; si no hay un único año seleccionado el año queda vacío y la proyección no aparece. Por confirmar si es intencional.
 - **Promedio mensual entre años**: PROM_CIRUGÍAS divide por el mes actual el conteo de todos los años filtrados; sin filtro de año mezcla varios años.
 - **DAX con texto dañado**: En la documentación el DAX de PROYECCION_CIRUGIAS aparece con el nombre partido («_CIRUGIAS =», «Capturam PROYECCION os»); el del modelo está completo.
-- **Medida de oportunidad no documentada**: La documentación no indica la medida del medidor de oportunidad ni de qué tabla sale. Por confirmar.
+- **Medida de oportunidad no documentada**: La documentación no indica la medida del medidor de oportunidad; el PBIP muestra que es el promedio de la columna OPORTUNIDAD de OPORTUNIDAD CIRUGIA.
+- **Filtro de la tarjeta de promedio**: En el PBIP la tarjeta «PROMEDIO MENSUAL» ([PROM_CIRUGÍAS]) tiene un filtro de visual fijo Calendario[Date] (Año) = 2025.
+- **Orden de fechas en OPORTUNIDAD**: Cuando hay fecha de Paciente En Tramite Clinico/ADM, la columna OPORTUNIDAD calcula de Paciente En Salida a Planeada (orden inverso), lo que da días negativos. Por confirmar si es intencional.
 
 ## Historial de cambios
 - **2026-10-20 · v1**: Documentación inicial a partir de la documentación del propietario.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe.
+- **2026-11-30 · v3**: Medidas de la tarjeta de cirugías y del medidor de oportunidad confirmadas en el PBIP (fuente: PBIP «TABLERO DE ATENCIONES INSTITUCIONALES»).

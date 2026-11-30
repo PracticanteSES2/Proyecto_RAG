@@ -4,8 +4,8 @@ pagina: DICCIONARIO
 nombre_funcional: Diccionario de variables del tablero
 bloque: Diccionario
 tablas: [calendario, COSTOS_PRODUCTOS, COSTOS_VARIACION, DESABASTECIDOS, PRODUCTOS_REGULADOS]
-actualizado: 2026-11-03
-version: 3
+actualizado: 2026-11-30
+version: 4
 ---
 
 # DICCIONARIO
@@ -45,6 +45,20 @@ Diccionario de variables del tablero TABLERO CVC: qué es cada tabla, medida y c
 - **DESABASTECIDOS[ESTADO]**: Etiqueta constante «DESABASTECIDO» que marca los productos con solicitud de desabastecimiento; alimenta la casilla DESABASTECIDO. Tipo: texto. Cálculo: `"DESABASTECIDO"`. Se usa en: sin dato (el PBIP no trae la definición de los visuales).
 - **PRODUCTOS_REGULADOS[PROD_REGULADO]**: Etiqueta «PRODUCTO REGULADO» para los productos con valor en REGULADO del listado de regulados; alimenta la casilla PRODUCTO REGULADO. Tipo: texto. Cálculo: `IF(NOT(ISBLANK(PRODUCTOS_REGULADOS[REGULADO])),"PRODUCTO REGULADO")`. Se usa en: sin dato (el PBIP no trae la definición de los visuales).
 
+## Columnas clave
+- **calendario[Date]**: Por confirmar. Tipo: fecha. Se usa en: CVC › Segmentación de calendario[Date] (Año); CVC › Segmentación de calendario[Date] (Mes); CVC › Gráfico de líneas «TENDENCIA DE COSTOS».
+- **COSTOS_PRODUCTOS[CANTIDAD]**: Por confirmar. Tipo: decimal. Se usa en: CVC › Tabla «CODIGO».
+- **COSTOS_PRODUCTOS[CATEGORIA]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: CVC › Segmentación de COSTOS_PRODUCTOS[CATEGORIA]; CVC › Tabla «CODIGO».
+- **COSTOS_PRODUCTOS[COSTO_ANTERIOR]**: Por confirmar. Tipo: decimal. Se usa en: CVC › Tabla «CODIGO».
+- **COSTOS_PRODUCTOS[FECHA_ANTERIOR]**: Por confirmar. Tipo: fecha. Se usa en: CVC › Tabla «CODIGO».
+- **COSTOS_PRODUCTOS[FECHAREG]**: Por confirmar. Tipo: fecha. Se usa en: CVC › Tabla «CODIGO»; las medidas [Es Ultimo Registro], [ULT_COSTO_REG].
+- **COSTOS_PRODUCTOS[IPRCODIGO]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: CVC › Gráfico circular «Volatilidad de Costos por Mes y Año»; CVC › Tabla «CODIGO».
+- **COSTOS_PRODUCTOS[IPRDESCOR]**: Por confirmar. Tipo: texto. Valores: Por confirmar. Se usa en: CVC › Segmentación de COSTOS_PRODUCTOS[ESTADO]; CVC › Segmentación de COSTOS_PRODUCTOS[PROD_FILTRO]; CVC › Segmentación de COSTOS_PRODUCTOS[CATEGORIA]; CVC › Tabla «CODIGO»; las medidas [ULT_COSTO_REG].
+- **COSTOS_PRODUCTOS[ULTIMOCOSTO]**: Por confirmar. Tipo: decimal. Se usa en: CVC › Tabla «CODIGO»; las medidas [Costo_Promedio_Mensual], [ULT_COSTO_REG].
+- **COSTOS_VARIACION[OIDPRODUCTO]**: Por confirmar. Tipo: entero. Se usa en: CVC › Tarjeta «TOTAL PRODUCTOS»; las medidas [Variacion_Monetaria], [Variacion_Porcentual].
+- **DESABASTECIDOS[SsFechaC]**: Por confirmar. Tipo: fecha. Se usa en: CVC › Tabla «CODIGO».
+- **DESABASTECIDOS[SsFechaFin]**: Por confirmar. Tipo: fecha. Se usa en: CVC › Tabla «CODIGO».
+
 ## Relaciones
 - **COSTOS_PRODUCTOS[FECHAREG] → calendario[Date]**: Muchos a uno, filtro en ambos sentidos entre COSTOS_PRODUCTOS y calendario, activa. Une cada registro de costo con su día del calendario para filtrar por año y mes.
 - **COSTOS_PRODUCTOS[OIDPRODUCTO] → COSTOS_VARIACION[OIDPRODUCTO]**: Muchos a uno, filtro en ambos sentidos entre COSTOS_PRODUCTOS y COSTOS_VARIACION, activa. Une cada registro de costo con el resumen de último costo y costo anterior de su producto.
@@ -63,3 +77,4 @@ Diccionario de variables del tablero TABLERO CVC: qué es cada tabla, medida y c
 - **2026-10-28 · v1**: Esqueleto generado desde data/model_metadata/tablero_cvc y hechos del PBIP.
 - **2026-10-28 · v2**: Diccionario y revisión contra el modelo y el informe: descripciones, unidades y observaciones.
 - **2026-11-03 · v3**: Resultados de la consulta cvc-01, cvc-02, cvc-03 contra el modelo publicado (2026-11-03) Autor: agente dic-pendientes.
+- **2026-11-30 · v4**: Esqueleto actualizado con el modelo: 12 entradas nuevas y 0 obsoletas.
